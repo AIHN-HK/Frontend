@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Button } from "@/shared/ui/Button";
 import { usePlatformCommand, usePlatformQuery } from "../api/platform.api";
 import { careerSchema, catalogSchema, skillSchema } from "../model/contracts";
+import { CareerEditor } from '../components/CareerEditor';
 import {
   PlatformFrame,
   SourceNote,
@@ -20,9 +21,35 @@ const statistics = z.object({
     z.object({ topCode: z.string(), _count: z.object({ _all: z.number() }) }),
   ),
 });
+
+function CareerEditorPane({ id, skills, close }: {
+  id: string;
+  skills: { id: string; name: string }[];
+  close(): void;
+}) {
+  const [recordId, setRecordId] = useState(id);
+  const [reset, setReset] = useState(0);
+  const detail = usePlatformQuery('admin-career', `/api/v1/admin/career-data/${encodeURIComponent(recordId)}`,
+    careerSchema, true, Boolean(recordId));
+  const career = detail.data?.id === recordId ? detail.data : null;
+  return <PlatformFrame title="Dữ liệu nghề" showTitle={false}>
+    <div className="platform-controls">
+      <Button variant="secondary" onClick={close}>Về danh sách nghề</Button>
+    </div>
+    {(id || reset) && !career ? <ReadState pending={detail.isPending} error={!detail.isPending}
+      retry={() => void detail.refetch()} /> : <CareerEditor key={reset} initial={id || reset ? career : null}
+      skills={skills} loading={detail.isRefetching && reset > 0} onSaved={item => setRecordId(item.id)}
+      reload={recordId ? () => void detail.refetch().then(result => {
+        if (result.isSuccess && result.data.id === recordId) setReset(value => value + 1);
+      }) : undefined} />}
+    {detail.isRefetchError && <p role="alert">Chưa tải được bản mới. Hãy thử tải lại.</p>}
+  </PlatformFrame>;
+}
+
 export function AdminCareerDataPage() {
   const [q, setQ] = useState(""),
     [page, setPage] = useState(1),
+    [editing, setEditing] = useState<string | null>(null),
     command = usePlatformCommand();
   const data = usePlatformQuery(
       "admin-data",
@@ -42,6 +69,7 @@ export function AdminCareerDataPage() {
       z.array(skillSchema),
       true,
     );
+  if (editing !== null) return <CareerEditorPane key={editing} id={editing} skills={skills.data ?? []} close={() => setEditing(null)} />;
   return (
     <PlatformFrame title="Dữ liệu nghề và thống kê">
       <SourceNote />
@@ -77,6 +105,7 @@ export function AdminCareerDataPage() {
         error={stats.isError}
         retry={() => void stats.refetch()}
       />
+      <Button onClick={() => setEditing('')}>Thêm nghề</Button>
       <form
         className="platform-controls"
         onSubmit={(e) => {
@@ -97,6 +126,7 @@ export function AdminCareerDataPage() {
           <p>
             {data.data.total} bản ghi · trang {page}
           </p>
+          {!data.data.items.length && <p>Chưa có nghề khớp với từ khóa.</p>}
           <div className="platform-grid">
             {data.data.items.map((c) => (
               <article className="platform-card" key={c.id}>
@@ -105,9 +135,9 @@ export function AdminCareerDataPage() {
                   {c.id} · {c.sourceVersion} · phiên bản {c.revision}
                 </p>
                 <p>{c.active ? "Đang xuất bản" : "Đã ẩn khỏi gợi ý mới"}</p>
-                <a href={c.sourceUrl} target="_blank" rel="noreferrer">
-                  Kiểm tra nguồn nghề
-                </a>
+                {c.sourceUrl ? <a href={c.sourceUrl} target="_blank" rel="noreferrer">Kiểm tra nguồn nghề</a> : <p>Nội dung biên tập nội bộ</p>}
+                <div className="platform-controls">
+                <Button variant="secondary" disabled={command.isPending} onClick={() => setEditing(c.id)}>Chỉnh sửa</Button>
                 <Button
                   variant="secondary"
                   disabled={command.isPending}
@@ -122,6 +152,7 @@ export function AdminCareerDataPage() {
                 >
                   {c.active ? "Ẩn nghề" : "Xuất bản nghề"}
                 </Button>
+                </div>
                 <details>
                   <summary>Kỹ năng và yêu cầu</summary>
                   <ul>
@@ -172,7 +203,7 @@ export function AdminCareerDataPage() {
           ))}
         </ul>
         <p>
-          Dữ liệu nghề, kỹ năng được nhập qua CLI từ bộ dữ liệu có checksum. Giao diện chỉ xuất bản hoặc ẩn nghề, có nhật ký thay đổi. Các gợi ý cũ vẫn được giữ.
+          Danh mục kỹ năng dùng chung cho việc biên tập nghề và đánh giá mức sẵn sàng.
         </p>
       </section>
     </PlatformFrame>

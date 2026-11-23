@@ -12,7 +12,7 @@ import { ShinyText } from '@/shared/ui/ShinyText';
 import { SpotlightCard } from '@/shared/ui/SpotlightCard';
 import { CareerFitReason } from '../components/CareerFitReason';
 import { usePlatformCommand, usePlatformQuery } from "../api/platform.api";
-import { profileSchema, runSchema, componentLabels } from "../model/contracts";
+import { profileSchema, runSchema, componentLabels, hollandRecommendationVersion } from "../model/contracts";
 import type { RecommendationRun } from "../model/contracts";
 import {
   PlatformFrame,
@@ -51,7 +51,7 @@ export function CareerRecommendationsPage() {
         {id:'roadmap',title:'Lộ trình',description:'Phát triển kỹ năng',status:'pending'},
       ]} radar={run ? <OwnedRiasecSummary attemptId={run.attemptId} compact /> : <p>Xem biểu đồ RIASEC trong kết quả Holland.</p>}/>}>
       <p>
-        Gợi ý dựa trên Holland và hồ sơ đã lưu. Điểm giúp so sánh các nghề, không dự đoán thành công.
+        Kết quả Holland giúp bạn tìm nghề có nhóm sở thích tương đồng. Hồ sơ kỹ năng cho biết bạn đã chuẩn bị đến đâu.
       </p>
       <ReadState
         pending={result.isPending}
@@ -104,7 +104,7 @@ export function CareerRecommendationsPage() {
       )}
       <div className={styles.filters} aria-label="Lọc gợi ý">{([['all','Tất cả'],['scored','Có điểm xếp hạng'],['missing','Cần bổ sung dữ liệu']] as const).map(([value,label]) => <Button key={value} variant="secondary" aria-pressed={filter===value} onClick={() => setFilter(value)}>{label}</Button>)}</div>
       {mismatched && <p role="alert">Bản gợi ý này không thuộc tài khoản hoặc đường dẫn đang mở.</p>}
-      {run && !run.items.some(item => filter==='all'||(filter==='scored'&&item.score!==null)||(filter==='missing'&&item.missing.length>0)) && <p role="status">Thử mở rộng bộ lọc một chút.</p>}
+      {run && run.items.length > 0 && !run.items.some(item => filter==='all'||(filter==='scored'&&item.score!==null)||(filter==='missing'&&item.missing.length>0)) && <p role="status">Thử mở rộng bộ lọc một chút.</p>}
       {result.isSuccess && !run && !mismatched && <p>Chưa có gợi ý nào. Dùng kết quả Holland để bắt đầu.</p>}
       {run && (
         <ExplainedRun
@@ -126,6 +126,7 @@ function ExplainedRun({
   currentRevision: number | undefined;
   filter: 'all'|'scored'|'missing';
 }) {
+  const holland = run.algorithmVersion === hollandRecommendationVersion;
   return (
     <>
       <section className={`platform-card ${styles.runSummary}`}>
@@ -134,6 +135,7 @@ function ExplainedRun({
           Lần làm #{run.attemptId} · {run.algorithmVersion} ·{" "}
           {new Date(run.createdAt).toLocaleString("vi-VN")}
         </p>
+        <p>{holland ? 'Xếp hạng theo mức tương đồng của sáu nhóm Holland.' : 'Bản lưu dùng phương pháp xếp hạng kết hợp trước đây.'}</p>
         <p>
           Dựa trên hồ sơ phiên bản {run.input.profileRevision}{" "}
           {currentRevision !== undefined &&
@@ -141,6 +143,7 @@ function ExplainedRun({
             "· Hồ sơ đã thay đổi. Bạn có thể tạo gợi ý mới."}
         </p>
         <Link to={`/recommendations/${run.id}`}>Liên kết bản gợi ý</Link>
+        {!run.items.length && <p role="status">Sáu điểm Holland hoặc dữ liệu nghề hiện chưa đủ độ phân biệt để xếp hạng.</p>}
       </section>
       <div className={`platform-grid ${styles['rec-grid']}`}>
         {run.items.map((item, index) => (
@@ -154,13 +157,14 @@ function ExplainedRun({
                   ? "Cần thêm thông tin"
                   : <CountUp value={item.score} decimals={1} suffix=" / 100" />}
               </strong>{" "}
-              · điểm xếp hạng
+              · {holland ? 'điểm tương đồng Holland' : 'điểm xếp hạng'}
             </p>
+            {holland && <p>Mức sẵn sàng theo kỹ năng: {item.components.skills === null ? 'Chưa xác định' : `${item.components.skills.toFixed(1)} / 100`}</p>}
             <p>
               Kỹ năng đã tự đánh giá:{" "}
               {(item.skillCoverage * 100).toFixed(0)}%
             </p>
-            <CareerFitReason><p>Những tín hiệu có trong bản gợi ý đã lưu:</p><ul>
+            <CareerFitReason>{holland ? <p>So sánh hình dạng của sáu điểm RIASEC trong bài Holland và hồ sơ sở thích của nghề.</p> : <><p>Những tín hiệu có trong bản gợi ý đã lưu:</p><ul>
               {item.contributions.map((c) => (
                 <li key={c.key}>
                   {componentLabels[c.key]}: {c.value.toFixed(1)} ×{" "}
@@ -168,8 +172,8 @@ function ExplainedRun({
                   điểm
                 </li>
               ))}
-            </ul></CareerFitReason>
-            {item.missing.length > 0 && (
+            </ul></>}</CareerFitReason>
+            {!holland && item.missing.length > 0 && (
               <p>
                 Thông tin chưa dùng:{" "}
                 {item.missing
@@ -185,8 +189,8 @@ function ExplainedRun({
             <Link to={`/careers/${item.careerId}`}>
               Tìm hiểu thêm
             </Link>
-            <a href={item.sourceUrl} target="_blank" rel="noreferrer">Nguồn tham khảo của gợi ý</a>
-            <Link to={`${paths.careerProfile}?target=${item.careerId}`}>
+            {item.sourceUrl && <a href={item.sourceUrl} target="_blank" rel="noreferrer">Nguồn tham khảo của gợi ý</a>}
+            <Link to={`${paths.careerProfile}?target=${encodeURIComponent(item.careerId)}`}>
               Chọn làm mục tiêu
             </Link>
             <Link className={styles.detailLink} to={`${paths.recommendation(run.id)}?careerId=${encodeURIComponent(item.careerId)}`}>Xem lý do gợi ý</Link>

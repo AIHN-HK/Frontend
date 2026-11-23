@@ -1,7 +1,6 @@
 .page:global(.career-platform) { max-width:920px; margin:0 auto; padding:0; gap:24px; }
 .page header h1 { font-weight:500; letter-spacing:-.6px; margin:8px 0; line-height:1.2; }
 .page p { color:var(--ce-text-secondary); }
-.page .eyebrow { font-size: var(--text-xs); letter-spacing:1.3px; font-weight:700; color:var(--ce-text-muted); }
 .stats { display:flex; flex-wrap:wrap; gap:24px; padding:16px 0; border-block:1px solid var(--ce-border); }
 .stats div { display:flex; flex-direction:column; gap:2px; }
 .stats strong { font-size: var(--text-lg); color:var(--ce-text-primary); }
@@ -140,3 +139,9 @@
 @media(max-width:900px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:768px) { .keyword { flex-basis:100%; } .group { flex:1 1 180px; } }
 @media(max-width:640px) { .grid { grid-template-columns:minmax(0,1fr); } }
+.cover {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 0.625rem;
+}

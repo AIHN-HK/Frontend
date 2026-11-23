@@ -10,7 +10,7 @@ import { useRoadmapMotion } from '../components/useRoadmapMotion';
 import styles from "./CareerRoadmapPage.module.css";
 import { paths } from "@/routes/paths";
 import { usePlatformCommand, usePlatformQuery } from "../api/platform.api";
-import { gapSchema, goalSchema, profileSchema } from "../model/contracts";
+import { careerSourceUrl, gapSchema, goalSchema, profileSchema } from "../model/contracts";
 import type { Goal } from "../model/contracts";
 import {
   PlatformFrame,
@@ -22,7 +22,7 @@ const gapsSchema = z.object({
   careerId: z.string(),
   profileRevision: z.number(),
   sourceVersion: z.string(),
-  sourceUrl: z.url(),
+  sourceUrl: careerSourceUrl,
   gaps: z.array(gapSchema.extend({ name: z.string() })),
 });
 const phaseLabels = [

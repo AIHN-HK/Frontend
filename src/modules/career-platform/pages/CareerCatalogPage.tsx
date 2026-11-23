@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Button, Input, Select } from "antd";
 import { usePlatformQuery } from "../api/platform.api";
-import { catalogSchema, codes } from "../model/contracts";
+import { catalogSchema, codes, hasOnetSource } from "../model/contracts";
 import { PlatformFrame, SourceNote } from "../components/PlatformUI";
+import { CareerCover } from '../components/CareerCover';
 import { SpotlightCard } from "@/shared/ui/SpotlightCard";
 import { LottieIllustration } from '@/shared/ui/lottie/LottieIllustration';
 import styles from "./CareerCatalogPage.module.css";
@@ -109,14 +110,12 @@ export function CareerCatalogPage() {
     <PlatformFrame title="Tìm hiểu nghề" className={styles.page} showTitle={false}
       animationKey={data ? query.toString() : "pending"}>
       <header data-ce-enter="">
-        <p className={styles.eyebrow}>DANH MỤC NGHỀ · O*NET</p>
         <h1>Tìm hiểu nghề</h1>
         <p>Tìm hiểu công việc và kỹ năng. Lọc theo nhóm RIASEC nếu muốn thu hẹp lựa chọn.</p>
       </header>
       <div className={styles.stats} aria-label="Thông tin danh mục">
         <div><strong>{data ? data.total.toLocaleString("vi-VN") : "—"}</strong><span>Nghề tìm thấy</span></div>
         <div><strong>{codes.length}</strong><span>Nhóm RIASEC</span></div>
-        <div><strong>O*NET</strong><span>Nguồn nghề tại Mỹ</span></div>
       </div>
       <CatalogSearch key={`${q}:${code}`} q={q} code={code} apply={(keyword, group) => {
         setParams(new URLSearchParams({ q: keyword, code: group, page: "1" }));
@@ -137,6 +136,7 @@ export function CareerCatalogPage() {
           </Button>
         </section> : <div className={styles.grid}>
           {data.items.map((career) => <SpotlightCard className={styles.card} key={career.id}>
+            <CareerCover career={career} className={styles.cover} fallback={career.imageUrl ? <p>Chưa tải được ảnh nghề.</p> : null} />
             <div className={styles.cardTop}>
               <span className={styles.icon} aria-hidden="true">↗</span>
               <span className={styles.id}>{career.id}</span>
@@ -145,7 +145,7 @@ export function CareerCatalogPage() {
             <p className={styles.description}>{career.description || "Nguồn tham khảo chưa có mô tả."}</p>
             <div className={styles.cardFooter}>
               <span>{career.sourceVersion}</span>
-              <a href={career.sourceUrl} target="_blank" rel="noreferrer" aria-label={`Nguồn O*NET: ${career.title}`}>Nguồn O*NET ↗</a>
+              {career.sourceUrl && <a href={career.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${hasOnetSource(career) ? 'Nguồn O*NET' : 'Nguồn'}: ${career.title}`}>{hasOnetSource(career) ? 'Nguồn O*NET ↗' : 'Xem nguồn'}</a>}
             </div>
             <Link className={styles.detail} to={`/careers/${encodeURIComponent(career.id)}`}>Tìm hiểu thêm <span aria-hidden="true">→</span></Link>
           </SpotlightCard>)}

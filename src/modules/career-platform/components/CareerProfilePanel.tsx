@@ -5,7 +5,7 @@ import { useSession } from "@/shared/session/session";
 import { Button } from "antd";
 import { paths } from "@/routes/paths";
 import { usePlatformCommand, usePlatformQuery } from "../api/platform.api";
-import { profileSchema, skillSchema, codes } from "../model/contracts";
+import { careerIdPattern, profileSchema, skillSchema, codes } from "../model/contracts";
 import type { CareerProfile } from "../model/contracts";
 import { CommandState, ReadState } from "./PlatformUI";
 export function CareerProfilePanel() {
@@ -74,7 +74,7 @@ function ProfileForm({
     return {
       ...saved,
       targetCareerId:
-        target && /^\d{2}-\d{4}\.\d{2}$/.test(target)
+        target && careerIdPattern.test(target)
           ? target
           : saved.targetCareerId,
     };
@@ -126,12 +126,12 @@ function ProfileForm({
           </Button>
         </div>
       )}
-      {params.get('target') && /^\d{2}-\d{4}\.\d{2}$/.test(params.get('target')!) && params.get('target') !== draft.targetCareerId && <div><p>Bạn vừa chọn nghề {params.get('target')}. Bản nháp hiện tại vẫn được giữ.</p><Button  onClick={()=>setDraft({...draft,targetCareerId:params.get('target')})}>Dùng nghề vừa chọn</Button></div>}
+      {params.get('target') && careerIdPattern.test(params.get('target')!) && params.get('target') !== draft.targetCareerId && <div><p>Bạn vừa chọn nghề {params.get('target')}. Bản nháp hiện tại vẫn được giữ.</p><Button  onClick={()=>setDraft({...draft,targetCareerId:params.get('target')})}>Dùng nghề vừa chọn</Button></div>}
       <label>
         Mã nghề mục tiêu
         <input
           value={draft.targetCareerId ?? ""}
-          pattern="[0-9]{2}-[0-9]{4}\.[0-9]{2}"
+          pattern={careerIdPattern.source}
           placeholder="15-1252.00"
           onChange={(e) =>
             setDraft({ ...draft, targetCareerId: e.target.value || null })

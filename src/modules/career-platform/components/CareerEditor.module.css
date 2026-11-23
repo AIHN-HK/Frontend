@@ -1,0 +1,46 @@
+.editor {
+  display: grid;
+  gap: 1rem;
+  max-width: 56rem;
+}
+
+.editor > :is(h1, p) { margin: 0; }
+.editor form { min-width: 0; }
+
+.fields,
+.group {
+  display: grid;
+  gap: 0.875rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.fields { border: 0; padding: 0; }
+.fields legend { font-weight: 650; margin-bottom: 0.625rem; }
+
+.group {
+  border: 1px solid var(--ce-border, #d9dfeb);
+  border-radius: 0.625rem;
+  padding: 0.75rem;
+}
+
+.fields label { min-width: 0; display: grid; gap: 0.375rem; }
+.fields label span { font-size: 0.875rem; }
+.fields :is(input, select, textarea) { box-sizing: border-box; width: 100%; min-height: 2.75rem; }
+
+.row,
+.scores { display: grid; grid-template-columns: 1fr 1fr; gap: 0.875rem; }
+.scores { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.cover {
+  display: block;
+  width: min(100%, 24rem);
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 0.625rem;
+}
+
+@media (max-width: 42rem) {
+  .row { grid-template-columns: 1fr; }
+  .scores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

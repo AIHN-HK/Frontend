@@ -39,7 +39,7 @@ export function usePlatformQuery<T>(
     },
   });
 }
-export function usePlatformCommand() {
+export function usePlatformCommand<T = unknown>() {
   const http = useHttpClient(),
     queryClient = useQueryClient(),
     current = useSession();
@@ -56,10 +56,10 @@ export function usePlatformCommand() {
     retry: false,
     mutationKey: ["career-platform", "command", scope],
     mutationFn: async (input: {
-      method: "post" | "put" | "patch";
+      method: "post" | "put" | "patch" | "delete";
       url: string;
       body: unknown;
-      schema: ZodType<unknown>;
+      schema: ZodType<T>;
     }) => {
       if (locked.current)
         throw new ApiError("configuration", "Đang xử lý yêu cầu.");

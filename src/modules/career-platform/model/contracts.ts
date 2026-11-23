@@ -9,19 +9,35 @@ export const vectorSchema = z.object({
   C: score,
 });
 export const codes = ["R", "I", "A", "S", "E", "C"] as const;
+export const careerIdPattern = /^(?:\d{2}-\d{4}\.\d{2}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$/;
+export const hollandRecommendationVersion = 'aihn-riasec-2.0.0';
 export const skillSchema = z.object({ id: z.string(), name: z.string() });
-const sourceUrl = z
-  .url()
-  .refine((value) =>
-    value.startsWith("https://www.onetonline.org/link/summary/"),
-  );
+export const careerSourceUrl = z.url().refine(value => {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return url.protocol === 'https:' && !url.username && !url.password;
+}).nullable();
+const careerVector = vectorSchema.refine(value => Object.values(value).every(n => n <= 7));
+const sourceKind = z.enum(['external', 'internal']).default('external');
+export function hasOnetSource(value: { sourceKind: 'external' | 'internal'; sourceVersion: string }) {
+  return value.sourceKind === 'external' && value.sourceVersion.startsWith('O*NET');
+}
+export function validCareerSource(value: { sourceKind: 'external' | 'internal'; sourceVersion: string; sourceUrl: string | null }) {
+  if (hasOnetSource(value)) return value.sourceUrl?.startsWith('https://www.onetonline.org/link/summary/') === true;
+  return value.sourceKind === 'internal' || value.sourceUrl !== null;
+}
 export const careerSchema = z.object({
   id: z.string(),
   title: z.string(),
   description: z.string(),
-  riasec: vectorSchema.refine(value=>Object.values(value).every(n=>n>=1&&n<=7)),
+  riasec: careerVector,
+  sourceKind,
   sourceVersion: z.string(),
-  sourceUrl,
+  sourceUrl: careerSourceUrl,
+  tasks: z.array(z.string().trim().min(1)).default([]),
+  education: z.string().nullable().default(null),
+  imageUrl: z.string().regex(/^\/api\/v1\/(?:careers|admin\/career-data)\/[a-z0-9.-]+\/image\?v=\d+$/i).nullable().default(null),
+  imageAlt: z.string().nullable().default(null),
   active: z.boolean(),
   revision: z.number().int().positive(),
   skills: z.array(
@@ -32,7 +48,7 @@ export const careerSchema = z.object({
       skill: skillSchema,
     }),
   ),
-});
+}).refine(validCareerSource, 'Invalid career source');
 export const catalogSchema = z.object({
   items: z.array(careerSchema),
   total: z.number().int().nonnegative(),
@@ -61,7 +77,9 @@ export const recommendationSchema = z
     careerId: z.string(),
     title: z.string(),
     sourceVersion: z.string(),
-    sourceUrl,
+    sourceUrl: careerSourceUrl,
+    sourceKind,
+    careerRiasec: careerVector.optional(),
     score: score.nullable(),
     skillCoverage: z.number().min(0).max(1),
     components: z.object({
@@ -81,6 +99,8 @@ export const recommendationSchema = z
     gaps: z.array(gapSchema),
   })
   .superRefine((value, ctx) => {
+    if (!validCareerSource(value))
+      ctx.addIssue({ code: 'custom', message: 'Invalid career source' });
     const sum = value.contributions.reduce((s, c) => s + c.contribution, 0);
     const weight = value.contributions.reduce((s, c) => s + c.weight, 0);
     if (
@@ -105,8 +125,17 @@ export const runSchema = z.object({
   attemptId: z.number().int().positive(),
   algorithmVersion: z.string(),
   createdAt: z.string(),
-  input: z.object({ profileRevision: z.number().int().nonnegative() }),
+  input: z.object({
+    profileRevision: z.number().int().nonnegative(),
+    normalized: vectorSchema.optional(),
+  }),
   items: z.array(recommendationSchema),
+}).superRefine((run, ctx) => {
+  if (run.algorithmVersion !== hollandRecommendationVersion) return;
+  if (run.items.length > 10 || !run.input.normalized || run.items.some(item =>
+    item.score === null || item.score !== item.components.riasec ||
+    !item.careerRiasec || item.contributions.length !== 1 || item.contributions[0]?.key !== 'riasec'
+  )) ctx.addIssue({ code: 'custom', message: 'Invalid Holland recommendation' });
 });
 export const taskSchema = z.object({
   id: z.string(),

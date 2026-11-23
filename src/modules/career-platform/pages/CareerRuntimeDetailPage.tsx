@@ -5,20 +5,22 @@ import { ApiError } from "@/shared/api/api-error";
 import { RiasecBar } from "@/shared/ui/ce/RiasecBar";
 import student from "@/assets/aihn/student-male-laptop.jpg";
 import { usePlatformQuery } from "../api/platform.api";
-import { careerSchema, codes } from "../model/contracts";
+import { careerIdPattern, careerSchema, codes, hasOnetSource } from "../model/contracts";
 import { PlatformFrame, SourceNote } from "../components/PlatformUI";
+import { CareerCover } from '../components/CareerCover';
 import styles from "./CareerRuntimeDetailPage.module.css";
 
 const groupLabels = ["Thực tế", "Nghiên cứu", "Nghệ thuật", "Xã hội", "Quản lý", "Nghiệp vụ"];
-const unavailable = ["Thu nhập tại Việt Nam", "Đào tạo và bằng cấp", "Nhu cầu thị trường", "Môi trường làm việc"];
+const unavailable = ["Thu nhập tại Việt Nam", "Nhu cầu thị trường", "Môi trường làm việc"];
 
 export function CareerRuntimeDetailPage() {
   const { careerId = "" } = useParams();
-  const valid = /^\d{2}-\d{4}\.\d{2}$/.test(careerId);
+  const valid = careerIdPattern.test(careerId);
   const result = usePlatformQuery(
     "career", `/api/v1/careers/${encodeURIComponent(careerId)}`, careerSchema, false, valid,
   );
   const career = !result.isError && result.data?.id === careerId ? result.data : undefined;
+  const fromOnet = career && hasOnetSource(career);
   const mismatched = result.isSuccess && !career;
   const status = result.error instanceof ApiError ? result.error.status : undefined;
   return (
@@ -41,19 +43,22 @@ export function CareerRuntimeDetailPage() {
           <div className={styles.heroContent}>
             <p className={styles.tag}>Tìm hiểu nghề · {career.sourceVersion}</p>
             <h1>{career.title}</h1>
-            <p className={styles.subtitle}>Mã nghề O*NET {career.id}</p>
-            <div className={styles.sourceBadge}>Thông tin tham khảo nghề tại Mỹ</div>
+            <p className={styles.subtitle}>Mã nghề {fromOnet ? 'O*NET ' : ''}{career.id}</p>
+            <div className={styles.sourceBadge}>{fromOnet ? 'Thông tin tham khảo nghề tại Mỹ' : career.sourceKind === 'internal' ? 'Nội dung biên tập nội bộ' : 'Nội dung từ nguồn tham khảo'}</div>
             <div className={styles.actions}>
               <Link className={styles.primaryLink} to={`${paths.careerProfile}?target=${encodeURIComponent(career.id)}`}>Chọn làm mục tiêu</Link>
-              <a href={career.sourceUrl} target="_blank" rel="noreferrer">Xem nguồn gốc</a>
+              {career.sourceUrl && <a href={career.sourceUrl} target="_blank" rel="noreferrer">Xem nguồn gốc</a>}
             </div>
           </div>
           <div className={styles.photo} data-ce-photo-frame="">
-            <img src={student} alt="Sinh viên học tập với laptop · ảnh minh họa" />
-            <span className={styles.photoBadge} data-ce-photo-badge="">Ảnh minh họa</span>
+            <CareerCover career={career} fallback={<>
+              <img src={student} alt="Sinh viên học tập với laptop" />
+              <span className={styles.photoBadge} data-ce-photo-badge="">Ảnh minh họa</span>
+            </>} />
           </div>
         </section>
         <dl className={styles.infoGrid} data-ce-enter="">
+          <div><dt>Đào tạo và bằng cấp</dt><dd>{career.education ?? 'Chưa có thông tin được xác minh.'}</dd></div>
           {unavailable.map(label => <div key={label}><dt>{label}</dt><dd>Chưa có thông tin được xác minh.</dd></div>)}
         </dl>
         <div className={styles.bodyGrid}>
@@ -61,6 +66,8 @@ export function CareerRuntimeDetailPage() {
             <section className={styles.section} data-ce-enter="">
               <h2>Mô tả công việc</h2>
               <p>{career.description || "Nguồn tham khảo chưa có mô tả."}</p>
+              <h3>Công việc thường gặp</h3>
+              {career.tasks.length ? <ul>{career.tasks.map((task, index) => <li key={`${index}:${task}`}>{task}</li>)}</ul> : <p>Chưa có danh sách công việc.</p>}
             </section>
             <section className={styles.section} data-ce-enter="">
               <h2>Kỹ năng tham khảo</h2>
@@ -73,7 +80,7 @@ export function CareerRuntimeDetailPage() {
                   </tr>)}</tbody>
                 </table>
               </div>}
-              <p>Mức yêu cầu được quy đổi từ O*NET. So sánh với tự đánh giá chỉ để tham khảo.</p>
+              {fromOnet && <p>Mức yêu cầu được quy đổi từ O*NET. So sánh với tự đánh giá chỉ để tham khảo.</p>}
             </section>
             <section className={styles.section} data-ce-enter="">
               <h2>Bạn có thể bắt đầu từ đây</h2>
@@ -83,8 +90,8 @@ export function CareerRuntimeDetailPage() {
           </div>
           <aside className={styles.sidebar} aria-label="Thông tin tham khảo nghề">
             <section className={styles.panel} data-ce-enter="">
-              <h2>Hồ sơ sở thích nghề (1–7)</h2>
-              <p>Đặc điểm nghề theo O*NET, không phải điểm phù hợp của bạn.</p>
+              <h2>Hồ sơ sở thích nghề (0–7)</h2>
+              <p>Sáu điểm RIASEC mô tả đặc điểm công việc.</p>
               {codes.map((code, index) => <RiasecBar key={code} code={code} label={groupLabels[index]!}
                 percentage={career.riasec[code] / 7 * 100} valueLabel={`${code}: ${career.riasec[code]} / 7`} />)}
             </section>
@@ -95,7 +102,7 @@ export function CareerRuntimeDetailPage() {
             </section>
           </aside>
         </div>
-        <footer className={styles.source}><SourceNote /></footer>
+        {fromOnet && <footer className={styles.source}><SourceNote /></footer>}
       </>}
     </PlatformFrame>
   );
