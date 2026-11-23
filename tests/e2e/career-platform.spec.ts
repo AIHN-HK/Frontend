@@ -250,3 +250,37 @@ test('public career detail remains available after logout with a pending source 
   await expect(page.getByRole('link', { name: 'Đăng nhập', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(sourceCareer.title);
 });
+
+for (const [role, options] of [
+  ["guest", { anonymous: true }],
+  ["student", {}],
+  ["admin", { admin: true }],
+] as const) {
+  test(`career navigation respects the ${role} session on mobile`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await careerPlatformFixture(page, options);
+    await page.goto("/careers");
+    await expect(page.getByRole(role === "guest" ? "link" : "button", {
+      name: role === "guest" ? "Đăng nhập" : "Đăng xuất",
+      exact: true,
+    })).toBeVisible();
+    await page.getByRole("button", { name: "Mở menu phụ" }).click();
+
+    const menu = page.getByRole("navigation", { name: "Điều hướng bổ sung" });
+    await expect(menu.getByRole("link", { name: "Trắc nghiệm Holland" })).toBeVisible();
+    await expect(menu.getByRole("link", { name: "Tìm hiểu nghề" })).toBeVisible();
+    const profile = menu.getByRole("link", { name: "Hồ sơ của tôi" });
+    const admin = menu.getByRole("link", { name: "Quản trị" });
+    if (role === "guest") {
+      await expect(menu.getByRole("link")).toHaveCount(2);
+    } else {
+      await expect(profile).toBeVisible();
+    }
+    if (role === "admin") {
+      await admin.click();
+      await expect(page).toHaveURL(/\/admin$/);
+    } else {
+      await expect(admin).toHaveCount(0);
+    }
+  });
+}
