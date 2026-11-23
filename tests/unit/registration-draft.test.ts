@@ -10,17 +10,20 @@ describe('registration draft session isolation', () => {
     vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-12T00:00:00Z'));
     const draft = createRegistrationDraftStore(createSessionStore());
     draft.save(fields, 0, true);
-    vi.advanceTimersByTime(30_000); draft.save(fields, 0);
+    vi.advanceTimersByTime(30_000); draft.save({ ...fields, fullname: 'Tên đã sửa' }, 0);
     expect(draft.read()?.resendAvailableAt).toBe(Date.parse('2026-10-12T00:01:00Z'));
+    expect(draft.read()?.otpExpiresAt).toBe(Date.parse('2026-10-12T00:10:00Z'));
+    expect(draft.read()?.fullname).toBe('Tên đã sửa');
     draft.deferResend(Date.now() + 60_000, 0);
     expect(draft.read()?.resendAvailableAt).toBe(Date.parse('2026-10-12T00:01:30Z'));
     draft.save({ ...fields, email: 'different@example.test' }, 0);
     expect(draft.read()?.resendAvailableAt).toBe(0);
+    expect(draft.read()?.otpExpiresAt).toBe(0);
   });
   it('retains all registration fields and OTP outcome across page consumers, with defensive snapshots', () => {
     const session = createSessionStore(), draft = createRegistrationDraftStore(session);
     expect(draft.save(fields, 0)).toBe(true);
-    expect(draft.read()).toEqual({ ...fields, purpose: 'registration', version: 1, revision: 0, otpRequested: false, resendAvailableAt: 0 });
+    expect(draft.read()).toEqual({ ...fields, purpose: 'registration', version: 1, revision: 0, otpRequested: false, otpExpiresAt: 0, resendAvailableAt: 0 });
     draft.read()!.password = 'changed externally';
     expect(draft.read()!.password).toBe(' exact password ');
     expect(draft.save(fields, 0, true)).toBe(true);

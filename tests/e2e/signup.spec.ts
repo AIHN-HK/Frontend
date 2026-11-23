@@ -151,17 +151,40 @@ test('an empty success envelope reports an unknown OTP outcome and preserves the
   expect(calls).toHaveLength(1);
 });
 
-test('returning to the handoff after a failed retry preserves the draft without claiming OTP was sent', async ({ page }) => {
+test('editing registration details reuses the current OTP for the same email', async ({ page }) => {
+  const calls = await fixture(page);
+  await page.goto('/signup');
+  await fill(page);
+  await page.getByRole('button', { name: submitName }).click();
+  await expect(page).toHaveURL(/\/otp-verify$/);
+  await page.getByRole('link', { name: 'Trở lại đăng ký' }).click();
+  await page.getByLabel('Họ và tên').fill('Nguyễn Văn Nam');
+  await page.getByRole('button', { name: submitName }).click();
+  await expect(page).toHaveURL(/\/otp-verify$/);
+  expect(calls).toHaveLength(1);
+  await page.getByRole('link', { name: 'Trở lại đăng ký' }).click();
+  await expect(page.getByLabel('Họ và tên')).toHaveValue('Nguyễn Văn Nam');
+  await page.getByLabel('Email').fill('other@example.test');
+  await page.getByRole('button', { name: submitName }).click();
+  await expect(page).toHaveURL(/\/otp-verify$/);
+  expect(calls).toHaveLength(2);
+  expect(calls.at(-1)?.body).toEqual({ email: 'other@example.test' });
+});
+
+test('a failed attempt to replace an expired OTP preserves the draft without claiming success', async ({ page }) => {
   await fixture(page);
+  await page.clock.install();
   await page.goto('/signup');
   await fill(page);
   await page.getByRole('button', { name: submitName }).click();
   await expect(page).toHaveURL(/\/otp-verify$/);
   await page.goBack();
   await expect(page.getByLabel('Tạo mật khẩu')).toHaveValue(password);
-  await fixture(page, { status: 503 });
+  await page.clock.fastForward(601_000);
+  const retry = await fixture(page, { status: 503 });
   await page.getByRole('button', { name: submitName }).click();
   await expect(page.getByRole('alert')).toBeVisible();
+  expect(retry).toHaveLength(1);
   await page.goForward();
   await expect(page.getByRole('status')).toContainText('Chưa xác nhận đã gửi mã OTP');
   await page.getByRole('link', { name: 'Trở lại đăng ký' }).click();

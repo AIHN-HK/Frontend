@@ -138,8 +138,11 @@ for (const status of [429, 503]) test(`resend ${status} retains draft and never 
   const calls = await fixture(page, { resendStatus: status });
   await page.clock.install(); await signup(page);
   await page.clock.fastForward(61_000);
+  await code(page);
   await page.getByRole('button', { name: 'Gửi lại mã', exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible();
+  if (status === 503) await expect(page.getByRole('alert')).toContainText('Chưa xác nhận đã gửi lại mã');
+  await expect(page.getByRole('button', { name: 'Xác nhận đăng ký' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Gửi lại mã', exact: true })).toBeDisabled();
   expect(calls).toHaveLength(2);
   await page.getByRole('link', { name: 'Trở lại đăng ký' }).click();

@@ -87,7 +87,10 @@ export function OtpVerifyPage(): React.JSX.Element {
     } catch (failure) {
       if (!valid()) return;
       const message = failure instanceof ApiError ? failure.message : 'Chưa xác thực được.';
-      setError(failure instanceof ApiError && failure.outcomeUnknown ? 'Chưa xác nhận đã xác thực xong. Thông tin vẫn được giữ trong tab này. Kiểm tra trước khi thử lại hoặc đăng nhập.' : message);
+      const unknown = kind === 'resend'
+        ? 'Chưa xác nhận đã gửi lại mã. Kiểm tra email. Nếu chưa có mã mới, bạn vẫn có thể thử mã trước đó còn hạn.'
+        : 'Chưa xác nhận đã xác thực xong. Thông tin vẫn được giữ trong tab này. Kiểm tra trước khi thử lại hoặc đăng nhập.';
+      setError(failure instanceof ApiError && failure.outcomeUnknown ? unknown : message);
       if (kind === 'resend') { store.deferResend(Date.now() + 60_000, flow.revision); setNow(Date.now()); }
     } finally {
       pending.current = false; request.current = null;

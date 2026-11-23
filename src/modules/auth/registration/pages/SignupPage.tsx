@@ -42,14 +42,21 @@ export function SignupPage(): React.JSX.Element {
     setError(null);
     const revision = session.read().revision;
     recoveryState.clear();
-    if (!registrationDraft.save(fields, revision)) { pending.current = false; return; }
-    registrationDraft.deferResend(Date.now() + 60_000, revision);
     const controller = new AbortController();
     request.current = controller;
     try {
+      const draft = registrationDraft.read();
+      const reuse = draft?.email === fields.email && draft.otpExpiresAt > Date.now();
+      const verifyPath = withAuthReturn(paths.verifyOtp, location.search);
+      if (!registrationDraft.save(fields, revision, reuse ? undefined : false)) return;
+      if (reuse) {
+        await navigate(verifyPath);
+        return;
+      }
+      registrationDraft.deferResend(Date.now() + 60_000, revision);
       await sendRegistrationOtp(http, fields.email, controller.signal);
       if (!active.current || controller.signal.aborted || session.read().revision !== revision) return;
-      if (registrationDraft.save(fields, revision, true)) await navigate(withAuthReturn(paths.verifyOtp, location.search));
+      if (registrationDraft.save(fields, revision, true)) await navigate(verifyPath);
     } catch (failure) {
       if (!active.current || controller.signal.aborted || session.read().revision !== revision) return;
       const message = failure instanceof ApiError ? failure.message : 'Chưa gửi được mã OTP. Bạn thử lại nhé.';
