@@ -46,10 +46,14 @@ export function createHttpClient(options: {
     if (axios.isAxiosError(error) && error.response?.status === 401 && config?.sessionRevision !== undefined) {
       const current = options.session.read();
       const safeRead = ['get', 'head'].includes(config.method ?? 'get');
-      if (safeRead && !config.retried && current.tokens && options.credentials !== 'explicit' && options.refresh) {
-        // Other reads may already have refreshed this same account. Reuse its token.
+      if (!config.retried && current.tokens && options.credentials !== 'explicit' && options.refresh) {
+        // Another request may already have refreshed this account.
         const refreshed = current.tokens.accessToken !== config.sessionToken || await options.refresh(config.sessionRevision);
         if (config.sessionRevision !== options.session.read().revision) throw new ApiError('session-changed', 'Phiên đăng nhập đã thay đổi.');
+        if (refreshed && !safeRead) {
+          // Writes stay explicit even after successful renewal.
+          throw new ApiError('http', 'Phiên đã được làm mới. Hãy thử lưu lại.', 401);
+        }
         if (refreshed) {
           const retry: ScopedRequest = { ...config, retried: true };
           return client.request(retry);

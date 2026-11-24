@@ -15,6 +15,7 @@ async function fixture(page: Page, options: Options = {}) {
     if (method === 'OPTIONS') { await route.fulfill({ status: 204, headers }); return; }
     calls.push({ path, method, body: req.postDataJSON() as unknown });
     let status = 200, data: unknown = { id: options.owner ?? 71, fullname: `Học sinh ${options.owner ?? 71}`, role: 'USER' };
+    if (path.endsWith('/refresh')) { status = 401; data = null; }
     if (path.endsWith('/login')) data = { user: data, accessToken: 'next', refreshToken: 'next-refresh' };
     if (path.endsWith('/question')) { status = options.getError ? 503 : 200; data = { questions: options.empty ? {} : Object.fromEntries(questions.map(q => [q.type, { 'Sở thích': [{ ...q, content: options.long ? q.content.repeat(20) : q.content }] }])) }; }
     if (path.endsWith('/test-session')) { status = options.startFailure ? 503 : 201; data = { id: 501, userId: options.owner ?? 71, totalQuestions: options.count ?? questions.length, finishAt: null }; }
@@ -155,9 +156,9 @@ test('pending submission aborted by navigation keeps uncertainty on remount', as
   await page.goto('/dashboard'); release(); await page.goto('/assessment'); await expect(page.getByRole('button', { name: 'Kiểm tra kết quả đã nộp' })).toBeVisible(); await expect(no(page)).toBeChecked();
   expect(calls.filter(c => c.path.endsWith('/submit-v2'))).toHaveLength(1); await expect(page).toHaveURL(/\/assessment$/);
 });
-test('401 never replays a POST and preserves the owner draft', async ({ page }) => {
+test('401 with a rejected renewal preserves the owner draft without replay', async ({ page }) => {
   const calls = await fixture(page, { failure: '401' }); await page.goto('/assessment'); await fill(page); await page.getByRole('button', { name: 'Nộp bài', exact: true }).click();
-  await expect(page).toHaveURL(/\/login/); expect(calls.filter(c => c.path.endsWith('/submit-v2'))).toHaveLength(1); expect(calls.filter(c => c.path.endsWith('/refresh'))).toHaveLength(0);
+  await expect(page).toHaveURL(/\/login/); expect(calls.filter(c => c.path.endsWith('/submit-v2'))).toHaveLength(1); expect(calls.filter(c => c.path.endsWith('/refresh'))).toHaveLength(1);
   expect(await page.evaluate(() => localStorage.getItem('aihn.assessment.boolean.v1.71'))).not.toBeNull();
 });
 

@@ -188,13 +188,13 @@ it('explicit auth requests send the refresh token rather than the session access
   expect(received).toBe('Bearer refresh');
 });
 
-it('expired mutations are never replayed and do not trigger an automatic refresh', async () => {
+it('expired mutations renew the session and wait for an explicit retry', async () => {
   let requests = 0, refreshes = 0;
   const origin = await serve((_request, response) => { requests++; response.writeHead(401); response.end(); });
   const session = createSessionStore(); session.establish(user, tokens);
   const http = createHttpClient({ origin, session, onUnauthorized: revision => { session.clear(revision); }, refresh: async () => { refreshes++; return true; } });
   await expect(http.post('/answers', { answer: true })).rejects.toMatchObject({ kind: 'http', status: 401 });
-  expect(requests).toBe(1); expect(refreshes).toBe(0); expect(session.read().status).toBe('anonymous');
+  expect(requests).toBe(1); expect(refreshes).toBe(1); expect(session.read().status).toBe('authenticated');
 });
 
 it('an unauthorized retried read stops after one refresh and clears its session', async () => {

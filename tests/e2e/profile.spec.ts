@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 const baseProfile = { fullname: 'Học sinh A', phone: '0901234567', address: 'Hà Nội', gender: 'FEMALE', class: 12, email: 'a@example.test', age: 18 };
-type Options = { getError?: boolean; getDelay?: Promise<void>; patchDelay?: Promise<void>; patchStatus?: number; patchNetwork?: boolean; malformed?: boolean; ownerId?: number; profile?: typeof baseProfile; remember?: boolean };
+type Options = { getError?: boolean; getDelay?: Promise<void>; patchDelay?: Promise<void>; patchStatus?: number; refresh?: boolean; patchNetwork?: boolean; malformed?: boolean; ownerId?: number; profile?: typeof baseProfile; remember?: boolean };
 async function fixture(page: Page, options: Options = {}) {
   const calls: { method: string; path: string; body: unknown; authorization: string | undefined; finished: boolean }[] = [];
   await page.addInitScript(remember => (remember ? localStorage : sessionStorage).setItem('aihn.auth.v1', JSON.stringify({ version: 1, ownerId: 71, rememberMe: remember, tokens: { accessToken: 'access', refreshToken: 'refresh' } })), options.remember ?? false);
@@ -14,6 +14,10 @@ async function fixture(page: Page, options: Options = {}) {
     const call = { method, path, body: request.postDataJSON() as unknown, authorization: request.headers().authorization, finished: false }; calls.push(call);
     const user = { id: options.ownerId ?? 71, fullname: (options.profile ?? baseProfile).fullname, role: 'USER' };
     let status = 200, data: unknown = user;
+    if (path.endsWith('/refresh')) {
+      status = options.refresh ? 200 : 401;
+      data = { accessToken: 'renewed-access', refreshToken: 'renewed-refresh' };
+    }
     if (path.endsWith('/login')) data = { user, accessToken: 'B-access', refreshToken: 'B-refresh' };
     if (path.endsWith('/history-by-user')) data = { formattedHistory: [] };
     if (path.endsWith('/me')) {
@@ -124,10 +128,27 @@ test('rapid submit is single-flight; navigation preserves uncertain draft and ig
   await expect(page.getByText('Đã lưu hồ sơ.', { exact: true })).toHaveCount(0);
 });
 
-test('PATCH 401 logs out without refresh or mutation replay and clears owner draft', async ({ page }) => {
+test('PATCH 401 with a rejected refresh logs out without replay', async ({ page }) => {
   const calls = await fixture(page, { patchStatus: 401 }); await page.goto('/career-profile'); await page.getByLabel('Họ và tên', { exact: true }).fill('Draft A'); await save(page).click();
-  await expect(page).toHaveURL(/\/login/); expect(calls.filter(call => call.method === 'PATCH')).toHaveLength(1); expect(calls.filter(call => call.path.endsWith('/refresh'))).toHaveLength(0);
+  await expect(page).toHaveURL(/\/login/); expect(calls.filter(call => call.method === 'PATCH')).toHaveLength(1); expect(calls.filter(call => call.path.endsWith('/refresh'))).toHaveLength(1);
   await expect(page.getByText('Draft A', { exact: true })).toHaveCount(0);
+});
+
+test('a renewed session keeps the profile draft and waits for an explicit save', async ({ page }) => {
+  const options = { patchStatus: 401, refresh: true };
+  const calls = await fixture(page, options);
+  await page.goto('/career-profile');
+  const name = page.getByLabel('Họ và tên', { exact: true });
+  await name.fill('Bản nháp A');
+  await save(page).click();
+  await expect(page.locator('form.career-profile-card').getByRole('alert')).toBeVisible();
+  await expect(name).toHaveValue('Bản nháp A');
+  expect(calls.filter(call => call.method === 'PATCH')).toHaveLength(1);
+  expect(calls.filter(call => call.path.endsWith('/refresh'))).toHaveLength(1);
+  options.patchStatus = 200;
+  await save(page).click();
+  await expect(page.getByText('Đã lưu hồ sơ.', { exact: true })).toBeVisible();
+  expect(calls.filter(call => call.method === 'PATCH').at(-1)?.authorization).toBe('Bearer renewed-access');
 });
 
 test('unsaved edits survive route remount and server review does not replace them without a choice', async ({ page }) => {
