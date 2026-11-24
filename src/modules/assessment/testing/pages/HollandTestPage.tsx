@@ -78,7 +78,7 @@ function HollandTest({ scope }: { scope: AssessmentScope }) {
   const [incompatible, setIncompatible] = useState(initial.kind === 'incompatible');
   const [startCheckpoint, setStartCheckpoint] = useState(() => assessmentDraftStore.readStart(scope.ownerId));
   const [storageOk, setStorageOk] = useState(initial.kind !== 'unavailable');
-  const [busy, setBusy] = useState<'start' | 'submit' | 'check' | null>(null);
+  const [busy, setBusy] = useState<'start' | 'submit' | 'check' | 'discard' | null>(null);
   const [message, setMessage] = useState('');
   const [reviewed, setReviewed] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -227,24 +227,38 @@ function HollandTest({ scope }: { scope: AssessmentScope }) {
       if (current(active)) setBusy(null);
     }
   };
-  const discard = () => {
+  const discard = async () => {
     const active = signal();
-    if (!active || !current(active)) return;
-    if (mutex.current) return;
-    const removed = assessmentDraftStore.discard(scope.ownerId),
-      removedStart = assessmentDraftStore.clearStart(scope.ownerId);
-    if (!removed || !removedStart) {
-      setStorageOk(false);
-      setMessage('Chưa xóa được bản nháp. Kiểm tra quyền lưu trữ rồi thử lại.');
-      return;
+    if (!active || !current(active) || mutex.current) return;
+    const attemptId = draft?.attemptId ?? (startCheckpoint.kind === 'ready' ? startCheckpoint.attempt?.id : undefined);
+    mutex.current = true;
+    setBusy('discard');
+    try {
+      if (attemptId) {
+        const response = await http.delete(`/api/v1/test-session/${attemptId}/draft`, { signal: active });
+        if (response.status !== 204) throw new Error('Draft was not closed');
+      }
+      if (!current(active)) return;
+      const removed = assessmentDraftStore.discard(scope.ownerId),
+        removedStart = assessmentDraftStore.clearStart(scope.ownerId);
+      if (!removed || !removedStart) {
+        setStorageOk(false);
+        setMessage('Chưa xóa được bản nháp. Kiểm tra quyền lưu trữ rồi thử lại.');
+        return;
+      }
+      setDraft(null);
+      setOverview(false);
+      setIncompatible(false);
+      setStartCheckpoint({ kind: 'missing' });
+      setConfirmDiscard(false);
+      setMessage('');
+      setReviewed(false);
+    } catch {
+      if (current(active)) setMessage('Chưa xác nhận đã bỏ bài. Bản nháp vẫn còn, bạn có thể thử lại.');
+    } finally {
+      mutex.current = false;
+      if (current(active)) setBusy(null);
     }
-    setDraft(null);
-    setOverview(false);
-    setIncompatible(false);
-    setStartCheckpoint({ kind: 'missing' });
-    setConfirmDiscard(false);
-    setMessage('');
-    setReviewed(false);
   };
   const question = draft?.questions[draft.index];
   const completed = draft ? Object.keys(draft.answers).length : 0;
@@ -296,7 +310,8 @@ function HollandTest({ scope }: { scope: AssessmentScope }) {
         </nav>
         {draft.needsReview && <section className={styles.notice}><p>Lần nộp #{draft.attemptId} chưa được xác nhận. Bản nháp vẫn được giữ, kể cả sau khi tải lại.</p><Button variant="secondary" disabled={locked} onClick={() => { void send('check'); }}>{busy === 'check' ? 'Đang kiểm tra…' : 'Kiểm tra kết quả đã nộp'}</Button></section>}
       </>}
-      {confirmDiscard && <section className={styles.notice} aria-label="Xác nhận bỏ bản nháp"><p>Bỏ bản nháp để làm bài mới? Đáp án chưa nộp sẽ mất. Lần làm cũ trên tài khoản vẫn được giữ.</p><div className={styles.nav}><Button variant="secondary" onClick={() => setConfirmDiscard(false)}>Giữ bản nháp</Button><Button disabled={locked} onClick={discard}>Bỏ bản nháp</Button></div></section>}
+      {!incompatible && !confirmDiscard && (draft || resumable) && <Button variant="secondary" disabled={locked} onClick={() => setConfirmDiscard(true)}>Bỏ bản nháp</Button>}
+      {confirmDiscard && <section className={styles.notice} aria-label="Xác nhận bỏ bản nháp"><p>Bỏ bản nháp để làm bài mới? Đáp án chưa nộp sẽ mất.</p><div className={styles.nav}><Button variant="secondary" disabled={locked} onClick={() => setConfirmDiscard(false)}>Giữ bản nháp</Button><Button disabled={locked} onClick={() => void discard()}>{busy === 'discard' ? 'Đang bỏ bài…' : 'Bỏ bản nháp'}</Button></div></section>}
     </div>
   </HollandKeyboard></HollandWorkspace>;
 }

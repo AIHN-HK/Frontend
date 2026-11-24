@@ -5,7 +5,7 @@ const questions = [
   { id: 22, content: 'Bạn có thích giúp đỡ người khác?', type: 'S', dimension: 'INTEREST' },
   { id: 33, content: 'Bạn có thích sắp xếp tài liệu?', type: 'C', dimension: 'INTEREST' },
 ];
-type Options = { owner?: number; failure?: 'network' | 'malformed' | 'wrong-id' | '400' | '503' | '401' | 'timeout'; submitGate?: Promise<void>; empty?: boolean; getError?: boolean; count?: number; result?: boolean; long?: boolean; startFailure?: boolean };
+type Options = { owner?: number; failure?: 'network' | 'malformed' | 'wrong-id' | '400' | '503' | '401' | 'timeout'; submitGate?: Promise<void>; empty?: boolean; getError?: boolean; count?: number; result?: boolean; long?: boolean; startFailure?: boolean; discardError?: boolean };
 async function fixture(page: Page, options: Options = {}) {
   const calls: { path: string; method: string; body: unknown }[] = [];
   await page.addInitScript(() => { if (!sessionStorage.getItem('holland.fixture.initialized')) { sessionStorage.setItem('holland.fixture.initialized', 'true'); sessionStorage.setItem('aihn.auth.v1', JSON.stringify({ version: 1, ownerId: 71, rememberMe: false, tokens: { accessToken: 'access', refreshToken: 'refresh' } })); } });
@@ -18,6 +18,9 @@ async function fixture(page: Page, options: Options = {}) {
     if (path.endsWith('/login')) data = { user: data, accessToken: 'next', refreshToken: 'next-refresh' };
     if (path.endsWith('/question')) { status = options.getError ? 503 : 200; data = { questions: options.empty ? {} : Object.fromEntries(questions.map(q => [q.type, { 'Sở thích': [{ ...q, content: options.long ? q.content.repeat(20) : q.content }] }])) }; }
     if (path.endsWith('/test-session')) { status = options.startFailure ? 503 : 201; data = { id: 501, userId: options.owner ?? 71, totalQuestions: options.count ?? questions.length, finishAt: null }; }
+    if (method === 'DELETE' && path.endsWith('/test-session/501/draft')) {
+      await route.fulfill({ status: options.discardError ? 503 : 204, headers }); return;
+    }
     if (path.endsWith('/test-session/501/questions')) data = questions.map(q => ({ ...q, content: options.long ? q.content.repeat(20) : q.content }));
     if (path.endsWith('/submit-v2')) {
       await options.submitGate;
@@ -39,6 +42,23 @@ async function fill(page: Page, allNo = false) {
   await start(page).click(); await (allNo ? no(page) : yes(page)).check(); await page.getByRole('button', { name: 'Tiếp theo', exact: true }).click();
   await no(page).check(); await page.getByRole('button', { name: 'Tiếp theo', exact: true }).click(); await no(page).check();
 }
+test('keeps the draft until the server confirms it closed', async ({ page }) => {
+  const options = { discardError: true };
+  const calls = await fixture(page, options);
+  await page.goto('/assessment');
+  await start(page).click();
+  await yes(page).check();
+  await page.getByRole('button', { name: 'Bỏ bản nháp', exact: true }).click();
+  const confirm = page.getByRole('region', { name: 'Xác nhận bỏ bản nháp' }).getByRole('button', { name: 'Bỏ bản nháp', exact: true });
+  await confirm.click();
+  await expect(page.getByText('Chưa xác nhận đã bỏ bài.', { exact: false })).toBeVisible();
+  await expect(yes(page)).toBeChecked();
+  options.discardError = false;
+  await confirm.click();
+  await expect(start(page)).toBeVisible();
+  expect(calls.filter(c => c.method === 'DELETE' && c.path.endsWith('/501/draft'))).toHaveLength(2);
+});
+
 test('keeps boolean choices, navigation and owner draft on reload without creating another attempt', async ({ page }) => {
   const calls = await fixture(page); await page.goto('/assessment'); await expect(start(page)).toBeVisible();
   expect(calls.filter(c => c.method === 'POST' && (c.path.endsWith('/test-session') || c.path.endsWith('/submit-v2')))).toHaveLength(0); await start(page).click();
