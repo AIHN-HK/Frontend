@@ -14,3 +14,7 @@ it('keeps existing auth URLs unchanged without a return intent and drops excessi
   expect(withAuthReturn('/login', '')).toBe('/login');
   expect(withAuthReturn('/login', `?returnTo=${'a'.repeat(2049)}`)).toBe('/login');
 });
+
+it('returns to the latest Holland result after login', () => {
+  expect(postLoginPath(user, '/assessment/results')).toBe('/assessment/results');
+});
