@@ -41,19 +41,22 @@ export function CareerEditor({ initial, skills, reload, loading, onSaved }: {
   loading: boolean;
   onSaved(career: Career): void;
 }) {
+  const http = useHttpClient();
   const [baseline] = useState(initial);
   const [saved, setSaved] = useState(baseline);
   const [sourceKind, setSourceKind] = useState(baseline?.sourceKind ?? 'internal');
   const [requirements, setRequirements] = useState(baseline?.skills.map(skill => skill.skillId) ?? []);
   const [validation, setValidation] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [checkingDraft, setCheckingDraft] = useState(false);
+  const draftId = useRef<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const imageForm = useRef<HTMLFormElement>(null);
   const command = usePlatformCommand<Career>();
   const targetUrl = saved ? `${careerDataUrl}/${encodeURIComponent(saved.id)}` : careerDataUrl;
   const conflict = command.error instanceof ApiError && command.error.status === 409;
   const unknown = command.error instanceof ApiError && command.error.outcomeUnknown;
-  const busy = command.isPending || loading;
+  const busy = command.isPending || loading || checkingDraft;
   useEffect(() => { heading.current?.focus(); }, []);
 
   async function saveContent(event: FormEvent<HTMLFormElement>) {
@@ -77,8 +80,9 @@ export function CareerEditor({ initial, skills, reload, loading, onSaved }: {
       setValidation('Nhập tối đa 50 công việc, mỗi dòng tối đa 1.000 ký tự.');
       return;
     }
+    const id = saved ? saved.id : draftId.current ??= crypto.randomUUID();
     const body = {
-      ...(saved && { revision: saved.revision }),
+      ...(saved ? { revision: saved.revision } : { draftId: id }),
       title: value('title'), description: value('description'), tasks,
       education: value('education') || null, sourceKind, sourceVersion, sourceUrl,
       riasec: Object.fromEntries(codes.map(code => [code, Number(value(code))])),
@@ -87,12 +91,38 @@ export function CareerEditor({ initial, skills, reload, loading, onSaved }: {
       })),
     };
     try {
-      const career = await command.mutateAsync({ method: saved ? 'patch' : 'post', url: targetUrl, body, schema: careerSchema });
+      const career = await command.mutateAsync({ method: saved ? 'patch' : 'post', url: targetUrl, body, schema: careerSchema.refine(item => item.id === id) });
       setSaved(career);
       setNotice(saved ? 'Đã lưu nội dung.' : 'Đã tạo nghề nháp. Bạn có thể thêm ảnh hoặc xuất bản từ danh sách.');
       onSaved(career);
     } catch {
       // The mutation state keeps the form and exposes the failure.
+    }
+  }
+
+  async function checkCreatedDraft() {
+    if (!draftId.current || busy) return;
+    setCheckingDraft(true);
+    setValidation(null);
+    setNotice(null);
+    try {
+      const id = draftId.current;
+      const response = await http.get<{ data?: unknown }>(`${careerDataUrl}/${encodeURIComponent(id)}`);
+      const career = careerSchema.parse(response.data?.data);
+      if (career.id !== id) throw new Error('Unexpected career ID');
+      setSaved(career);
+      onSaved(career);
+      command.reset();
+      setNotice('Đã tìm thấy nghề nháp đã lưu.');
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        command.reset();
+        setNotice('Chưa thấy nghề nháp. Bạn có thể lưu lại.');
+      } else {
+        setValidation('Chưa kiểm tra được nghề nháp. Hãy thử kiểm tra lại.');
+      }
+    } finally {
+      setCheckingDraft(false);
     }
   }
 
@@ -140,10 +170,13 @@ export function CareerEditor({ initial, skills, reload, loading, onSaved }: {
     {saved && <p>{saved.active ? 'Đang xuất bản' : 'Chưa xuất bản'} · Phiên bản {saved.revision}</p>}
     {validation && <p role="alert">{validation}</p>}
     {command.error && <p role="alert">{conflict
-      ? 'Nghề đã được cập nhật. Tải bản mới để tiếp tục. Bản đang nhập sẽ được thay thế.'
+      ? saved
+        ? 'Nghề đã được cập nhật. Tải bản mới để tiếp tục. Bản đang nhập sẽ được thay thế.'
+        : 'Nghề nháp có thể đã được lưu. Kiểm tra trước khi lưu lại.'
       : unknown
         ? 'Chưa xác nhận kết quả lưu. Kiểm tra bản đã lưu trước khi thử lại.'
         : `Chưa lưu được. ${command.error.message} Dữ liệu đang nhập vẫn còn.`}</p>}
+    {(conflict || unknown) && !saved && <Button variant="secondary" disabled={busy} onClick={() => void checkCreatedDraft()}>Kiểm tra nghề nháp</Button>}
     {(conflict || unknown) && reload && <Button variant="secondary" disabled={busy} onClick={reload}>Tải bản mới</Button>}
     {notice && <p role="status">{notice}</p>}
     <form className="platform-card" onSubmit={saveContent}>

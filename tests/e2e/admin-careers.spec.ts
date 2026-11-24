@@ -63,3 +63,37 @@ test('career editor preserves typed content on a revision conflict until the use
   expect(updates).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('finds an already saved draft after an interrupted creation response', async ({ page }) => {
+  await adminFixture(page);
+  let draft: typeof sourceCareer | undefined;
+  let creates = 0;
+  await page.route('**/api/v1/admin/career-data**', async route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (request.method() === 'POST') {
+      const { draftId, title, description } = request.postDataJSON();
+      expect(draftId).toMatch(/^[a-f0-9-]{36}$/);
+      creates++;
+      draft = { ...sourceCareer, id: draftId, title, description, active: false };
+      return route.fulfill({ status: 503, headers, json: { status: 503 } });
+    }
+    const data = draft && path.endsWith(draft.id)
+      ? draft
+      : path.endsWith('/skills') ? [] : { items: [], total: 0, page: 1, limit: 12 };
+    return route.fulfill({ headers, json: { data } });
+  });
+  await page.goto('/admin/careers');
+  await page.getByRole('button', { name: 'Thêm nghề' }).click();
+  await page.getByLabel('Tên nghề', { exact: true }).fill('Nghề mới');
+  await page.getByLabel('Mô tả công việc').fill('Nội dung chưa xác nhận');
+  await page.getByLabel('Tên và phiên bản nguồn').fill('Tài liệu nội bộ');
+  for (const input of await page.locator('input[type=number]').all()) await input.fill('1');
+  await page.getByRole('button', { name: 'Lưu nghề nháp' }).click();
+  await page.getByRole('button', { name: 'Kiểm tra nghề nháp' }).click();
+  await expect(page.getByRole('heading', { name: 'Chỉnh sửa Nghề mới' })).toBeVisible();
+  await expect(page.getByLabel('Mô tả công việc')).toHaveValue('Nội dung chưa xác nhận');
+  expect(creates).toBe(1);
+});
