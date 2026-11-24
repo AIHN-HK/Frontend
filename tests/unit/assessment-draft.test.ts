@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAssessmentDraftStore, draftKey, isCatalogCompatible } from '@/modules/assessment/testing/model/assessment.draft';
+import { createAssessmentDraftStore, draftKey } from '@/modules/assessment/testing/model/assessment.draft';
 import type { AssessmentDraft } from '@/modules/assessment/model/assessment.types';
 
 const questions = [{ id: 11, content: 'Tìm hiểu một vấn đề mới', type: 'I' as const, dimension: 'INTEREST' as const }];
@@ -24,12 +24,6 @@ describe('owned Holland draft', () => {
     const port = storage(), store = createAssessmentDraftStore(port); store.write(71, { ...draft, needsReview: true });
     expect(store.clear(71, 999)).toBe(false); expect(store.read(71).kind).toBe('ready');
     expect(store.clear(71, 501)).toBe(true); expect(store.read(71).kind).toBe('missing');
-  });
-  it('detects changed catalog content or IDs while ignoring server ordering', () => {
-    expect(isCatalogCompatible(draft, questions)).toBe(true);
-    expect(isCatalogCompatible(draft, [{ ...questions[0]!, content: 'Nội dung mới' }])).toBe(false);
-    expect(isCatalogCompatible(draft, [{ ...questions[0]!, id: 12 }])).toBe(false);
-    expect(isCatalogCompatible(draft, [])).toBe(false);
   });
   it('reports inaccessible storage honestly', () => {
     const fail = () => { throw new Error('denied'); }, store = createAssessmentDraftStore({ getItem: fail, setItem: fail, removeItem: fail });

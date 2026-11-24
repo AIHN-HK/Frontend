@@ -30,12 +30,12 @@ test('unknown save retains draft across reload and requires reading current data
   await page.getByRole('button', { name: 'Tải dữ liệu để đối chiếu' }).click();
   await expect(page.getByRole('button', { name: 'Lưu câu hỏi', exact: true })).toBeEnabled();
 });
-test('used questions and active attempts remain locked with no editable weights or delete', async ({
+test('open attempts allow creating questions and used questions remain locked', async ({
   page,
 }) => {
-  await questionsFixture(page, { active: 1 });
+  await questionsFixture(page, { active: 1, used: true });
   await page.goto('/admin/questions');
-  await expect(page.getByRole('button', { name: 'Thêm câu hỏi' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Thêm câu hỏi' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Sửa câu hỏi 1' })).toBeDisabled();
   await expect(page.getByRole('button', { name: /Xóa|Trọng số/ })).toHaveCount(0);
 });

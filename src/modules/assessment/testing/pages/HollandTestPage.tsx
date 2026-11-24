@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { paths } from '@/routes/paths';
 import { ApiError } from '@/shared/api/api-error';
+import { useHttpClient } from '@/shared/api/api-context';
 import { useSession } from '@/shared/session/session';
 import { Button } from '@/shared/ui/Button';
 import { AsyncState } from '@/shared/ui/AsyncState';
@@ -16,7 +17,8 @@ import type {
   AssessmentScope,
   RiasecCode,
 } from '../../model/assessment.types';
-import { assessmentDraftStore, isCatalogCompatible } from '../model/assessment.draft';
+import { assessmentDraftStore } from '../model/assessment.draft';
+import { readAttemptQuestions } from '../../api/assessment.api';
 import { SpotlightCard } from '@/shared/ui/SpotlightCard';
 import { HollandWorkspace } from '../components/HollandWorkspace';
 import { HollandProgress } from '../components/HollandProgress';
@@ -103,9 +105,11 @@ function HollandTest({ scope }: { scope: AssessmentScope }) {
     setStorageOk(assessmentDraftStore.write(scope.ownerId, next));
     setDraft(next);
   };
+  const http = useHttpClient();
+  const resumable = startCheckpoint.kind === 'ready' && startCheckpoint.attempt !== null;
   const begin = async () => {
     const active = signal();
-    if (!active || !current(active) || mutex.current || !questions.data?.length) return;
+    if (!active || !current(active) || mutex.current || (!resumable && !questions.data?.length)) return;
     mutex.current = true;
     setBusy('start');
     setMessage('');
@@ -120,10 +124,9 @@ function HollandTest({ scope }: { scope: AssessmentScope }) {
         setStorageOk(assessmentDraftStore.markStart(scope.ownerId, attempt));
         setStartCheckpoint({ kind: 'ready', attempt });
       }
-      // The attempt freezes question edits in the existing backend. Read again after creation.
-      const catalog = await questions.refetch();
+      const catalog = await readAttemptQuestions(http, attempt.id, active);
       if (!current(active)) return;
-      if (!catalog.data || catalog.isError || catalog.data.length !== attempt.totalQuestions) {
+      if (catalog.length !== attempt.totalQuestions) {
         setMessage(
           `Chưa khớp bộ câu hỏi của lần làm #${attempt.id}. Hãy tải lại câu hỏi để tiếp tục, không tạo lần làm khác.`,
         );
@@ -135,7 +138,7 @@ function HollandTest({ scope }: { scope: AssessmentScope }) {
         ownerId: scope.ownerId,
         attemptId: attempt.id,
         totalQuestions: attempt.totalQuestions,
-        questions: catalog.data,
+        questions: catalog,
         answers: {},
         index: 0,
         needsReview: false,
@@ -244,7 +247,6 @@ function HollandTest({ scope }: { scope: AssessmentScope }) {
     setReviewed(false);
   };
   const question = draft?.questions[draft.index];
-  const incompatibleCatalog = Boolean(draft && questions.data && !isCatalogCompatible(draft, questions.data));
   const completed = draft ? Object.keys(draft.answers).length : 0;
   const selected = question && draft ? draft.answers[String(question.id)] : undefined;
   const blockedStart =
@@ -253,6 +255,7 @@ function HollandTest({ scope }: { scope: AssessmentScope }) {
   const locked = busy !== null;
   const catalog = draft?.questions ?? questions.data ?? [];
   const showWelcome = !draft || overview;
+  const needsCatalog = !draft && !resumable;
   return <HollandWorkspace started={!showWelcome} stage={busy === 'submit' || busy === 'check' ? 'processing' : 'test'} radar={<LiveRiasecSummary questions={catalog} answers={draft?.answers ?? {}} />}><HollandKeyboard enabled={!showWelcome}>
     <div className={`holland-page ${styles.page}`}>
       <div className={styles.utility} hidden={showWelcome && storageOk}>
@@ -262,11 +265,11 @@ function HollandTest({ scope }: { scope: AssessmentScope }) {
       {!storageOk && <p className={styles.notice} role="note">Chưa lưu được trên thiết bị. Giữ trang mở để tránh mất câu trả lời.</p>}
       {message && <p className={styles.error} role="alert">{message}</p>}
       {(busy === 'submit' || busy === 'check') && <AssessmentProcessing checking={busy === 'check'} />}
-      {questions.isPending ? <AsyncState state="loading" title="Đang tải bộ câu hỏi…" /> : questions.isError ? <AsyncState state="error" title="Không tải được bộ câu hỏi." description="Bản nháp hiện có được giữ lại." action={<Button disabled={locked} onClick={() => { void questions.refetch(); }}>Tải lại câu hỏi</Button>} /> : incompatible || incompatibleCatalog ? <section className={styles.notice}>
+      {needsCatalog && questions.isPending ? <AsyncState state="loading" title="Đang tải bộ câu hỏi…" /> : needsCatalog && questions.isError ? <AsyncState state="error" title="Không tải được bộ câu hỏi." description="Bản nháp hiện có được giữ lại." action={<Button disabled={locked} onClick={() => { void questions.refetch(); }}>Tải lại câu hỏi</Button>} /> : incompatible ? <section className={styles.notice}>
         <h1>Bản nháp cần kiểm tra lại</h1><p>Bộ đề hoặc thang trả lời đã thay đổi. Bản nháp vẫn được giữ, đáp án chưa được chuyển đổi.</p>
         {draft?.needsReview && <Button disabled={locked} onClick={() => { void send('check'); }}>Kiểm tra kết quả đã nộp</Button>}
         <Button variant="secondary" onClick={() => setConfirmDiscard(true)}>Bỏ bản nháp</Button>
-      </section> : !questions.data?.length ? <AsyncState state="empty" title="Bộ đề chưa có câu hỏi." action={<Button onClick={() => { void questions.refetch(); }}>Tải lại câu hỏi</Button>} /> : showWelcome ? <section className={styles.welcome}>
+      </section> : needsCatalog && !questions.data?.length ? <AsyncState state="empty" title="Bộ đề chưa có câu hỏi." action={<Button onClick={() => { void questions.refetch(); }}>Tải lại câu hỏi</Button>} /> : showWelcome ? <section className={styles.welcome}>
         <h1>Trắc nghiệm Holland RIASEC</h1>
         <p className={styles.description}>Trả lời theo cảm nhận của bạn. Kết quả giúp bạn nhìn lại sở thích, không quyết định bạn phải làm nghề gì.</p>
         <div className={styles.stats}><div><strong>{catalog.length} câu hỏi</strong><span>TRONG BÀI NÀY</span></div><div><strong>Có / Không</strong><span>THEO CẢM NHẬN</span></div><div><strong>TopCode</strong><span>6 NHÓM SỞ THÍCH</span></div></div>

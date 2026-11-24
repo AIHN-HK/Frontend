@@ -13,7 +13,7 @@ export async function questionsFixture(
         type: 'R',
         dimension: 'INTEREST',
         used: options.used ?? false,
-        editable: !options.used && !options.active,
+        editable: !options.used,
       },
     ],
     writes: unknown[] = [];

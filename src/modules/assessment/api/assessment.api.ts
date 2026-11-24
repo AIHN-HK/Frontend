@@ -55,6 +55,15 @@ export async function startAssessment(http: AxiosInstance, ownerId: number, sign
     return { id: data.id, userId: ownerId, totalQuestions: data.totalQuestions };
   } catch { throw new ApiError('configuration', 'Chưa xác nhận lần làm bài đã được tạo.', undefined, true); }
 }
+
+export async function readAttemptQuestions(http: AxiosInstance, attemptId: number, signal: AbortSignal): Promise<AssessmentQuestion[]> {
+  const response = await http.get<unknown>(`/api/v1/test-session/${attemptId}/questions`, { signal });
+  const body = record(response.data), questions = body.data;
+  if (response.status !== 200 || body.status !== 200 || !Array.isArray(questions) || !questions.length || questions.length > 1000 || !questions.every(isAssessmentQuestion) || new Set(questions.map(question => question.id)).size !== questions.length) {
+    throw new ApiError('configuration', 'Bộ câu hỏi của lần làm chưa hợp lệ.');
+  }
+  return questions.sort((a, b) => riasecCodes.indexOf(a.type) - riasecCodes.indexOf(b.type) || a.id - b.id);
+}
 export async function submitAssessment(http: AxiosInstance, draft: AssessmentDraft, signal: AbortSignal): Promise<AssessmentConfirmation> {
   const answers = draft.questions.map(question => ({ questionId: question.id, check: draft.answers[String(question.id)] }));
   if (answers.some(answer => typeof answer.check !== 'boolean') || !answers.some(answer => answer.check)) throw new ApiError('configuration', 'Cần trả lời đầy đủ và chọn Có cho ít nhất một hoạt động.');

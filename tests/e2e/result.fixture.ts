@@ -173,6 +173,11 @@ export async function resultFixture(page: Page, options: ResultOptions = {}) {
       status = 201;
       data = { id: 812, userId: options.owner ?? 71, totalQuestions: 3, finishAt: null };
     }
+    if (path.endsWith('/test-session/812/questions')) data = [
+      { id: 11, type: 'I', dimension: 'INTEREST', content: 'Bạn thích khám phá?' },
+      { id: 22, type: 'S', dimension: 'INTEREST', content: 'Bạn thích giúp đỡ?' },
+      { id: 33, type: 'C', dimension: 'INTEREST', content: 'Bạn thích sắp xếp?' },
+    ];
     if (path.endsWith('/submit-v2')) {
       status = 201;
       data = { attemptId: 812, score: values, topCode: 'ISC' };

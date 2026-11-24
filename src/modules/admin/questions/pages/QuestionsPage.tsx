@@ -22,7 +22,7 @@ export function QuestionsPage() {
         </div>
         <button
           className="btn btn-primary"
-          disabled={!query.data || query.data.activeAttempts > 0}
+          disabled={!query.data}
           onClick={() => setSelected(null)}
         >
           Thêm câu hỏi
@@ -41,8 +41,7 @@ export function QuestionsPage() {
           return (
             <>
               <p>
-                {data.items.length} câu hỏi · {data.activeAttempts} bài đang làm. Câu hỏi đã dùng và bộ đề có
-                bài đang làm được khóa bởi máy chủ.
+                {data.items.length} câu hỏi · {data.activeAttempts} lượt chưa nộp. Mỗi lượt làm dùng bộ câu hỏi tại lúc bắt đầu. Câu hỏi đã có đáp án được khóa sửa.
               </p>
               <div className="admin-toolbar">
                 <label>
@@ -84,7 +83,7 @@ export function QuestionsPage() {
                             <button
                               className="btn btn-secondary"
                               aria-label={`Sửa câu hỏi ${row.id}`}
-                              disabled={!row.editable || data.activeAttempts > 0}
+                              disabled={!row.editable}
                               onClick={() => setSelected(row.id)}
                             >
                               Sửa
@@ -102,7 +101,7 @@ export function QuestionsPage() {
                 <QuestionForm
                   key={selected ?? 'new'}
                   item={item}
-                  locked={data.activeAttempts > 0 || (selected !== null && !item?.editable)}
+                  locked={selected !== null && !item?.editable}
                   reload={reload}
                 />
               )}

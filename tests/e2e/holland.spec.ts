@@ -18,6 +18,7 @@ async function fixture(page: Page, options: Options = {}) {
     if (path.endsWith('/login')) data = { user: data, accessToken: 'next', refreshToken: 'next-refresh' };
     if (path.endsWith('/question')) { status = options.getError ? 503 : 200; data = { questions: options.empty ? {} : Object.fromEntries(questions.map(q => [q.type, { 'Sở thích': [{ ...q, content: options.long ? q.content.repeat(20) : q.content }] }])) }; }
     if (path.endsWith('/test-session')) { status = options.startFailure ? 503 : 201; data = { id: 501, userId: options.owner ?? 71, totalQuestions: options.count ?? questions.length, finishAt: null }; }
+    if (path.endsWith('/test-session/501/questions')) data = questions.map(q => ({ ...q, content: options.long ? q.content.repeat(20) : q.content }));
     if (path.endsWith('/submit-v2')) {
       await options.submitGate;
       if (options.failure === 'timeout') await new Promise(resolve => setTimeout(resolve, 11_500));
@@ -100,10 +101,10 @@ test('incompatible version is reported and preserved until explicit discard', as
   await page.getByRole('button', { name: 'Bỏ bản nháp' }).click(); await page.getByRole('button', { name: 'Giữ bản nháp' }).click(); expect(await page.evaluate(() => localStorage.getItem('aihn.assessment.boolean.v1.71'))).toBe(raw);
   await page.getByRole('button', { name: 'Bỏ bản nháp' }).click(); await page.getByRole('region', { name: 'Xác nhận bỏ bản nháp', exact: true }).getByRole('button', { name: 'Bỏ bản nháp', exact: true }).click(); await expect(start(page)).toBeVisible();
 });
-test('changed question content blocks stale draft without overwriting it', async ({ page }) => {
+test('changing the public question bank keeps a started draft and its answers', async ({ page }) => {
   const options: Options = {}; await fixture(page, options); await page.goto('/assessment'); await start(page).click(); await yes(page).check();
   const saved = await page.evaluate(() => localStorage.getItem('aihn.assessment.boolean.v1.71')); options.long = true; await page.reload();
-  await expect(page.getByRole('heading', { name: 'Bản nháp cần kiểm tra lại' })).toBeVisible(); expect(await page.evaluate(() => localStorage.getItem('aihn.assessment.boolean.v1.71'))).toBe(saved);
+  await expect(yes(page)).toBeChecked(); expect(await page.evaluate(() => localStorage.getItem('aihn.assessment.boolean.v1.71'))).toBe(saved);
 });
 test('session count mismatch preserves known attempt through reload without creating again', async ({ page }) => {
   const calls = await fixture(page, { count: 4 }); await page.goto('/assessment'); await start(page).click();

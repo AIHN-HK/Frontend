@@ -1,4 +1,4 @@
-import type { AssessmentAttempt, AssessmentDraft, AssessmentQuestion } from '../../model/assessment.types';
+import type { AssessmentAttempt, AssessmentDraft } from '../../model/assessment.types';
 import { isAssessmentQuestion } from '../../model/assessment.validation';
 
 type StoragePort = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -18,12 +18,6 @@ function valid(value: unknown, ownerId: number): value is AssessmentDraft {
     typeof value.needsReview !== 'boolean' || !record(value.answers)) return false;
   const ids = new Set(value.questions.map(question => String(question.id)));
   return ids.size === value.questions.length && Object.entries(value.answers).every(([id, answer]) => ids.has(id) && typeof answer === 'boolean');
-}
-
-export function isCatalogCompatible(draft: AssessmentDraft, questions: AssessmentQuestion[]): boolean {
-  if (questions.length !== draft.totalQuestions) return false;
-  const byId = new Map(questions.map(question => [question.id, question]));
-  return draft.questions.every(question => { const current = byId.get(question.id); return current?.content === question.content && current.type === question.type && current.dimension === question.dimension; });
 }
 
 export function createAssessmentDraftStore(storage: StoragePort) {
