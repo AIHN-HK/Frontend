@@ -68,7 +68,7 @@ export function ResetPasswordPage(): React.JSX.Element {
   const root = usePageEntrance(flow?.verifiedOtp ? 'reset-ready' : 'reset-missing');
   if (completed) return <p role="status">Đã đổi mật khẩu. Đang mở trang đăng nhập…</p>;
   if (!flow?.verifiedOtp || flow.revision !== currentSession.revision) return <div ref={root} className={`${authStyles.page} ${styles.page} recovery-missing`}>
-    <span className="brand-badge" aria-hidden="true">AI</span>
+    <span className="auth-eyebrow">ĐẶT LẠI MẬT KHẨU</span>
     <h1>Không thể đặt lại mật khẩu</h1>
     <p role="status">Thông tin khôi phục chưa xác thực hoặc đã hết hạn. Tải lại trang cũng có thể làm mất thông tin này.</p>
     <Link className="btn btn-primary recovery-submit" to={withAuthReturn(paths.forgotPassword, location.search)}>Khôi phục lại</Link>
@@ -77,7 +77,7 @@ export function ResetPasswordPage(): React.JSX.Element {
 
   return <div ref={root} className={`${authStyles.page} ${styles.page}`}>
     <div className="recovery-intro" data-ce-enter="">
-      <span className="brand-badge" aria-hidden="true">AI</span>
+      <span className="auth-eyebrow">ĐẶT LẠI MẬT KHẨU</span>
       <h1>Đặt lại mật khẩu</h1>
       <p>Đặt mật khẩu mới cho tài khoản <strong>{flow.email.replace(/^(.{1,3})[^@]*@/, '$1***@')}</strong>.</p>
     </div>

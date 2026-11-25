@@ -74,7 +74,7 @@ export function ForgotPasswordPage(): React.JSX.Element {
   const root = usePageEntrance('recovery-email');
   return <div ref={root} className={`${authStyles.page} ${styles.page}`}>
     <div className="recovery-intro" data-ce-enter="">
-      <span className="brand-badge" aria-hidden="true">AI</span>
+      <span className="auth-eyebrow">KHÔI PHỤC MẬT KHẨU</span>
       <h1>Khôi phục mật khẩu</h1>
       <p>Nhập email đã đăng ký để nhận mã OTP.</p>
     </div>

@@ -102,7 +102,7 @@ export function OtpVerifyPage(): React.JSX.Element {
 
   if (completed) return <p role="status">Đã xác thực. Đang chuyển trang…</p>;
   if (missing) return <div ref={root} className={`${authStyles.page} ${styles.page} otp-missing`}>
-    <span className="brand-badge" aria-hidden="true">AI</span>
+    <span className="auth-eyebrow">XÁC THỰC EMAIL</span>
     <h1>Thiếu thông tin xác thực</h1>
     <p role="status">{recovery ? 'Thông tin khôi phục đã hết hạn. Bắt đầu lại để nhận mã mới.' : 'Chưa có thông tin đăng ký trong tab này. Quay lại đăng ký để tiếp tục.'}</p>
     <p>Giữ tab này mở. Tải lại trang sẽ mất thông tin.</p>
@@ -112,7 +112,7 @@ export function OtpVerifyPage(): React.JSX.Element {
   const maskedEmail = flow.email.replace(/^(.{1,3})[^@]*@/, '$1***@');
   return <div ref={root} className={`${authStyles.page} ${styles.page}`}>
     <div className="otp-intro" data-ce-enter="">
-      <span className="brand-badge" aria-hidden="true">AI</span>
+      <span className="auth-eyebrow">XÁC THỰC EMAIL</span>
       <h1>{recovery ? 'Xác thực đặt lại mật khẩu' : 'Xác thực tài khoản'}</h1>
       <p>Nhập mã 6 chữ số trong email <strong>{maskedEmail}</strong></p>
     </div>
