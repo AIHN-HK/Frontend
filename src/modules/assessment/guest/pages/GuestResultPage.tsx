@@ -8,7 +8,7 @@ import { CareerScreenFrame } from '@/shared/ui/ce/CareerScreenFrame';
 import { RadarChart } from '@/shared/ui/ce/RadarChart';
 import { RiasecBar } from '@/shared/ui/ce/RiasecBar';
 import { ShowcaseCard } from '@/shared/ui/ce/ShowcaseCard';
-import student from '@/assets/aihn/hero-student.png';
+import student from '@/assets/aihn/notebook-open-book.jpg';
 import { riasecCodes } from '../../model/assessment.types';
 import { normalizeAssessmentSnapshot, riasecGroups } from '../../results/model/result.model';
 import { guestAssessmentStore } from '../model/guest-assessment';

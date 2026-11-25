@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { ShowcaseCard } from '@/shared/ui/ce/ShowcaseCard';
-import student from '@/assets/aihn/hero-student.png';
-import laptop from '@/assets/aihn/student-male-laptop.jpg';
-import team from '@/assets/aihn/student-team-collab.jpg';
+import student from '@/assets/aihn/writing-desk-pencil.jpg';
+import laptop from '@/assets/aihn/career-goals-illustration.jpg';
+import team from '@/assets/aihn/brainstorming-sticky-notes.jpg';
 import styles from './HollandShowcase.module.css';
 
 const slides = [

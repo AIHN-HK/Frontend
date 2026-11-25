@@ -11,7 +11,8 @@ import { RadarChart } from '@/shared/ui/ce/RadarChart';
 import { RiasecBar } from '@/shared/ui/ce/RiasecBar';
 import { ShowcaseCard } from '@/shared/ui/ce/ShowcaseCard';
 import { TimelineSidebar } from '@/shared/ui/ce/TimelineSidebar';
-import student from '@/assets/aihn/hero-student.png';
+import { HollandShowcase } from '../../testing/components/HollandShowcase';
+import student from '@/assets/aihn/notebook-open-book.jpg';
 import { useAssessmentAnalysisQuery, useAssessmentNormalizationQuery, useAssessmentResultQuery } from '../../queries/assessment.queries';
 import { riasecCodes } from '../../model/assessment.types';
 import type { AssessmentAnalysisItem, RiasecCode } from '../../model/assessment.types';
@@ -76,6 +77,7 @@ export function AssessmentResultPage() {
           {analysis.isPending ? <p role="status">Đang tải phần diễn giải…</p> : analysis.isError ? <div className={styles.inlineState}><p>Chưa tải được phần diễn giải.</p><Button onClick={() => void analysis.refetch()}>Tải lại phần diễn giải</Button></div> : items.length === 0 ? <div className={styles.inlineState}><p>Chưa có phần diễn giải cho bài này.</p><Button onClick={() => void analysis.refetch()}>Tải lại phần diễn giải</Button></div> : <div className={styles.analysisGrid}>{cases.length ? cases.map(item => <AnalysisCard key={item.code} item={item}/>) : dominant.map(code => { const item=items.find(item => item.code === code); return item ? <AnalysisCard key={code} item={item} code={code}/> : <article key={code} className={styles.analysisCard}><h3>{riasecGroups[code].name} ({code})</h3><p>Chưa có nội dung phân tích cho nhóm {code}.</p></article>; })}</div>}
         </section>
         <section className={styles.bridge} data-result-enter=""><h2>Bạn muốn tìm hiểu gì tiếp?</h2><p>Xem nghề được gợi ý hoặc cùng AIHN trao đổi từ kết quả này.</p><div className={styles.actions}><Link className={styles.primaryLink} to={paths.recommendations}>Xem nghề phù hợp</Link><Link className={styles.link} to={paths.careerProfile}>Cập nhật hồ sơ</Link><Link className={styles.link} to={paths.advisor}>Hỏi AIHN</Link></div></section>
+        <section className={styles.analysis} aria-label="Gợi ý bước tiếp theo"><HollandShowcase /></section>
         <div className={styles.actions}><Button disabled title="Xuất PDF chưa sẵn sàng">Tải báo cáo PDF</Button>{back}<Link className={styles.link} to={paths.assessment}>Làm trắc nghiệm</Link></div>
       </div>
     </CareerScreenFrame>
