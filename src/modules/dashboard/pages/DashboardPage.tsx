@@ -1,6 +1,7 @@
 import { CareerAnalyticsPanel, CareerDashboardSummary } from '@/modules/career-platform';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import homeMentorSession from '@/assets/aihn/team-laptop-collab.jpg';
 import gsap from 'gsap';
 import { paths } from '@/routes/paths';
 import { Icon } from '@/shared/ui/Icon';
@@ -86,13 +87,16 @@ export function DashboardPage() {
           <div className={[styles['db-greeting-title']].join(' ')}>
             <h1>
               Xin chào
-              {profile.isSuccess && profile.data.fullname.trim() ? `, ${profile.data.fullname}` : ', bạn'} 👋
+              {profile.isSuccess && profile.data.fullname.trim() ? `, ${profile.data.fullname}` : ', bạn'}
             </h1>
             {profile.isSuccess && profile.data.class !== null && (
               <span className={[styles['dashboard-journey']].join(' ')}>Học sinh lớp {profile.data.class}</span>
             )}
           </div>
           <p>Bạn có thể bắt đầu từ điều mình đang tò mò.</p>
+        </div>
+        <div className={styles['db-greeting-photo']} aria-hidden="true">
+          <img src={homeMentorSession} alt="" />
         </div>
       </section>
       <CareerDashboardSummary resultPath={resultPath} hasResult={Boolean(latest)} />

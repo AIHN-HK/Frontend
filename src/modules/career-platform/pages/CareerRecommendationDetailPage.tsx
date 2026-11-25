@@ -6,7 +6,7 @@ import { ShowcaseCard } from '@/shared/ui/ce/ShowcaseCard';
 import { TimelineSidebar } from '@/shared/ui/ce/TimelineSidebar';
 import { CountUp } from '@/shared/ui/CountUp';
 import { ShinyText } from '@/shared/ui/ShinyText';
-import student from '@/assets/aihn/student-male-laptop.jpg';
+import student from '@/assets/aihn/workshop-classroom.jpg';
 import { usePlatformQuery } from '../api/platform.api';
 import { codes, componentLabels, hollandRecommendationVersion, profileSchema, runSchema } from '../model/contracts';
 import { selectRecommendation } from '../model/recommendation-selection';

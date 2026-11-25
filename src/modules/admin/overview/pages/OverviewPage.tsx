@@ -1,17 +1,34 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { paths } from '@/routes/paths';
 import { useAdminQuery } from '../../api/admin.api';
 import { overviewSchema } from '../../model/contracts';
 import { AdminDataState } from '../../components/AdminDataState';
 import '../../components/admin-pages.css';
+
+const METRIC_ITEMS = [
+  { key: 'students', label: 'Học sinh', meta: 'Quản lý danh sách', to: paths.adminStudents },
+  { key: 'completedTests', label: 'Trắc nghiệm hoàn thành', meta: 'Xem hồ sơ làm bài', to: paths.adminStudents },
+  { key: 'chatSessions', label: 'Phiên tư vấn', meta: 'Theo dõi tương tác', to: paths.adminStudents },
+  { key: 'questions', label: 'Câu hỏi', meta: 'Ngân hàng RIASEC', to: paths.adminQuestions },
+] as const;
+
+function formatAttemptDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const datePart = date.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+  const timePart = date.toLocaleTimeString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${datePart}, ${timePart}`;
+}
+
 export function OverviewPage() {
-  const query = useAdminQuery(['overview'], '/api/v1/admin/overview', overviewSchema),
-    labels = {
-      students: 'Học sinh',
-      completedTests: 'Trắc nghiệm hoàn thành',
-      chatSessions: 'Phiên tư vấn',
-      questions: 'Câu hỏi',
-    };
+  const query = useAdminQuery(['overview'], '/api/v1/admin/overview', overviewSchema);
+  const [hideDemo, setHideDemo] = useState(false);
+
   return (
     <div className="admin-page">
       <header className="admin-page-heading">
@@ -28,55 +45,80 @@ export function OverviewPage() {
         </button>
       </header>
       <AdminDataState query={query}>
-        {(data) => (
-          <>
-            <div className="admin-metrics">
-              {Object.entries(labels).map(([key, label]) => (
-                <section className="admin-panel" key={key}>
-                  <h2>{label}</h2>
-                  <strong data-testid={`count-${key}`}>{data.counts[key as keyof typeof labels]}</strong>
-                </section>
-              ))}
-            </div>
-            <section className="admin-panel">
-              <h2>Lần làm gần đây</h2>
-              {data.recentAttempts.length ? (
-                <div className="admin-table-scroll" role="region" aria-label="Lần làm gần đây" tabIndex={0}>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Học sinh</th>
-                        <th>Hoàn thành</th>
-                        <th>Holland</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.recentAttempts.map((item) => (
-                        <tr key={item.id}>
-                          <td>
-                            <Link to={paths.adminStudent(item.user.id)}>{item.user.fullname}</Link>
-                          </td>
-                          <td>
-                            {new Date(item.finishAt).toLocaleString('vi-VN', {
-                              timeZone: 'Asia/Ho_Chi_Minh',
-                            })}
-                          </td>
-                          <td>{item.result.topCode}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+        {(data) => {
+          const attempts = hideDemo
+            ? data.recentAttempts.filter((item) => !item.user.fullname.includes('[DEMO]'))
+            : data.recentAttempts;
+
+          return (
+            <>
+              <div className="admin-metrics">
+                {METRIC_ITEMS.map(({ key, label, meta, to }) => (
+                  <Link className="admin-metric-card" key={key} to={to}>
+                    <span className="admin-metric-label">{label}</span>
+                    <strong data-testid={`count-${key}`}>{data.counts[key]}</strong>
+                    <span className="admin-metric-meta">
+                      <span>{meta}</span>
+                      <span aria-hidden="true">→</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+              <section className="admin-panel">
+                <div className="admin-panel-header">
+                  <h2>Lần làm gần đây</h2>
+                  <div className="admin-panel-actions">
+                    <label className="admin-demo-toggle">
+                      <input
+                        type="checkbox"
+                        checked={hideDemo}
+                        onChange={(event) => setHideDemo(event.target.checked)}
+                      />
+                      <span>Ẩn tài khoản demo</span>
+                    </label>
+                    <Link to={paths.adminStudents} className="admin-panel-link">
+                      Xem tất cả →
+                    </Link>
+                  </div>
                 </div>
-              ) : (
-                <p>Chưa có lần làm hoàn thành.</p>
-              )}
-            </section>
-            <section className="admin-panel">
-              <h2>Thống kê mở rộng</h2>
-              <p>Chưa có thống kê tăng trưởng, phân bố nhóm, xếp hạng và hoạt động.</p>
-            </section>
-          </>
-        )}
+                {attempts.length ? (
+                  <div className="admin-table-scroll" role="region" aria-label="Lần làm gần đây" tabIndex={0}>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Học sinh</th>
+                          <th>Hoàn thành</th>
+                          <th>Holland</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {attempts.map((item) => (
+                          <tr key={item.id}>
+                            <td>
+                              <Link to={paths.adminStudent(item.user.id)}>{item.user.fullname}</Link>
+                            </td>
+                            <td>{formatAttemptDate(item.finishAt)}</td>
+                            <td>
+                              <span className="riasec-chip-row" aria-label={item.result.topCode}>
+                                {item.result.topCode.split('').map((dim, idx) => (
+                                  <span key={`${item.id}-${dim}-${idx}`} className="riasec-chip" data-dim={dim}>
+                                    {dim}
+                                  </span>
+                                ))}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p>{hideDemo ? 'Không có dữ liệu học sinh ngoài tài khoản demo.' : 'Chưa có lần làm hoàn thành.'}</p>
+                )}
+              </section>
+            </>
+          );
+        }}
       </AdminDataState>
     </div>
   );

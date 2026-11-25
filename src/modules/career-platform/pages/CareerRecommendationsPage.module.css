@@ -2,18 +2,18 @@
 .page>h1 { font-weight:500; letter-spacing:-.6px; line-height:1.2; }
 .page>p { line-height:1.6; }
 .page :global(.platform-source) { font-size: var(--text-xs); }
-.page :global(.platform-card) { background:var(--ce-glass-subtle); border:1px solid var(--ce-border); border-radius:16px; padding:22px 20px 18px; gap:14px; }
+.page :global(.platform-card) { background:var(--surface); border:1px solid var(--line); border-radius:0; padding:22px 20px 18px; gap:14px; }
 .page :global(.platform-card) h2 { line-height:1.3; }
 .page :global(.platform-card) p,.page li { line-height:1.6; }
-.page :global(.platform-card) a,.page summary { display:inline-flex; align-items:center; min-height:44px; font-size: var(--text-sm); color:var(--ce-violet); }
+.page :global(.platform-card) a,.page summary { display:inline-flex; align-items:center; min-height:44px; font-size: var(--text-sm); color:var(--accent); }
 .page summary { cursor:pointer; }
-.page ul { margin:0; padding-left:18px; color:var(--ce-text-secondary); }
+.page ul { margin:0; padding-left:18px; color:var(--muted); }
 .filters { display:flex; flex-wrap:wrap; gap:8px; }
-.filters button { border-radius:99px; font-size: var(--text-base); }
-.filters button[aria-pressed=true] { color:var(--ce-text-primary); background:var(--ce-bg-elevated); border-color:var(--ce-border-strong); }
+.filters button { border-radius:0; font-size: var(--text-sm); }
+.filters button[aria-pressed=true] { color:var(--paper); background:var(--ink); border-color:var(--ink); }
 .rec-grid:global(.platform-grid) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
-.career-card { position:relative; transition:border-color .22s var(--ce-ease),transform .22s var(--ce-ease); }
-.career-card:hover { border-color:var(--ce-border-strong); transform:translateY(-2px); }
+.career-card { position:relative; transition:border-color .15s ease; }
+.career-card:hover { border-color:var(--border-strong); }
 .career-card strong { color:var(--ce-cyan); font-size: var(--text-lg); }
 .featuredTitle { color:var(--ce-violet); }
 .page .detailLink { font-weight:700; color:var(--ce-text-primary); border-bottom:1px solid var(--ce-border); }
