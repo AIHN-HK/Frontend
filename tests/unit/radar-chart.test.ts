@@ -30,5 +30,5 @@ test('live partial radar marks answered axes without a fabricated full polygon',
   expect(markup).toContain('data-radar-observed="I"');
   expect(markup).toContain('data-radar-observed="S"');
   expect(markup).not.toContain('data-radar-observed="R"');
-  expect(markup).toContain('Nhóm chưa trả lời được để trống');
+  expect(markup).toContain('Trả lời thêm để xem hình dạng sở thích của bạn');
 });

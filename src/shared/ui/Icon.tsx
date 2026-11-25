@@ -10,6 +10,11 @@ const paths = {
   settings: 'M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M5.6 18.4l2.1-2.1 M16.3 7.7l2.1-2.1 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
   menu: 'M3 6h18 M3 12h18 M3 18h18',
   library: 'M4 3h16v18H4z M8 3v18 M12 7h4 M12 11h4',
+  code: 'M16 18l6-6-6-6 M8 6l-6 6 6 6',
+  chart: 'M4 20h16 M7 16v-4 M12 16V8 M17 16v-7',
+  layers: 'M12 2L2 7l10 5 10-5-10-5z M2 17l10 5 10-5 M2 12l10 5 10-5',
+  activity: 'M22 12h-4l-3 9L9 3l-3 9H2',
+  briefcase: 'M4 7h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2',
 };
 
 export type IconName = keyof typeof paths;

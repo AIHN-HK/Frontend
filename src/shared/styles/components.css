@@ -1,20 +1,20 @@
-.btn { min-height: var(--touch-target-min); padding: 10px 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: var(--radius-sm); font-size: var(--font-size-body); font-weight: 600; line-height: 1.5; text-align: center; transition: background-color var(--transition-fast); }
-.btn-primary { color: var(--primary-content); background: var(--primary); }
-.btn-primary:hover { background: var(--primary-hover); }
-.btn-secondary { background: var(--bg-surface); border-color: var(--border-default); color: var(--text-primary); }
-.btn-secondary:hover, .btn-ghost:hover { background: var(--bg-surface-hover); }
+.btn { min-height: var(--touch-target-min); padding: 11px 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 0; font-size: var(--font-size-body); font-weight: 500; line-height: 1.45; text-align: center; transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast); }
+.btn-primary { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.btn-primary:hover { background: var(--primary); border-color: var(--primary); color: var(--paper); }
+.btn-secondary { background: transparent; border-color: var(--border-default); color: var(--text-primary); }
+.btn-secondary:hover, .btn-ghost:hover { background: var(--bg-surface-hover); border-color: var(--border-strong); }
 .btn-ghost { background: transparent; color: var(--text-secondary); min-width: 44px; }
 .btn:disabled { opacity: .45; }
-.card { min-width: 0; padding: 24px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: var(--radius-md); box-shadow: var(--shadow-xs); }
-.badge { display: inline-flex; align-items: center; width: fit-content; padding: 4px 10px; border: 1px solid var(--primary-border); border-radius: var(--radius-pill); color: var(--primary); background: var(--primary-subtle); font-size: var(--font-size-caption); font-weight: 600; white-space: nowrap; }
+.card { min-width: 0; padding: 24px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 0; box-shadow: none; }
+.badge { display: inline-flex; align-items: center; width: fit-content; padding: 4px 9px; border: 1px solid var(--border-default); border-radius: 0; color: var(--primary); background: transparent; font-family: var(--font-family-mono); font-size: 11px; font-weight: 400; letter-spacing: 0.03em; white-space: nowrap; }
 .field { display: grid; gap: 8px; font-size: var(--font-size-body); }
 .field label { color: var(--text-primary); font-weight: 500; }
-.field input { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); font-size: var(--font-size-body); }
+.field input { width: 100%; min-width: 0; min-height: 44px; padding: 11px 13px; border: 1px solid var(--border-default); border-radius: 0; background: var(--bg-surface); color: var(--text-primary); font-size: var(--font-size-body); }
 .field input::placeholder { color: var(--text-muted); }
 .field input[aria-invalid="true"] { border-color: var(--error); }
 .field-hint { font-size: var(--font-size-caption); color: var(--text-secondary); }
 .field-error { font-size: var(--font-size-caption); color: var(--error); }
-.dialog { border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: 0; color: var(--text-primary); background: var(--bg-surface); width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); box-shadow: var(--shadow-lg); }
+.dialog { border: 1px solid var(--border-default); border-radius: 0; padding: 0; color: var(--text-primary); background: var(--bg-surface); width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); box-shadow: var(--shadow-lg); }
 .dialog::backdrop { background: rgb(22 39 54 / 36%); }
 .dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--border-default); }
 .dialog-header h2 { font-size: 18px; }
