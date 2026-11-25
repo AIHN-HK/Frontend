@@ -132,6 +132,7 @@ export async function careerPlatformFixture(
             gaps: [
               {
                 skillId: "2.B.3.e",
+                name: "Lập trình",
                 importance: 4,
                 level: 3.5,
                 current: null,

@@ -66,6 +66,7 @@ export const profileSchema = z.object({
 });
 export const gapSchema = z.object({
   skillId: z.string(),
+  name: z.string().optional(),
   importance: z.number(),
   level: z.number(),
   current: z.number().nullable(),

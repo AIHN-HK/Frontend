@@ -199,7 +199,7 @@ function ExplainedRun({
               <ul>
                 {item.gaps.map((g) => (
                   <li key={g.skillId}>
-                    {g.skillId}:{" "}
+                    {g.name ?? g.skillId}:{" "}
                     {g.current === null
                       ? "Chưa tự đánh giá"
                       : `${g.current.toFixed(1)} / mức tham khảo ${g.level.toFixed(1)} · cần rèn thêm ${g.gap?.toFixed(1)}`}

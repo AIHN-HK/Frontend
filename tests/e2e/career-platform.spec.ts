@@ -55,6 +55,8 @@ test("profile saves explicit zero ratings and target with revision, then generat
       exact: true,
     }),
   ).toBeVisible();
+  await page.getByText("Kỹ năng cần rèn khi tạo gợi ý", { exact: true }).click();
+  await expect(page.getByText("Lập trình: Chưa tự đánh giá", { exact: true })).toBeVisible();
   await expect(page.getByRole('link',{name:'Nguồn tham khảo của gợi ý',exact:true})).toHaveAttribute('href','https://www.onetonline.org/link/summary/15-1252.00');
   expect(
     fixture.calls.filter(
@@ -66,6 +68,8 @@ test("profile saves explicit zero ratings and target with revision, then generat
   await expect(
     page.getByRole("heading", { name: "1. Software Developers" }),
   ).toBeVisible();
+  await page.getByRole("link", { name: "Xem lý do gợi ý" }).click();
+  await expect(page.getByRole("cell", { name: "Lập trình", exact: true })).toBeVisible();
 });
 test("failed profile save retains owner draft across reload without replay", async ({
   page,
