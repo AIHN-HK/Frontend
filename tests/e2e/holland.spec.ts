@@ -104,7 +104,8 @@ test('changed account never sees the other owner draft', async ({ page }) => {
 });
 for (const width of [320, 390, 768, 769, 1024, 1025, 1440]) test(`long question, keyboard and touch targets at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: width === 768 ? 1024 : 900 }); await fixture(page, { long: true }); await page.goto('/assessment'); await start(page).click();
-  await yes(page).focus(); await page.keyboard.press('Space'); await expect(yes(page)).toBeChecked(); await page.getByRole('button', { name: 'Tiếp theo', exact: true }).click();
+  await yes(page).focus(); await page.keyboard.press('Space'); await expect(yes(page)).toBeChecked();
+  await page.keyboard.press('Enter'); await expect(page.getByText('Câu 2/3', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   for (const control of await page.locator('.holland-page button:visible, .holland-page a:visible, .holland-choice:visible').all()) { const box = await control.boundingBox(); expect(box?.height).toBeGreaterThanOrEqual(44); }
 });

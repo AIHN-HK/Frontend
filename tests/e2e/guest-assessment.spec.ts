@@ -1,7 +1,22 @@
 import { expect, test } from '@playwright/test';
 import { guestFixture, completeGuest } from './guest-assessment.fixture';
 test('guest completes and reloads full RIASEC without registration or private writes', async ({ page }) => {
-  const { calls } = await guestFixture(page); await completeGuest(page);
+  const { calls } = await guestFixture(page);
+  await page.goto('/assessment');
+  await page.getByRole('button', { name: 'Bắt đầu', exact: true }).press('Enter');
+  for (const [index, key] of ['1', '2', '2'].entries()) {
+    await expect(page.getByText(`Câu ${index + 1}/3`, { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    await page.keyboard.press(key);
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.getByText('Câu 3/3', { exact: true })).toBeVisible();
+  expect(calls.filter(call => call.path.endsWith('/preview'))).toHaveLength(0);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Câu trước đó' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Xem kết quả' })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/assessment/guest-result');
   await expect(page.getByRole('region', { name: 'Sáu nhóm sở thích' })).toBeVisible();
   expect(calls.some(call => /test-session$|submit-v2$|guest-assessment\/claim$/.test(call.path))).toBe(false);
