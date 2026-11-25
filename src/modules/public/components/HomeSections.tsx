@@ -1,175 +1,272 @@
+import { useState, useRef } from 'react';
 import { Link } from 'react-router';
 import { paths } from '@/routes/paths';
+import heroImg from '@/assets/aihn/hero-students-study.jpg';
+import studyImg from '@/assets/aihn/method-career-choices.jpg';
+import codeImg from '@/assets/aihn/career-software-code.jpg';
+import designImg from '@/assets/aihn/career-ux-whiteboard.jpg';
+import dataImg from '@/assets/aihn/technical-blueprint-design.jpg';
 import styles from '../pages/HomePage.module.css';
+
+const RIASEC_GROUPS = [
+  { key: 'R', name: 'Thực tế', color: 'var(--r)', score: 42 },
+  { key: 'I', name: 'Nghiên cứu', color: 'var(--i)', score: 92 },
+  { key: 'A', name: 'Nghệ thuật', color: 'var(--a)', score: 84 },
+  { key: 'S', name: 'Xã hội', color: 'var(--s)', score: 73 },
+  { key: 'E', name: 'Quản lý', color: 'var(--e)', score: 56 },
+  { key: 'C', name: 'Nghiệp vụ', color: 'var(--c)', score: 31 },
+];
+
+const GALLERY_CAREERS = [
+  {
+    id: 'software-engineer',
+    num: '01',
+    group: 'Công nghệ',
+    title: 'Kỹ sư phần mềm',
+    desc: 'Xây dựng phần mềm và giải quyết vấn đề bằng công nghệ.',
+    img: codeImg,
+  },
+  {
+    id: 'ux-designer',
+    num: '02',
+    group: 'Sáng tạo',
+    title: 'Thiết kế trải nghiệm',
+    desc: 'Tìm hiểu người dùng và tạo trải nghiệm dễ sử dụng.',
+    img: designImg,
+  },
+  {
+    id: 'data-analyst',
+    num: '03',
+    group: 'Công nghệ',
+    title: 'Phân tích dữ liệu',
+    desc: 'Khám phá quy luật và hỗ trợ quyết định từ dữ liệu.',
+    img: dataImg,
+  },
+];
+
+const RADAR_DEFAULT = 'M150 90L225 91L207 168L150 209L112 157L112 113Z';
+const RADAR_YES = 'M150 90L237 85L207 168L150 209L112 157L112 113Z';
+const RADAR_NO = 'M150 90L173 122L207 168L150 209L112 157L112 113Z';
 
 export function HomeHero() {
   return (
-    <section className={styles["aihn-hero"] + " " + styles["section--dark"]} data-home-surface="dark" aria-label="Tìm hướng đi của bạn">
-      <div className={styles["aihn-hero__container"]}>
-        <div className={styles["aihn-hero__content"]}>
-          <h1 className={styles["aihn-hero__title"]}>
-            <span data-home-title-line="">{"Hiểu mình trước "}</span>
+    <section className={styles['editorial-hero']} data-travel="0">
+      <div className={styles['ed-split']}>
+        <div>
+          <div className={styles.eyebrow}>01 — Sổ tay hướng nghiệp / THPT</div>
+          <h1>
+            Hiểu mình trước,
             <br />
-            <span data-home-title-line="">
-              {"khi chọn đường."}
-            </span>
+            <em className={styles['ink-emphasis']}>
+              khi chọn đường.
+              <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
+                <path id="hero-ink" className={styles['ed-line']} d="M2 8 Q118 1 238 7" />
+              </svg>
+            </em>
           </h1>
-          <p className={styles["aihn-hero__desc"]}>
-            {"Nhìn lại điều bạn thích, tìm hiểu nghề và chọn một bước để bắt đầu."}
-          </p>
-          <div className={styles["aihn-hero__actions"]}>
-            <Link className={styles["btn-editorial-primary"]} to={paths.assessment}>
-              <span>
-                {"Bắt đầu"}
-              </span>
-              <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <path d="M5 12h14M12 5l7 7-7 7" />
-              </svg>
+          <p>Nhìn lại điều bạn thích, khám phá thế giới nghề nghiệp và tìm một bước để bắt đầu.</p>
+          <div className={styles['ed-actions']}>
+            <Link className={`${styles.btn} ${styles['btn-hero']}`} to={paths.assessment}>
+              Bắt đầu trắc nghiệm ↗
             </Link>
-            <a className={styles["btn-editorial-secondary"]} href="#how-it-works">
-              <span>
-                {"AIHN hoạt động thế nào?"}
-              </span>
-              <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M19 9l-7 7-7-7" />
-              </svg>
+            <a className={styles.textlink} href="#method">
+              AIHN hoạt động thế nào? ↓
             </a>
           </div>
-        </div>
-        <div className={styles["aihn-hero__stage"]}>
-          <p className={styles["demo-note"]}>
-            {"Giao diện mẫu · Không phải kết quả của bạn"}
+          <p className={styles['hero-trust']}>
+            Dựa trên mô hình Holland RIASEC · 108 câu (~10 phút) · Miễn phí, không cần tài khoản
           </p>
-          <div className={styles["aihn-journey-stack"]}>
-            <div className={styles["journey-card"]}>
-              <div className={styles["journey-card-header"]}>
-                <span className={styles["journey-step-tag"]}>
-                  {"Nghề minh họa"}
-                </span>
-                <span className={styles["journey-match-badge"]}>
-                  {"94 / 100"}
-                </span>
-              </div>
-              <h2 className={styles["journey-card-title"]}>
-                {"Kỹ sư phần mềm"}
-              </h2>
-              <p className={styles["journey-card-desc"]}>
-                {"Thiết kế hệ thống và giải các bài toán bằng phần mềm."}
-              </p>
-              <div className={styles["journey-riasec-pills"]}>
-                <span className={styles["riasec-micro-pill"]} style={{"color": "#06b6d4"}}>
-                  {"I • Nghiên cứu"}
-                </span>
-                <span className={styles["riasec-micro-pill"]} style={{"color": "#f59e0b"}}>
-                  {"R • Thực tế"}
-                </span>
-                <span className={styles["riasec-micro-pill"]} style={{"color": "#c4b5fd"}}>
-                  {"E • Quản lý"}
-                </span>
-              </div>
-            </div>
-            <div className={styles["journey-card"]} style={{"marginLeft": "20px"}}>
-              <div className={styles["journey-card-header"]}>
-                <span className={styles["journey-step-tag"]}>
-                  {"Thiết kế và con người"}
-                </span>
-                <span className={styles["journey-match-badge"]} style={{"color": "#38bdf8", "background": "rgba(56, 189, 248, 0.18)", "borderColor": "rgba(56, 189, 248, 0.35)"}}>
-                  {"89 / 100"}
-                </span>
-              </div>
-              <h2 className={styles["journey-card-title"]}>
-                {"Thiết kế trải nghiệm"}
-              </h2>
-              <p className={styles["journey-card-desc"]}>
-                {"Tìm hiểu người dùng để thiết kế trải nghiệm dễ sử dụng."}
-              </p>
-              <div className={styles["journey-riasec-pills"]}>
-                <span className={styles["riasec-micro-pill"]} style={{"color": "#f9a8d4"}}>
-                  {"A • Nghệ thuật"}
-                </span>
-                <span className={styles["riasec-micro-pill"]} style={{"color": "#06b6d4"}}>
-                  {"I • Nghiên cứu"}
-                </span>
-                <span className={styles["riasec-micro-pill"]} style={{"color": "#93c5fd"}}>
-                  {"S • Xã hội"}
-                </span>
-              </div>
-            </div>
-            <div className={styles["journey-card"]} style={{"marginLeft": "40px"}}>
-              <div className={styles["journey-card-header"]}>
-                <span className={styles["journey-step-tag"]}>
-                  {"Dữ liệu và quyết định"}
-                </span>
-                <span className={styles["journey-match-badge"]} style={{"color": "#a78bfa", "background": "rgba(167, 139, 250, 0.18)", "borderColor": "rgba(167, 139, 250, 0.35)"}}>
-                  {"86 / 100"}
-                </span>
-              </div>
-              <h2 className={styles["journey-card-title"]}>
-                {"Phân tích dữ liệu"}
-              </h2>
-              <p className={styles["journey-card-desc"]}>
-                {"Phân tích dữ liệu để hiểu vấn đề và hỗ trợ quyết định."}
-              </p>
-              <div className={styles["journey-riasec-pills"]}>
-                <span className={styles["riasec-micro-pill"]} style={{"color": "#06b6d4"}}>
-                  {"I • Nghiên cứu"}
-                </span>
-                <span className={styles["riasec-micro-pill"]} style={{"color": "#94a3b8"}}>
-                  {"C • Nghiệp vụ"}
-                </span>
-                <span className={styles["riasec-micro-pill"]} style={{"color": "#c4b5fd"}}>
-                  {"E • Quản lý"}
-                </span>
-              </div>
-            </div>
+        </div>
+        <div className={styles['hero-img']}>
+          <div className={styles.photo}>
+            <img src={heroImg} alt="Học sinh THPT cùng học tập và tìm hiểu định hướng nghề nghiệp" />
           </div>
+          <div className={styles['photo-caption']}>
+            <span>FIG. 01 — HỌC HỎI &amp; KHÁM PHÁ</span>
+            <span>ẢNH MINH HỌA</span>
+          </div>
+        </div>
+      </div>
+      <div className={styles['ed-strip']}>
+        <div>
+          <strong>HOLLAND / RIASEC</strong>
+          <span>108 câu Có / Không (~10 phút)</span>
+        </div>
+        <div>
+          <strong>KHÁM PHÁ NGHỀ</strong>
+          <span>Đối chiếu sở thích &amp; kỹ năng</span>
+        </div>
+        <div>
+          <strong>LỘ TRÌNH CÁ NHÂN</strong>
+          <span>Chia bước học vừa sức cho THPT</span>
         </div>
       </div>
     </section>
   );
 }
 
-export function HomeIntroduction() {
+export function HomeMethod() {
+  const rows = [
+    { num: '01', title: 'Hiểu mình', desc: 'Nhận ra những hoạt động và cách làm việc bạn yêu thích.', to: paths.assessment },
+    { num: '02', title: 'Hiểu nghề', desc: 'Tìm hiểu những nghề gần với sở thích và kỹ năng của bạn.', to: paths.careers },
+    { num: '03', title: 'Thử từng bước', desc: 'Chọn điều cần học và xây dựng lộ trình vừa sức.', to: paths.roadmap },
+  ];
+
   return (
-    <section className={styles["aihn-intro"] + " " + styles["section--light"]} data-home-surface="light">
-      <div className={styles["aihn-intro__container"]}>
-        <div className={styles["aihn-intro__header"]}>
-          <h2 className={styles["editorial-statement"]}>
-            {"Chọn nghề cũng cần hiểu lý do."}
+    <section className={styles['ed-section']} id="method" data-travel="1">
+      <div className={styles['ed-split']}>
+        <div>
+          <div className={styles.eyebrow}>02 / PHƯƠNG PHÁP</div>
+          <h2>
+            Chọn nghề cũng
+            <br />
+            cần{' '}
+            <em className={styles['ink-emphasis']}>
+              hiểu lý do.
+              <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
+                <path id="method-ink" className={styles['ed-line']} d="M2 8 Q115 1 238 7" />
+              </svg>
+            </em>
           </h2>
+          <div className={styles['ed-photo']}>
+            <div className={styles.photo}>
+              <img src={studyImg} alt="Học sinh học tập cùng nhau" />
+            </div>
+          </div>
         </div>
-        <div className={styles["aihn-intro__grid"]}>
-          <div className={styles["intro-column"]}>
-            <div className={styles["intro-column__num"]}>
-              {"01"}
-            </div>
-            <h3 className={styles["intro-column__title"]}>
-              {"HIỂU MÌNH"}
-            </h3>
-            <p className={styles["intro-column__p"]}>
-              {"Nhận ra những hoạt động và cách làm việc bạn yêu thích qua Holland RIASEC."}
-            </p>
+        <div className={styles['ed-rows']}>
+          {rows.map(row => (
+            <Link key={row.num} to={row.to} className={styles['ed-row']}>
+              <span className={styles.num}>{row.num}</span>
+              <div>
+                <h3>{row.title}</h3>
+                <p>{row.desc}</p>
+              </div>
+              <span>↗</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function HomeDemoQuiz() {
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const radarRef = useRef<SVGPathElement>(null);
+
+  const handleSelect = (yes: boolean, buttonEl: HTMLButtonElement) => {
+    setChoice(yes);
+    const path = radarRef.current;
+    if (path) {
+      path.setAttribute('d', yes ? RADAR_YES : RADAR_NO);
+      path.dataset.interacted = 'true';
+      const len = path.getTotalLength();
+      path.getAnimations().forEach(a => a.cancel());
+      path.style.strokeDasharray = String(len);
+      path.style.strokeDashoffset = '0';
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 700, easing: 'ease-out' });
+      }
+    }
+    const inkPath = buttonEl.querySelector<SVGPathElement>(`.${styles['answer-ink']}`);
+    if (inkPath) {
+      const len = inkPath.getTotalLength();
+      inkPath.getAnimations().forEach(a => a.cancel());
+      inkPath.style.strokeDasharray = String(len);
+      inkPath.style.strokeDashoffset = '0';
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        inkPath.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 600, easing: 'ease-out' });
+      }
+      window.dispatchEvent(new CustomEvent('aihn:answer-ink', { detail: { path: inkPath } }));
+    }
+  };
+
+  return (
+    <section className={`${styles['ed-section']} ${styles.alt} ${styles['ed-warm-quiz']}`} data-travel="2">
+      <div className={styles['ed-inner']}>
+        <div className={styles.eyebrow}>03 / THỬ TRẢI NGHIỆM</div>
+        <h2>
+          Một câu hỏi nhỏ.
+          <br />
+          <em className={styles['ink-emphasis']}>
+            Một bước hiểu mình hơn.
+            <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
+              <path id="quiz-ink" className={styles['ed-line']} d="M2 9 Q125 2 238 6" />
+            </svg>
+          </em>
+        </h2>
+        <div className={styles['ed-split']}>
+          <div className={styles['ed-quiz']}>
+            <div className={styles.num}>HOLLAND / CÂU HỎI MINH HỌA</div>
+            <h3>Bạn thích phân tích dữ liệu để tìm quy luật?</h3>
+            <button
+              type="button"
+              className={styles['ed-answer']}
+              aria-pressed={choice === true}
+              onClick={e => handleSelect(true, e.currentTarget)}
+            >
+              <span>Có, mình thích.</span>
+              <span className={styles['answer-marker']}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path className={`${styles['ed-line']} ${styles['answer-ink']}`} d="M4 12 L9 17 L20 6" />
+                </svg>
+                <span>01</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              className={styles['ed-answer']}
+              aria-pressed={choice === false}
+              onClick={e => handleSelect(false, e.currentTarget)}
+            >
+              <span>Không, mình không thích.</span>
+              <span className={styles['answer-marker']}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path className={`${styles['ed-line']} ${styles['answer-ink']}`} d="M4 12 L9 17 L20 6" />
+                </svg>
+                <span>02</span>
+              </span>
+            </button>
+            <div className={styles.note}>Câu trả lời minh họa · Không được lưu.</div>
           </div>
-          <div className={styles["intro-column"]}>
-            <div className={styles["intro-column__num"]}>
-              {"02"}
-            </div>
-            <h3 className={styles["intro-column__title"]}>
-              {"HIỂU NGHỀ"}
-            </h3>
-            <p className={styles["intro-column__p"]}>
-              {"Tìm hiểu những nghề gần với sở thích, kỹ năng của bạn và lý do được gợi ý."}
-            </p>
-          </div>
-          <div className={styles["intro-column"]}>
-            <div className={styles["intro-column__num"]}>
-              {"03"}
-            </div>
-            <h3 className={styles["intro-column__title"]}>
-              {"THỬ TỪNG BƯỚC"}
-            </h3>
-            <p className={styles["intro-column__p"]}>
-              {"Nhìn lại kỹ năng đang có, chọn điều cần học và chia thành từng bước."}
+          <div>
+            <svg className={styles['ed-radar']} viewBox="0 0 300 270" role="img" aria-label="Biểu đồ radar RIASEC minh họa">
+              <g fill="none" stroke="var(--line)">
+                {[1, 0.75, 0.5, 0.25].map(f => {
+                  const pts = Array.from({ length: 6 }, (_, i) => {
+                    const a = -Math.PI / 2 + (i * Math.PI) / 3;
+                    return `${150 + f * 100 * Math.cos(a)},${135 + f * 100 * Math.sin(a)}`;
+                  }).join(' ');
+                  return <polygon key={f} points={pts} />;
+                })}
+                {Array.from({ length: 6 }, (_, i) => {
+                  const a = -Math.PI / 2 + (i * Math.PI) / 3;
+                  return <path key={i} d={`M150 135L${150 + 100 * Math.cos(a)} ${135 + 100 * Math.sin(a)}`} />;
+                })}
+              </g>
+              <path
+                ref={radarRef}
+                id="demo-radar"
+                className={`${styles['ed-line']} ${styles['ed-drawing']}`}
+                style={{ stroke: 'var(--highlight)', fill: 'var(--highlight-soft)' }}
+                d={RADAR_DEFAULT}
+              />
+              <g fontFamily="var(--font-family-mono)" fontSize="13" fill="var(--ink)" textAnchor="middle">
+                <text x="150" y="22">R</text>
+                <text x="250" y="80">I</text>
+                <text x="250" y="192">A</text>
+                <text x="150" y="257">S</text>
+                <text x="50" y="192">E</text>
+                <text x="50" y="80">C</text>
+              </g>
+            </svg>
+            <p className={styles['demo-note']}>
+              {choice === true
+                ? 'Nhóm Nghiên cứu (I) tăng trong ví dụ minh họa.'
+                : choice === false
+                  ? 'Biểu đồ đã cập nhật lựa chọn minh họa.'
+                  : 'Sáu nhóm sở thích — dữ liệu minh họa'}
             </p>
           </div>
         </div>
@@ -180,174 +277,41 @@ export function HomeIntroduction() {
 
 export function HomeRiasec() {
   return (
-    <section className={styles["aihn-riasec"] + " " + styles["section--light"]} data-home-surface="light" aria-label="Ví dụ kết quả RIASEC">
-      <div className={styles["aihn-riasec__container"]}>
-        <div className={styles["aihn-riasec__header"]}>
-          <h2 className={styles["editorial-statement"]}>
-            {"Một góc nhìn để hiểu mình hơn."}
+    <section className={styles['ed-section']} data-travel="3" aria-label="Ví dụ kết quả RIASEC">
+      <div className={styles['ed-split']}>
+        <div>
+          <div className={styles.eyebrow}>04 / KẾT QUẢ RIASEC</div>
+          <h2>
+            Một góc nhìn
+            <br />
+            để{' '}
+            <em className={styles['ink-emphasis']}>
+              hiểu mình hơn.
+              <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
+                <path id="riasec-ink" className={styles['ed-line']} d="M2 7 Q105 2 238 8" />
+              </svg>
+            </em>
           </h2>
-          <p className={styles["demo-note"]}>
-            {"Dữ liệu minh họa · Không phải kết quả hay gợi ý của bạn."}
+          <p>
+            RIASEC giúp bạn gọi tên những điều mình thích. Đây là điểm bắt đầu để tìm hiểu, không phải giới hạn lựa chọn nghề.
           </p>
+          <div className={styles['ed-actions']}>
+            <Link className={styles.textlink} to={paths.assessment}>
+              Làm bài trắc nghiệm ↗
+            </Link>
+          </div>
         </div>
-        <div className={styles["aihn-riasec__grid"]}>
-          <div className={styles["riasec-bars-card"]}>
-            <div className={styles["riasec-bar-unit"]}>
-              <div className={styles["riasec-bar-header"]}>
-                <div className={styles["riasec-bar-label"]}>
-                  <span className={styles["riasec-bar-badge"]} style={{"background": "#06b6d4"}}>
-                    {"I"}
-                  </span>
-                  <span>
-                    {"Nghiên cứu (I)"}
-                  </span>
-                </div>
-                <span className={styles["riasec-bar-score"]}>
-                  {"92"}
-                </span>
+        <div className={styles['ed-rules']}>
+          {RIASEC_GROUPS.map(g => (
+            <div key={g.key} className={styles.barrow}>
+              <span><b style={{ color: g.color }}>{g.key}</b> · {g.name}</span>
+              <div className={styles.progress}>
+                <i style={{ width: `${g.score}%`, background: g.color }} />
               </div>
-              <div className={styles["riasec-bar-track"]}>
-                <div className={styles["riasec-bar-fill"]} data-score="92" style={{"background": "#06b6d4", "width": "92%"}}>
-                </div>
-              </div>
+              <b>{g.score}</b>
             </div>
-            <div className={styles["riasec-bar-unit"]}>
-              <div className={styles["riasec-bar-header"]}>
-                <div className={styles["riasec-bar-label"]}>
-                  <span className={styles["riasec-bar-badge"]} style={{"background": "#ec4899"}}>
-                    {"A"}
-                  </span>
-                  <span>
-                    {"Nghệ thuật (A)"}
-                  </span>
-                </div>
-                <span className={styles["riasec-bar-score"]}>
-                  {"84"}
-                </span>
-              </div>
-              <div className={styles["riasec-bar-track"]}>
-                <div className={styles["riasec-bar-fill"]} data-score="84" style={{"background": "#ec4899", "width": "84%"}}>
-                </div>
-              </div>
-            </div>
-            <div className={styles["riasec-bar-unit"]}>
-              <div className={styles["riasec-bar-header"]}>
-                <div className={styles["riasec-bar-label"]}>
-                  <span className={styles["riasec-bar-badge"]} style={{"background": "#3b82f6"}}>
-                    {"S"}
-                  </span>
-                  <span>
-                    {"Xã hội (S)"}
-                  </span>
-                </div>
-                <span className={styles["riasec-bar-score"]}>
-                  {"73"}
-                </span>
-              </div>
-              <div className={styles["riasec-bar-track"]}>
-                <div className={styles["riasec-bar-fill"]} data-score="73" style={{"background": "#3b82f6", "width": "73%"}}>
-                </div>
-              </div>
-            </div>
-            <div className={styles["riasec-bar-unit"]}>
-              <div className={styles["riasec-bar-header"]}>
-                <div className={styles["riasec-bar-label"]}>
-                  <span className={styles["riasec-bar-badge"]} style={{"background": "#8b5cf6"}}>
-                    {"E"}
-                  </span>
-                  <span>
-                    {"Quản lý (E)"}
-                  </span>
-                </div>
-                <span className={styles["riasec-bar-score"]}>
-                  {"56"}
-                </span>
-              </div>
-              <div className={styles["riasec-bar-track"]}>
-                <div className={styles["riasec-bar-fill"]} data-score="56" style={{"background": "#8b5cf6", "width": "56%"}}>
-                </div>
-              </div>
-            </div>
-            <div className={styles["riasec-bar-unit"]}>
-              <div className={styles["riasec-bar-header"]}>
-                <div className={styles["riasec-bar-label"]}>
-                  <span className={styles["riasec-bar-badge"]} style={{"background": "#f59e0b"}}>
-                    {"R"}
-                  </span>
-                  <span>
-                    {"Thực tế (R)"}
-                  </span>
-                </div>
-                <span className={styles["riasec-bar-score"]}>
-                  {"42"}
-                </span>
-              </div>
-              <div className={styles["riasec-bar-track"]}>
-                <div className={styles["riasec-bar-fill"]} data-score="42" style={{"background": "#f59e0b", "width": "42%"}}>
-                </div>
-              </div>
-            </div>
-            <div className={styles["riasec-bar-unit"]}>
-              <div className={styles["riasec-bar-header"]}>
-                <div className={styles["riasec-bar-label"]}>
-                  <span className={styles["riasec-bar-badge"]} style={{"background": "#94a3b8"}}>
-                    {"C"}
-                  </span>
-                  <span>
-                    {"Nghiệp vụ (C)"}
-                  </span>
-                </div>
-                <span className={styles["riasec-bar-score"]}>
-                  {"31"}
-                </span>
-              </div>
-              <div className={styles["riasec-bar-track"]}>
-                <div className={styles["riasec-bar-fill"]} data-score="31" style={{"background": "#94a3b8", "width": "31%"}}>
-                </div>
-              </div>
-            </div>
-            <div className={styles["riasec-topcode-banner"]}>
-              <div>
-                <div className={styles["topcode-tag"]}>
-                  {"TopCode minh họa"}
-                </div>
-                <div className={styles["topcode-val"]}>
-                  {"I • A • S"}
-                </div>
-              </div>
-              <div style={{"fontSize": "var(--text-sm)", "color": "#575269", "textAlign": "right"}}>
-                {"Tìm hiểu, sáng tạo"}
-                <br />
-                {"và làm việc cùng người khác"}
-              </div>
-            </div>
-          </div>
-          <div className={styles["riasec-insights-col"]}>
-            <div className={styles["insight-block"]}>
-              <h3 className={styles["insight-block__title"]}>
-                {"Cách bạn tiếp cận vấn đề"}
-              </h3>
-              <p className={styles["insight-block__p"]}>
-                {"Trong ví dụ này, nhóm Nghiên cứu và Nghệ thuật gợi ý sở thích tìm nguyên nhân và thử cách làm mới."}
-              </p>
-            </div>
-            <div className={styles["insight-block"]}>
-              <h3 className={styles["insight-block__title"]}>
-                {"Môi trường đáng thử"}
-              </h3>
-              <p className={styles["insight-block__p"]}>
-                {"Công việc có khoảng riêng để tập trung và thử ý tưởng có thể là một hướng tìm hiểu."}
-              </p>
-            </div>
-            <div className={styles["insight-block"]}>
-              <h3 className={styles["insight-block__title"]}>
-                {"Cách làm việc cùng nhau"}
-              </h3>
-              <p className={styles["insight-block__p"]}>
-                {"Nhóm Xã hội gợi ý sự quan tâm đến con người. Trải nghiệm thực tế sẽ giúp hiểu rõ hơn cách cộng tác."}
-              </p>
-            </div>
-          </div>
+          ))}
+          <p className={styles.notice}>Dữ liệu minh họa · Không phải kết quả của bạn.</p>
         </div>
       </div>
     </section>
@@ -356,262 +320,40 @@ export function HomeRiasec() {
 
 export function HomeMatches() {
   return (
-    <section className={styles["aihn-matches"] + " " + styles["section--dark"]} data-home-surface="dark" aria-label="Ví dụ nghề nên tìm hiểu">
-      <div className={styles["aihn-matches__container"]}>
-        <div className={styles["aihn-matches__header"]}>
-          <h2 className={styles["editorial-statement"]}>
-            {"Có nhiều hướng đáng để bạn thử."}
-          </h2>
-          <p className={styles["demo-note"]}>
-            {"Dữ liệu minh họa · Không phải kết quả hay gợi ý của bạn."}
-          </p>
-        </div>
-        <div className={styles["aihn-matches__grid"]}>
-          <div className={styles["editorial-career-card"]}>
-            <div className={styles["career-card-top-row"]}>
-              <span className={styles["career-category-tag"]}>
-                {"Công nghệ và phần mềm"}
-              </span>
-              <span className={styles["career-match-pill"]}>
-                {"94 / 100"}
-              </span>
-            </div>
-            <h3 className={styles["career-card-title"]}>
-              {"Kỹ sư phần mềm"}
-            </h3>
-            <p className={styles["career-card-explanation"]}>
-              {"Xây dựng phần mềm, tổ chức hệ thống và giải quyết vấn đề kỹ thuật."}
-            </p>
-            <div className={styles["career-card-meta"]}>
-              <div>
-                <div className={styles["meta-col-label"]}>
-                  {"Nhóm RIASEC minh họa"}
-                </div>
-                <div className={styles["meta-col-val"]} style={{"color": "#38bdf8"}}>
-                  {"I • R • E"}
-                </div>
-              </div>
-              <div>
-                <div className={styles["meta-col-label"]}>
-                  {"Điểm kỹ năng minh họa"}
-                </div>
-                <div className={styles["meta-col-val"]} style={{"color": "#34d399"}}>
-                  {"90 / 100"}
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className={styles["editorial-career-card"]}>
-            <div className={styles["career-card-top-row"]}>
-              <span className={styles["career-category-tag"]}>
-                {"Thiết kế và trải nghiệm"}
-              </span>
-              <span className={styles["career-match-pill"]}>
-                {"89 / 100"}
-              </span>
-            </div>
-            <h3 className={styles["career-card-title"]}>
-              {"Thiết kế trải nghiệm"}
-            </h3>
-            <p className={styles["career-card-explanation"]}>
-              {"Tìm hiểu người dùng và thiết kế giao diện rõ ràng, dễ sử dụng."}
-            </p>
-            <div className={styles["career-card-meta"]}>
-              <div>
-                <div className={styles["meta-col-label"]}>
-                  {"Nhóm RIASEC minh họa"}
-                </div>
-                <div className={styles["meta-col-val"]} style={{"color": "#ec4899"}}>
-                  {"A • I • S"}
-                </div>
-              </div>
-              <div>
-                <div className={styles["meta-col-label"]}>
-                  {"Điểm kỹ năng minh họa"}
-                </div>
-                <div className={styles["meta-col-val"]} style={{"color": "#34d399"}}>
-                  {"85 / 100"}
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className={styles["editorial-career-card"]}>
-            <div className={styles["career-card-top-row"]}>
-              <span className={styles["career-category-tag"]}>
-                {"Dữ liệu và phân tích"}
-              </span>
-              <span className={styles["career-match-pill"]}>
-                {"87 / 100"}
-              </span>
-            </div>
-            <h3 className={styles["career-card-title"]}>
-              {"Phân tích dữ liệu"}
-            </h3>
-            <p className={styles["career-card-explanation"]}>
-              {"Tìm quy luật trong dữ liệu và trình bày điều có ích cho quyết định."}
-            </p>
-            <div className={styles["career-card-meta"]}>
-              <div>
-                <div className={styles["meta-col-label"]}>
-                  {"Nhóm RIASEC minh họa"}
-                </div>
-                <div className={styles["meta-col-val"]} style={{"color": "#a78bfa"}}>
-                  {"I • C • E (Cao)"}
-                </div>
-              </div>
-              <div>
-                <div className={styles["meta-col-label"]}>
-                  {"Điểm kỹ năng minh họa"}
-                </div>
-                <div className={styles["meta-col-val"]} style={{"color": "#38bdf8"}}>
-                  {"82 / 100"}
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className={styles["editorial-career-card"]}>
-            <div className={styles["career-card-top-row"]}>
-              <span className={styles["career-category-tag"]}>
-                {"Thiết kế sản phẩm"}
-              </span>
-              <span className={styles["career-match-pill"]}>
-                {"83 / 100"}
-              </span>
-            </div>
-            <h3 className={styles["career-card-title"]}>
-              {"Thiết kế sản phẩm"}
-            </h3>
-            <p className={styles["career-card-explanation"]}>
-              {"Phát triển ý tưởng thành sản phẩm, cân nhắc nhu cầu người dùng và khả năng thực hiện."}
-            </p>
-            <div className={styles["career-card-meta"]}>
-              <div>
-                <div className={styles["meta-col-label"]}>
-                  {"Nhóm RIASEC minh họa"}
-                </div>
-                <div className={styles["meta-col-val"]} style={{"color": "#f59e0b"}}>
-                  {"A • E • S"}
-                </div>
-              </div>
-              <div>
-                <div className={styles["meta-col-label"]}>
-                  {"Điểm kỹ năng minh họa"}
-                </div>
-                <div className={styles["meta-col-val"]} style={{"color": "#38bdf8"}}>
-                  {"80 / 100"}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function HomeSkillGap() {
-  return (
-    <section className={styles["aihn-skillgap"] + " " + styles["section--light"]} data-home-surface="light" aria-label="Ví dụ khoảng cách kỹ năng">
-      <div className={styles["aihn-skillgap__container"]}>
-        <div className={styles["aihn-skillgap__header"]}>
-          <h2 className={styles["editorial-statement"]}>
-            {"Biết mình cần học thêm gì."}
-          </h2>
-          <p className={styles["demo-note"]}>
-            {"Dữ liệu minh họa · Không phải kết quả hay gợi ý của bạn."}
-          </p>
-        </div>
-        <div className={styles["skillgap-comparison-board"]}>
+    <section className={styles['ed-section']} data-travel="4" aria-label="Thế giới nghề nghiệp">
+      <div className={styles['ed-inner']}>
+        <div className={styles.sectionhead}>
           <div>
-            <h3 className={styles["skill-col-heading"]}>
-              <span style={{"color": "#166534"}}>
-                {"✓"}
-              </span>
-              <span>
-                {"TỰ ĐÁNH GIÁ · VÍ DỤ"}
-              </span>
-            </h3>
-            <div className={styles["skill-items-list"]}>
-              <div className={styles["skill-item-pill"] + " " + styles["have"]}>
-                <span>
-                  {"✓"}
-                </span>
-                <span>
-                  {"Giải quyết vấn đề"}
-                </span>
-              </div>
-              <div className={styles["skill-item-pill"] + " " + styles["have"]}>
-                <span>
-                  {"✓"}
-                </span>
-                <span>
-                  {"Giao tiếp và trình bày ý tưởng"}
-                </span>
-              </div>
-              <div className={styles["skill-item-pill"] + " " + styles["have"]}>
-                <span>
-                  {"✓"}
-                </span>
-                <span>
-                  {"Lập trình cơ bản"}
-                </span>
-              </div>
-            </div>
+            <div className={styles.eyebrow}>05 / THẾ GIỚI NGHỀ NGHIỆP</div>
+            <h2>
+              Có nhiều hướng{' '}
+              <em className={styles['ink-emphasis']}>
+                đáng để thử.
+                <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
+                  <path id="careers-ink" className={styles['ed-line']} d="M2 8 Q120 1 238 7" />
+                </svg>
+              </em>
+            </h2>
           </div>
-          <div className={styles["skillgap-bridge"]}>
-            <div className={styles["bridge-icon-circle"]}>
-              {"→"}
-            </div>
-            <div className={styles["bridge-connector-line"]}>
-            </div>
-            <span style={{"fontSize": "var(--text-xs)", "fontWeight": "700", "color": "#475569", "textTransform": "uppercase"}}>
-              {"LỘ TRÌNH"}
-            </span>
-          </div>
-          <div>
-            <h3 className={styles["skill-col-heading"]}>
-              <span style={{"color": "#86198f"}}>
-                {"○"}
-              </span>
-              <span>
-                {"CẦN PHÁT TRIỂN · VÍ DỤ"}
-              </span>
-            </h3>
-            <div className={styles["skill-items-list"]}>
-              <div className={styles["skill-item-pill"] + " " + styles["develop"]}>
-                <span>
-                  {"○"}
-                </span>
-                <span>
-                  {"Cấu trúc dữ liệu và giải thuật"}
-                </span>
-              </div>
-              <div className={styles["skill-item-pill"] + " " + styles["develop"]}>
-                <span>
-                  {"○"}
-                </span>
-                <span>
-                  {"Thiết kế hệ thống"}
-                </span>
-              </div>
-              <div className={styles["skill-item-pill"] + " " + styles["develop"]}>
-                <span>
-                  {"○"}
-                </span>
-                <span>
-                  {"Điện toán đám mây và CI/CD"}
-                </span>
-              </div>
-              <div className={styles["skill-item-pill"] + " " + styles["develop"]}>
-                <span>
-                  {"○"}
-                </span>
-                <span>
-                  {"Tiếng Anh chuyên ngành (B2+)"}
-                </span>
-              </div>
-            </div>
-          </div>
+          <Link to={paths.careers} className={styles.textlink}>
+            Khám phá danh mục ↗
+          </Link>
+        </div>
+        <div className={styles['ed-gallery']}>
+          {GALLERY_CAREERS.map(career => (
+            <article key={career.id}>
+              <Link to={paths.careers}>
+                <div className={styles.photo}>
+                  <img src={career.img} alt={career.title} />
+                </div>
+                <div className={styles.num} style={{ marginTop: 14 }}>
+                  {career.num} / {career.group}
+                </div>
+                <h3>{career.title} ↗</h3>
+              </Link>
+              <p>{career.desc}</p>
+            </article>
+          ))}
         </div>
       </div>
     </section>
@@ -620,99 +362,47 @@ export function HomeSkillGap() {
 
 export function HomeRoadmap() {
   return (
-    <section className={styles["aihn-roadmap"] + " " + styles["section--dark"]} data-home-surface="dark" aria-label="Ví dụ lộ trình phát triển">
-      <div className={styles["aihn-roadmap__container"]}>
-        <div className={styles["aihn-roadmap__header"]}>
-          <h2 className={styles["editorial-statement"]}>
-            {"Mỗi bước đều có thể bắt đầu."}
+    <section className={`${styles['ed-section']} ${styles.alt}`} data-travel="5" aria-label="Ví dụ lộ trình phát triển">
+      <div className={styles['ed-split']}>
+        <div>
+          <div className={styles.eyebrow}>06 / KỸ NĂNG &amp; LỘ TRÌNH</div>
+          <h2>
+            Biết mình cần
+            <br />
+            <em className={styles['ink-emphasis']}>
+              học thêm gì.
+              <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
+                <path id="roadmap-ink" className={styles['ed-line']} d="M2 8 Q118 2 238 7" />
+              </svg>
+            </em>
           </h2>
-          <p className={styles["demo-note"]}>
-            {"Dữ liệu minh họa · Không phải kết quả hay gợi ý của bạn."}
-          </p>
+          <p>Nhìn rõ khoảng cách kỹ năng và chia việc học thành những bước vừa sức.</p>
+          <div className={styles['ed-actions']}>
+            <Link to={paths.roadmap} className={styles.textlink}>
+              Xem lộ trình của bạn ↗
+            </Link>
+          </div>
         </div>
-        <div className={styles["vertical-roadmap-path"]}>
-          <div className={styles["roadmap-backbone-line"]}>
-          </div>
-          <div className={styles["roadmap-progress-fill"]}>
-          </div>
-          <div className={styles["roadmap-milestone"] + " " + styles["active"]}>
-            <div className={styles["milestone-node-dot"]}>
-            </div>
-            <div className={styles["milestone-phase"]}>
-              {"ĐIỂM XUẤT PHÁT • HIỆN TẠI"}
-            </div>
-            <h3 className={styles["milestone-title"]}>
-              {"Chọn mục tiêu: lập trình backend"}
-            </h3>
-            <p className={styles["milestone-desc"]}>
-              {"Xem kết quả Holland, tìm hiểu nghề và chọn kỹ thuật phần mềm làm mục tiêu thử sức."}
-            </p>
-          </div>
-          <div className={styles["roadmap-milestone"] + " " + styles["active"]}>
-            <div className={styles["milestone-node-dot"]}>
-            </div>
-            <div className={styles["milestone-phase"]}>
-              {"GIAI ĐOẠN 01 • NỀN TẢNG"}
-            </div>
-            <h3 className={styles["milestone-title"]}>
-              {"Java và lập trình hướng đối tượng"}
-            </h3>
-            <p className={styles["milestone-desc"]}>
-              {"Học cú pháp Java, bộ nhớ, xử lý lỗi và các mẫu thiết kế cơ bản."}
-            </p>
-          </div>
-          <div className={styles["roadmap-milestone"]}>
-            <div className={styles["milestone-node-dot"]}>
-            </div>
-            <div className={styles["milestone-phase"]}>
-              {"GIAI ĐOẠN 02 • THỰC HÀNH SẢN PHẨM"}
-            </div>
-            <h3 className={styles["milestone-title"]}>
-              {"Làm dự án backend và RESTful API"}
-            </h3>
-            <p className={styles["milestone-desc"]}>
-              {"Làm ứng dụng quản lý với kiến trúc 3 tầng, xác thực JWT và tài liệu Swagger."}
-            </p>
-          </div>
-          <div className={styles["roadmap-milestone"]}>
-            <div className={styles["milestone-node-dot"]}>
-            </div>
-            <div className={styles["milestone-phase"]}>
-              {"GIAI ĐOẠN 03 • DỮ LIỆU & HIỆU NĂNG"}
-            </div>
-            <h3 className={styles["milestone-title"]}>
-              {"Cơ sở dữ liệu và truy vấn"}
-            </h3>
-            <p className={styles["milestone-desc"]}>
-              {"Thiết kế bảng trong PostgreSQL hoặc MySQL, học chỉ mục và giao dịch."}
-            </p>
-          </div>
-          <div className={styles["roadmap-milestone"]}>
-            <div className={styles["milestone-node-dot"]}>
-            </div>
-            <div className={styles["milestone-phase"]}>
-              {"GIAI ĐOẠN 04 • VẬN HÀNH"}
-            </div>
-            <h3 className={styles["milestone-title"]}>
-              {"Spring Boot và microservices"}
-            </h3>
-            <p className={styles["milestone-desc"]}>
-              {"Thử Spring Security, hàng đợi tin nhắn và đóng gói ứng dụng bằng Docker."}
-            </p>
-          </div>
-          <div className={styles["roadmap-milestone"]}>
-            <div className={styles["milestone-node-dot"]}>
-            </div>
-            <div className={styles["milestone-phase"]}>
-              {"GIAI ĐOẠN 05 • TÌM NƠI THỰC TẬP"}
-            </div>
-            <h3 className={styles["milestone-title"]}>
-              {"Chuẩn bị CV và phỏng vấn"}
-            </h3>
-            <p className={styles["milestone-desc"]}>
-              {"Viết CV, luyện bài tập kỹ thuật và tập trả lời phỏng vấn cùng AIHN."}
-            </p>
-          </div>
+        <div>
+          <svg className={styles['ed-illustration']} viewBox="0 0 440 240" aria-label="Đường lộ trình minh họa">
+            <path
+              className={`${styles['ed-line']} ${styles['ed-drawing']}`}
+              id="road-line"
+              d="M24 190C90 190 85 141 144 141S218 92 273 92S345 44 412 44"
+            />
+            <g fill="#faf9f6" stroke="#2c4a8f" strokeWidth="1.5">
+              <circle cx="24" cy="190" r="5" />
+              <circle cx="144" cy="141" r="5" />
+              <circle cx="273" cy="92" r="5" />
+              <circle cx="412" cy="44" r="5" />
+            </g>
+            <g fontFamily="var(--font-family-mono)" fontSize="12" fill="#141c2b">
+              <text x="12" y="214">Bắt đầu</text>
+              <text x="116" y="165">Học hỏi</text>
+              <text x="240" y="116">Thực hành</text>
+              <text x="353" y="26">Tiến bộ</text>
+            </g>
+          </svg>
         </div>
       </div>
     </section>
@@ -721,108 +411,35 @@ export function HomeRoadmap() {
 
 export function HomeAdvisor() {
   return (
-    <section className={styles["aihn-advisor"] + " " + styles["section--light"]} data-home-surface="light" aria-label="Ví dụ giao diện Cố vấn AI">
-      <div className={styles["aihn-advisor__container"]}>
-        <div className={styles["aihn-advisor__header"]}>
-          <h2 className={styles["editorial-statement"]}>
-            {"Cùng gỡ từng điều còn phân vân."}
+    <section className={styles['ed-section']} data-travel="6" aria-label="Trợ lý tư vấn AIHN">
+      <div className={styles['ed-split']}>
+        <div>
+          <div className={styles.eyebrow}>07 / HỎI AIHN</div>
+          <h2>
+            Có những câu hỏi
+            <br />
+            cần được{' '}
+            <em className={styles['ink-emphasis']}>
+              trò chuyện.
+              <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
+                <path id="advisor-ink" className={styles['ed-line']} d="M2 9 Q115 2 238 7" />
+              </svg>
+            </em>
           </h2>
-          <p className={styles["demo-note"]}>
-            {"Dữ liệu minh họa · Không phải kết quả hay gợi ý của bạn."}
+          <p>Gỡ rối những điều bạn còn phân vân về học tập và chọn nghề.</p>
+          <div className={styles['ed-actions']}>
+            <Link to={paths.advisor} className={styles.btn}>
+              Hỏi AIHN ↗
+            </Link>
+          </div>
+        </div>
+        <div className={styles['ed-quiz']}>
+          <div className={styles.num}>HỘI THOẠI MINH HỌA</div>
+          <p className={styles['advisor-question']}>Mình chưa biết nên chọn ngành nào.</p>
+          <p className={styles['advisor-answer']}>
+            Hãy bắt đầu từ những hoạt động bạn thích. Bạn thường tò mò về điều gì khi học hoặc làm một dự án?
           </p>
-        </div>
-        <div className={styles["advisor-context-chips-row"]}>
-          <div className={styles["context-chip"]}>
-            {"Mã RIASEC:"}
-            <strong>
-              {"IAS"}
-            </strong>
-          </div>
-          <div className={styles["context-chip"]}>
-            {"Mục tiêu:"}
-            <strong>
-              {"Lập trình backend"}
-            </strong>
-          </div>
-          <div className={styles["context-chip"]}>
-            {"Tiến độ:"}
-            <strong>
-              {"42%"}
-            </strong>
-          </div>
-          <div className={styles["context-chip"]}>
-            {"Trọng tâm:"}
-            <strong>
-              {"Cấu trúc dữ liệu"}
-            </strong>
-          </div>
-        </div>
-        <div className={styles["advisor-chat-interface"]}>
-          <div className={styles["chat-history-flow"]}>
-            <div className={styles["chat-bubble-editorial"] + " " + styles["bot"]}>
-              {"AIHN dựa vào kết quả Holland, kỹ năng và mục tiêu bạn đã lưu khi trao đổi."}
-            </div>
-            <div className={styles["chat-bubble-editorial"] + " " + styles["user"]}>
-              {"Mình nên học kỹ năng nào trước?"}
-            </div>
-            <div className={styles["chat-bubble-editorial"] + " " + styles["bot"]}>
-              {"Hãy bắt đầu từ kỹ năng còn cần rèn cho nghề mục tiêu. Bạn có thể cùng AIHN xem lại hồ sơ và chọn bước tiếp theo."}
-            </div>
-          </div>
-          <div className={styles["chat-suggested-prompts"]}>
-            <Link className={styles["prompt-btn"]} to={paths.advisor}>
-              {"Vì sao nghề kỹ sư phần mềm được gợi ý?"}
-            </Link>
-            <Link className={styles["prompt-btn"]} to={paths.advisor}>
-              {"Mình nên rèn thêm kỹ năng gì?"}
-            </Link>
-            <Link className={styles["prompt-btn"]} to={paths.advisor}>
-              {"Sáu tháng tới nên học gì?"}
-            </Link>
-            <Link className={styles["prompt-btn"]} to={paths.advisor}>
-              {"Nên thử backend hay phân tích dữ liệu?"}
-            </Link>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function HomeTrust() {
-  return (
-    <section className={styles["aihn-trust"] + " " + styles["section--dark"]} data-home-surface="dark">
-      <div className={styles["aihn-trust__container"]}>
-        <div className={styles["aihn-trust__header"]}>
-          <h2 className={styles["editorial-statement"]}>
-            {"Mỗi gợi ý đều cần có lý do."}
-          </h2>
-        </div>
-        <div className={styles["aihn-trust__grid"]}>
-          <div className={styles["trust-card"]}>
-            <h3 className={styles["trust-card__heading"]}>
-              {"Holland RIASEC"}
-            </h3>
-            <p className={styles["trust-card__p"]}>
-              {"AIHN tham khảo Holland RIASEC để tìm hiểu sở thích nghề. Bộ câu hỏi chưa được thẩm định tâm lý trên mẫu đại diện học sinh Việt Nam."}
-            </p>
-          </div>
-          <div className={styles["trust-card"]}>
-            <h3 className={styles["trust-card__heading"]}>
-              {"Lý do gợi ý nghề"}
-            </h3>
-            <p className={styles["trust-card__p"]}>
-              {"Điểm xếp hạng dựa trên sở thích và kỹ năng tự đánh giá. Bạn có thể xem cách tính và thông tin còn thiếu."}
-            </p>
-          </div>
-          <div className={styles["trust-card"]}>
-            <h3 className={styles["trust-card__heading"]}>
-              {"Hồ sơ và mục tiêu"}
-            </h3>
-            <p className={styles["trust-card__p"]}>
-              {"Khi sở thích, kỹ năng hay mục tiêu thay đổi, bạn có thể cập nhật hồ sơ và tạo gợi ý mới."}
-            </p>
-          </div>
+          <div className={styles.notice}>Ví dụ giao diện · Không phải phản hồi AI thật.</div>
         </div>
       </div>
     </section>
@@ -830,25 +447,43 @@ export function HomeTrust() {
 }
 
 export function HomeFinalCta() {
+  const letters = 'AIHN CAREER.'.split('');
   return (
-    <section className={styles["aihn-final-cta"] + " " + styles["section--dark"]} data-home-surface="dark">
-      <div className={styles["aihn-final-cta__container"]}>
-        <h2 className={styles["final-cta-headline"]}>
-          {"Chưa cần biết hết để bắt đầu."}
-        </h2>
-        <p className={styles["final-cta-sub"]}>
-          {"Một bài Holland RIASEC với câu trả lời Có / Không. Miễn phí, không cần tài khoản."}
-        </p>
+    <section className={`${styles['ed-section']} ${styles['ed-close']} ${styles.alt}`} data-travel="7">
+      <div className={styles['ed-split']}>
         <div>
-          <Link className={styles["btn-editorial-primary"]} to={paths.assessment} style={{"fontSize": "var(--text-md)", "padding": "18px 48px"}}>
-            <span>
-              {"Bắt đầu"}
-            </span>
-            <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <path d="M5 12h14M12 5l7 7-7 7" />
-            </svg>
-          </Link>
+          <div className={styles.eyebrow}>08 / BƯỚC TIẾP THEO</div>
+          <h2>
+            Tự viết nên
+            <br />
+            <em className={styles['ink-emphasis']}>
+              tương lai của bạn.
+              <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
+                <path id="final-ink" className={styles['ed-line']} d="M2 9 Q108 1 238 7" />
+              </svg>
+            </em>
+          </h2>
         </div>
+        <div>
+          <p>Bạn không cần quyết định mọi thứ ngay hôm nay. Hãy bắt đầu bằng một bước nhỏ.</p>
+          <div className={styles['ed-actions']}>
+            <Link className={styles.btn} to={paths.assessment}>
+              Bắt đầu hành trình ↗
+            </Link>
+            <Link className={styles.textlink} to={paths.careers}>
+              Tìm hiểu nghề
+            </Link>
+          </div>
+        </div>
+      </div>
+      <div className={styles['ed-strip']} style={{ marginTop: 35 }}>
+        <span>AIHN CAREER / HƯỚNG NGHIỆP</span>
+        <span>HOLLAND RIASEC · THPT</span>
+      </div>
+      <div className={styles.wordmark} aria-label="AIHN Career">
+        {letters.map((c, idx) => (
+          <span key={idx} aria-hidden="true">{c === ' ' ? '\u00A0' : c}</span>
+        ))}
       </div>
     </section>
   );
@@ -856,47 +491,13 @@ export function HomeFinalCta() {
 
 export function HomeFooter() {
   return (
-    <footer className={styles["aihn-footer"]}>
-      <div className={styles["aihn-footer__container"]}>
-        <div style={{"display": "flex", "alignItems": "center", "gap": "12px"}}>
-          <div className={styles["nav-brand-mark"]} style={{"width": "30px", "height": "30px", "fontSize": "var(--text-sm)"}}>
-            {"AI"}
-          </div>
-          <span style={{"fontFamily": "var(--font-family-serif)", "fontSize": "var(--text-md)", "color": "#ffffff"}}>
-            {"AIHN Career"}
-          </span>
-        </div>
-        <ul className={styles["footer-nav-links"]}>
-          <li>
-            <Link to={paths.assessment}>
-              {"Trắc nghiệm Holland"}
-            </Link>
-          </li>
-          <li>
-            <Link to={paths.careers}>
-              {"Danh mục nghề"}
-            </Link>
-          </li>
-          <li>
-            <Link to={paths.roadmap}>
-              {"Lộ trình"}
-            </Link>
-          </li>
-          <li>
-            <Link to={paths.advisor}>
-              {"Hỏi AIHN"}
-            </Link>
-          </li>
-          <li>
-            <Link to={paths.login}>
-              {"Đăng nhập"}
-            </Link>
-          </li>
-        </ul>
-        <div className={styles["footer-copyright"]}>
-          {"© 2026 AIHN Career."}
-        </div>
-      </div>
+    <footer className={styles.footer}>
+      <span>AIHN Career · Khám phá theo cách của bạn</span>
+      <span>
+        <Link to={paths.about}>Về AIHN</Link> · <Link to={paths.careers}>Nghề nghiệp</Link> ·{' '}
+        <Link to={paths.advisor}>Hỏi AIHN</Link>
+      </span>
+      <span>© 2026 AIHN Career</span>
     </footer>
   );
 }

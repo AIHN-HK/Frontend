@@ -10,6 +10,7 @@ export const publicRoutes: RouteObject[] = [
     { path: paths.guestAssessmentResult, lazy: async () => ({ Component: (await import('@/modules/assessment/guest/pages/GuestResultPage')).GuestResultPage }) },
   ] },
   { path: paths.home, lazy: async () => ({ Component: (await import('@/modules/public/pages/HomePage')).HomePage }) },
+  { path: paths.about, lazy: async () => ({ Component: (await import('@/modules/public/pages/AboutPage')).AboutPage }) },
   { path: paths.previewHome, lazy: async () => ({ Component: (await import('@/modules/public/pages/HomePage')).HomePage }) }, {
   lazy: async () => ({ Component: (await import('@/layouts/PublicLayout')).PublicLayout }),
   children: [

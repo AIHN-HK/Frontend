@@ -1,0 +1,252 @@
+.page {
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main {
+  flex: 1;
+}
+
+.section {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.section:last-of-type {
+  border-bottom: 0;
+}
+
+.eyebrow {
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.heroTitle {
+  font-family: var(--font-family-editorial);
+  font-weight: 400;
+  font-size: clamp(30px, 4vw, 44px);
+  line-height: 1.12;
+  color: var(--ink);
+  margin: 0 0 12px;
+  max-width: 720px;
+}
+
+.heroTitle em {
+  font-style: italic;
+  color: var(--accent);
+  border-bottom: 3px solid var(--highlight);
+  padding-bottom: 2px;
+}
+
+.lead {
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--ink-soft);
+  max-width: 680px;
+  margin: 0;
+}
+
+.sectionTitle {
+  font-family: var(--font-family-editorial);
+  font-weight: 400;
+  font-size: clamp(22px, 2.5vw, 28px);
+  line-height: 1.2;
+  color: var(--ink);
+  margin: 0 0 8px;
+}
+
+.sectionBody {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--ink-soft);
+  max-width: 700px;
+  margin: 0;
+}
+
+.riasecGrid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.riasecCard {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--dim-color, var(--accent));
+  padding: 14px 16px;
+  display: grid;
+  gap: 6px;
+}
+
+.riasecCard[data-dim="R"] { --dim-color: var(--r); }
+.riasecCard[data-dim="I"] { --dim-color: var(--i); }
+.riasecCard[data-dim="A"] { --dim-color: var(--a); }
+.riasecCard[data-dim="S"] { --dim-color: var(--s); }
+.riasecCard[data-dim="E"] { --dim-color: var(--e); }
+.riasecCard[data-dim="C"] { --dim-color: var(--c); }
+
+.riasecHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.riasecBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  font-family: var(--font-family-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--dim-color, var(--accent)) 15%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--dim-color, var(--accent)) 40%, var(--line));
+}
+
+.riasecBadge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: var(--dim-color, var(--accent));
+}
+
+.riasecName {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+}
+
+.riasecDesc {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+.infoGrid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.infoCard {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 16px 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.infoCard h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+}
+
+.infoCard p {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+.infoCard a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ctaBox {
+  background: var(--paper-alt);
+  border: 1px solid var(--line);
+  padding: 24px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.ctaActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btnPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  color: var(--paper);
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: inset 0 -3px 0 var(--highlight);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btnPrimary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.btnSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.btnSecondary:hover {
+  border-color: var(--ink);
+}
+
+.btnPrimary:focus-visible,
+.btnSecondary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .riasecGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .section {
+    padding: 24px 16px;
+  }
+  .riasecGrid,
+  .infoGrid {
+    grid-template-columns: 1fr;
+  }
+  .ctaBox {
+    padding: 20px 16px;
+  }
+}
