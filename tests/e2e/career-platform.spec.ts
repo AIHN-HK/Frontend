@@ -191,6 +191,31 @@ test('runtime career detail fits long source content and keeps the illustration 
   expect(errors).toEqual([]);
 });
 
+test('career photos prefer the uploaded image and fall back to the exact licensed illustration', async ({ page }) => {
+  await careerPlatformFixture(page, { anonymous: true });
+  const { sourceCareer } = await import('./career-platform.fixture');
+  const imageUrl = '/api/v1/careers/15-1252.00/image?v=1';
+  await page.route('**/api/v1/careers/15-1252.00', route => route.fulfill({
+    json: { data: { ...sourceCareer, imageUrl, imageAlt: 'Ảnh do quản trị viên đăng' } },
+  }));
+  await page.route(`**${imageUrl}`, route => route.fulfill({
+    path: 'public/images/careers/15-1251.00.webp',
+  }));
+  await page.goto('/careers/15-1252.00');
+  await expect(page.getByRole('img', { name: 'Ảnh do quản trị viên đăng' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveCount(0);
+
+  await page.route(`**${imageUrl}`, route => route.fulfill({ status: 404 }));
+  await page.reload();
+  await expect(page.getByRole('img', { name: /Linus Torvalds/ })).toHaveAttribute('src', '/images/careers/15-1252.00.webp');
+  await expect(page.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by-sa/4.0');
+
+  await page.route('**/images/careers/15-1252.00.webp', route => route.fulfill({ status: 404 }));
+  await page.reload();
+  await expect(page.getByText('Chưa có ảnh minh họa cho nghề này.')).toBeVisible();
+  await expect(page.locator('[data-ce-photo-frame] img')).toHaveCount(0);
+});
+
 test('runtime career detail shows delayed source data and keeps late responses out of a new route', async ({ page }) => {
   const { sourceCareer } = await import('./career-platform.fixture');
   await careerPlatformFixture(page);

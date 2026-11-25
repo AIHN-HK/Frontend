@@ -3,7 +3,6 @@ import { Link, useParams } from "react-router";
 import { paths } from "@/routes/paths";
 import { ApiError } from "@/shared/api/api-error";
 import { RiasecBar } from "@/shared/ui/ce/RiasecBar";
-import student from "@/assets/aihn/student-male-laptop.jpg";
 import { usePlatformQuery } from "../api/platform.api";
 import { careerIdPattern, careerSchema, codes, hasOnetSource } from "../model/contracts";
 import { PlatformFrame, SourceNote } from "../components/PlatformUI";
@@ -50,12 +49,8 @@ export function CareerRuntimeDetailPage() {
               {career.sourceUrl && <a href={career.sourceUrl} target="_blank" rel="noreferrer">Xem nguồn gốc</a>}
             </div>
           </div>
-          <div className={styles.photo} data-ce-photo-frame="">
-            <CareerCover career={career} fallback={<>
-              <img src={student} alt="Sinh viên học tập với laptop" />
-              <span className={styles.photoBadge} data-ce-photo-badge="">Ảnh minh họa</span>
-            </>} />
-          </div>
+          <CareerCover career={career} figureClassName={styles.photo}
+            fallback={<p className={styles.missingPhoto}>Chưa có ảnh minh họa cho nghề này.</p>} />
         </section>
         <dl className={styles.infoGrid} data-ce-enter="">
           <div><dt>Đào tạo và bằng cấp</dt><dd>{career.education ?? 'Chưa có thông tin được xác minh.'}</dd></div>
