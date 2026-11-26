@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { useSearchParams, Link } from "react-router";
 import { useSession } from "@/shared/session/session";
-import { Button } from "antd";
+import { Button, Select } from "antd";
 import { paths } from "@/routes/paths";
 import { usePlatformCommand, usePlatformQuery } from "../api/platform.api";
-import { careerIdPattern, profileSchema, skillSchema, codes } from "../model/contracts";
+import { careerIdPattern, careerSchema, catalogSchema, profileSchema, skillSchema, codes } from "../model/contracts";
 import type { CareerProfile } from "../model/contracts";
 import { CommandState, ReadState } from "./PlatformUI";
 export function CareerProfilePanel() {
@@ -80,6 +80,41 @@ function ProfileForm({
     };
   });
   const [enabled, setEnabled] = useState(draft.interests !== null);
+  const [careerSearch, setCareerSearch] = useState("");
+  const targetValid = Boolean(draft.targetCareerId && careerIdPattern.test(draft.targetCareerId));
+  const selectedCareer = usePlatformQuery(
+    "career-target-detail",
+    targetValid ? `/api/v1/careers/${encodeURIComponent(draft.targetCareerId!)}` : "",
+    careerSchema,
+    false,
+    targetValid,
+  );
+  const careerOptionsQuery = usePlatformQuery(
+    "career-target-options",
+    `/api/v1/careers?q=${encodeURIComponent(careerSearch)}&limit=25`,
+    catalogSchema,
+    false,
+    true,
+  );
+  const careerOptions = useMemo(() => {
+    const items = careerOptionsQuery.data?.items ?? [];
+    const list = items.map((item) => ({
+      value: item.id,
+      label: `${item.title} (${item.id})`,
+    }));
+    if (
+      draft.targetCareerId &&
+      !list.some((item) => item.value === draft.targetCareerId)
+    ) {
+      list.unshift({
+        value: draft.targetCareerId,
+        label: selectedCareer.data
+          ? `${selectedCareer.data.title} (${draft.targetCareerId})`
+          : draft.targetCareerId,
+      });
+    }
+    return list;
+  }, [careerOptionsQuery.data, draft.targetCareerId, selectedCareer.data]);
   useEffect(() => {
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(draft));
@@ -127,18 +162,46 @@ function ProfileForm({
         </div>
       )}
       {params.get('target') && careerIdPattern.test(params.get('target')!) && params.get('target') !== draft.targetCareerId && <div><p>Bạn vừa chọn nghề {params.get('target')}. Bản nháp hiện tại vẫn được giữ.</p><Button  onClick={()=>setDraft({...draft,targetCareerId:params.get('target')})}>Dùng nghề vừa chọn</Button></div>}
-      <label>
-        Mã nghề mục tiêu
-        <input
-          value={draft.targetCareerId ?? ""}
-          pattern={careerIdPattern.source}
-          placeholder="15-1252.00"
-          onChange={(e) =>
-            setDraft({ ...draft, targetCareerId: e.target.value || null })
-          }
+      <div className="target-career-box">
+        <div className="target-career-header">
+          <label htmlFor="target-career-select">Nghề mục tiêu</label>
+          <Link className="target-career-browse" to={paths.careers}>Duyệt danh mục nghề ↗</Link>
+        </div>
+        <Select
+          id="target-career-select"
+          showSearch
+          allowClear
+          filterOption={false}
+          loading={careerOptionsQuery.isFetching}
+          value={draft.targetCareerId ?? undefined}
+          placeholder="Nhập tên nghề hoặc mã nghề để tìm (vd: Kỹ sư phần mềm)…"
+          notFoundContent={careerOptionsQuery.isFetching ? "Đang tìm nghề…" : "Không tìm thấy nghề phù hợp."}
+          onSearch={(value) => setCareerSearch(value.trim())}
+          onChange={(value) => {
+            setDraft({ ...draft, targetCareerId: value ? String(value) : null });
+          }}
+          options={careerOptions}
         />
-      </label>
-      <Link to={paths.careers}>Tìm và chọn nghề</Link>
+        {draft.targetCareerId && (
+          <div className="target-career-preview">
+            <div className="target-career-meta">
+              <span className="target-career-code">{draft.targetCareerId}</span>
+              <strong>
+                {selectedCareer.data
+                  ? selectedCareer.data.title
+                  : selectedCareer.isFetching
+                    ? "Đang tải tên nghề…"
+                    : "Mã nghề đã chọn"}
+              </strong>
+            </div>
+            {targetValid && (
+              <Link className="target-career-detail-link" to={paths.career(draft.targetCareerId)}>
+                Xem chi tiết nghề →
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
       <div className="platform-profile-grid">
         {skills.map((skill) => (
           <label key={skill.id}>
@@ -172,7 +235,7 @@ function ProfileForm({
           </label>
         ))}
       </div>
-      <label>
+      <label className="platform-checkbox-row">
         <input
           type="checkbox"
           checked={enabled}
@@ -185,8 +248,8 @@ function ProfileForm({
                 : null,
             });
           }}
-        />{" "}
-        Mức quan tâm RIASEC (0–5)
+        />
+        <span>Tự nhập mức quan tâm RIASEC (0–5)</span>
       </label>
       {enabled && (
         <div className="platform-profile-grid">
@@ -224,13 +287,10 @@ function ProfileForm({
       <p className="platform-evidence">
         Phiên bản đã lưu: {saved.revision}. Tuổi, giới tính và địa chỉ không được dùng để xếp hạng nghề.
       </p>
-      <Button htmlType="submit" disabled={command.isPending || stale}>
+      <Button type="primary" htmlType="submit" disabled={command.isPending || stale}>
         Lưu kỹ năng và mục tiêu
       </Button>
       <CommandState error={command.error} success={command.isSuccess} />
-      <Button  onClick={() => window.location.reload()}>
-        Kiểm tra hồ sơ đã lưu
-      </Button>
     </form>
   );
 }

@@ -14,6 +14,14 @@
 .page :global(.career-profile-error) { background:var(--ce-e-subtle); color:var(--ce-e); }
 .page :global(.career-profile-success) { background:var(--ce-r-subtle); color:var(--ce-emerald); }
 .page :global(.career-platform) { padding:24px; width:100%; }
+.page :global(.target-career-box) { display:grid; gap:10px; padding:16px; border:1px solid var(--line); background:var(--paper); }
+.page :global(.target-career-header) { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.page :global(.target-career-header) label { font-weight:600; color:var(--ink); }
+.page :global(.target-career-browse), .page :global(.target-career-detail-link) { min-height:36px; font-size:var(--text-sm); font-weight:600; color:var(--accent); text-decoration:underline; text-underline-offset:4px; }
+.page :global(.target-career-preview) { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 14px; background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--highlight); }
+.page :global(.target-career-meta) { display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0; }
+.page :global(.target-career-meta) strong { font-size:var(--text-base); color:var(--ink); }
+.page :global(.target-career-code) { font-family:var(--font-family-mono); font-size:12px; font-weight:600; padding:3px 8px; background:var(--paper-alt); border:1px solid var(--line); color:var(--accent); }
 .page :global(.platform-card) { background:var(--ce-bg-nav); border-color:var(--ce-border); }
 .page :global(.career-profile-card-footer) { gap:16px; }
 .page button,.page a { min-height:44px; font-size: var(--text-base); }

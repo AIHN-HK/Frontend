@@ -77,14 +77,21 @@ export function ProfileEditor({ profile, scope, query }: { profile: Profile; sco
           <div className="field"><label htmlFor="profile-class">Lớp hiện tại</label><select id="profile-class" aria-invalid={!!errors.class} aria-describedby={errors.class ? 'profile-class-error' : undefined} {...register('class')}><option value="">Chưa chọn</option>{Array.from({ length: 12 }, (_, index) => <option key={index + 1} value={String(index + 1)}>Lớp {index + 1}</option>)}</select>{errors.class && <span className="field-error" id="profile-class-error">{errors.class.message}</span>}</div>
         </fieldset>
         <p className="career-profile-unavailable">Chưa hỗ trợ cập nhật trường, tổ hợp môn và nguyện vọng.</p>
-        {error && <p className="career-profile-error" role="alert">{error}</p>}
+        {error && (
+          <div className="career-profile-error" role="alert">
+            <p>{error}</p>
+            <Button htmlType="button" disabled={busy || checking || leaving} onClick={() => { void checkSaved(); }}>
+              {checking ? 'Đang kiểm tra…' : 'Kiểm tra bản đã lưu'}
+            </Button>
+          </div>
+        )}
         {success && <p className="career-profile-success" role="status">Đã lưu hồ sơ.</p>}
         {query.isError && <p className="career-profile-error">Chưa tải lại được hồ sơ đã lưu. Bản nháp vẫn được giữ.</p>}
         {review && <section className="career-profile-review" aria-label="Thông tin đã lưu"><h3>Thông tin đã lưu</h3><p>So với bản nháp trước khi lưu lại.</p><dl>
           <div><dt>Họ và tên</dt><dd>{review.fullname || 'Chưa có'}</dd></div><div><dt>Điện thoại</dt><dd>{review.phone || 'Chưa có'}</dd></div><div><dt>Địa chỉ</dt><dd>{review.address || 'Chưa có'}</dd></div><div><dt>Giới tính</dt><dd>{review.gender === null ? 'Chưa chọn' : genderLabels[review.gender]}</dd></div><div><dt>Lớp</dt><dd>{review.class ?? 'Chưa chọn'}</dd></div>
         </dl><Button htmlType="button"  disabled={busy || checking || leaving} onClick={() => { reset(profileToForm(review)); profileDraft.clear(scope); setError(null); setSuccess(false); setReview(null); }}>Dùng thông tin đã lưu</Button></section>}
       </div>
-      <footer className="career-profile-card-footer"><p>Thay đổi chỉ được lưu khi bạn bấm “Lưu cập nhật”.</p><div className="career-profile-actions"><Button htmlType="button"  disabled={busy || checking || leaving} onClick={() => { void checkSaved(); }}>{checking ? 'Đang kiểm tra…' : 'Kiểm tra bản đã lưu'}</Button><Button htmlType="submit" disabled={busy || checking || leaving}>{busy ? 'Đang lưu…' : 'Lưu cập nhật'}</Button></div></footer>
+      <footer className="career-profile-card-footer"><p>Thay đổi chỉ được lưu khi bạn bấm “Lưu cập nhật”.</p><div className="career-profile-actions"><Button type="primary" htmlType="submit" disabled={busy || checking || leaving}>{busy ? 'Đang lưu…' : 'Lưu cập nhật'}</Button></div></footer>
     </form>
   </>;
 }
