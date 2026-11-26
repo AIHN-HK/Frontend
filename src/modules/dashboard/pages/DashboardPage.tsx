@@ -236,7 +236,6 @@ export function DashboardPage() {
                 <p>Cùng gỡ điều còn phân vân</p>
               </div>
             </div>
-            <span className={[styles['dashboard-context']].join(' ')}>Trao đổi với AIHN</span>
             <p className={[styles['dashboard-advisor-note']].join(' ')}>
               Đọc lại hội thoại cũ hoặc hỏi AIHN về điều còn phân vân.
             </p>

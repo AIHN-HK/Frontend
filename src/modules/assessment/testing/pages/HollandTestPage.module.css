@@ -528,6 +528,9 @@
   .page .start {
     width: 100%;
   }
+  .shortcuts {
+    display: none;
+  }
 }
 
 .welcomeFigure {
