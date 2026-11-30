@@ -26,8 +26,8 @@ function formatAttemptDate(iso: string): string {
 }
 
 export function OverviewPage() {
-  const query = useAdminQuery(['overview'], '/api/v1/admin/overview', overviewSchema);
   const [hideDemo, setHideDemo] = useState(false);
+  const query = useAdminQuery(['overview', hideDemo], `/api/v1/admin/overview${hideDemo ? '?hideDemo=true' : ''}`, overviewSchema, true, true);
 
   return (
     <div className="admin-page">
@@ -81,7 +81,9 @@ export function OverviewPage() {
                     </Link>
                   </div>
                 </div>
-                {attempts.length ? (
+                {query.isPlaceholderData ? (
+                  <p role="status">Đang tải các lần làm gần đây…</p>
+                ) : attempts.length ? (
                   <div className="admin-table-scroll" role="region" aria-label="Lần làm gần đây" tabIndex={0}>
                     <table>
                       <thead>
