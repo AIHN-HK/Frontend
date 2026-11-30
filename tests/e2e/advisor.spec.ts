@@ -78,12 +78,19 @@ test('Enter sends one question and Shift+Enter preserves line breaks', async ({ 
 });
 
 test('mobile context disclosure leaves messages reachable and opens the actual context description', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 }); await advisorFixture(page); await page.goto('/advisor?sessionId=21'); await expect(log(page)).toContainText('Câu hỏi đã lưu'); const description = page.getByText('Hội thoại dùng hồ sơ và kết quả Holland của lần tư vấn này.', { exact: true }); await expect(description).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 }); await advisorFixture(page); await page.goto('/advisor?sessionId=21'); await expect(log(page)).toContainText('Câu hỏi đã lưu'); const description = page.getByText(/^Nội dung hội thoại, kết quả Holland/); await expect(description).toBeHidden();
   await page.locator('.advisor-context-details summary').click(); await expect(description).toBeVisible(); await page.locator('.advisor-context-details summary').click(); await expect(description).toBeHidden(); expect((await log(page).boundingBox())!.y).toBeLessThan(780);
 });
 
 test('Dashboard entry reflects available Advisor and navigation alone creates no conversation', async ({ page }) => {
-  const fixture = await advisorFixture(page); await page.goto('/dashboard'); await expect(page.getByText('Trao đổi với AIHN', { exact: true })).toBeVisible(); await page.getByRole('main').getByRole('link', { name: 'Hỏi AIHN', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Hỏi AIHN', exact: true })).toBeVisible(); await expect(connect(page)).toBeVisible(); expect(fixture.sockets).toHaveLength(0);
+  const fixture = await advisorFixture(page);
+  await page.goto('/dashboard');
+  const advisor = page.getByRole('region', { name: 'Hỏi AIHN', exact: true });
+  await advisor.getByRole('link', { name: 'Hỏi AIHN', exact: true }).click();
+  await expect(page).toHaveURL('/advisor');
+  await expect(page.getByRole('heading', { name: 'Hỏi AIHN', exact: true, level: 1 })).toBeVisible();
+  await expect(connect(page)).toBeVisible();
+  expect(fixture.sockets).toHaveLength(0);
 });
 
 test('Reply placeholder covers the first-token wait and is replaced only by the current reply', async ({ page }) => {

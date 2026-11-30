@@ -34,11 +34,17 @@ describe('history source contracts and stable pagination', () => {
     const result = await readTestHistoryPage(http({ formattedHistory: [historyItem(812), { ...historyItem(811), primaryAnalyze: null }], pageInfo: { hasNext: false, nextCursor: null } }), null, signal());
     expect(result.items[0]?.primaryAnalyze?.code).toBe('I'); expect(result.items[1]?.primaryAnalyze).toBeNull();
   });
-  it('reads chat metadata as an independent unpaginated source, preserving server order and null title', async () => {
+  it('reads chat metadata across pages, preserving server order and null title', async () => {
     const data = [{ id: 31, title: null, status: 'CLOSED', createdAt: '2026-10-14T07:15:00.000Z' }, { id: 30, title: 'Saved', status: 'ACTIVE', createdAt: '2026-10-13T07:15:00.000Z' }], transport = http([...data, data[0]]), active = signal();
     await expect(readChatHistory(transport, active)).resolves.toEqual(data);
     expect(transport.get).toHaveBeenCalledWith('/api/v1/chat/sessions', { signal: active });
     expect(formatChatTime(data[0]!.createdAt)).toContain('14:15'); expect(formatChatTime(data[0]!.createdAt)).toContain('14/10/2026');
+    const cursor = '1791962100000:31';
+    const paged = { get: vi.fn()
+      .mockResolvedValueOnce({ status: 200, data: { status: 200, data: [data[0]] }, headers: { 'x-next-cursor': cursor } })
+      .mockResolvedValueOnce({ status: 200, data: { status: 200, data: [data[1]] }, headers: {} }) };
+    await expect(readChatHistory(paged as unknown as AxiosInstance, active)).resolves.toEqual(data);
+    expect(paged.get).toHaveBeenNthCalledWith(2, '/api/v1/chat/sessions', { signal: active, params: { cursor } });
   });
   it('rejects malformed chat title/status/identity/timestamp rather than displaying imaginary metadata', async () => {
     const data = { id: 31, title: null, status: 'ACTIVE', createdAt: '2026-10-14T07:15:00.000Z' };
