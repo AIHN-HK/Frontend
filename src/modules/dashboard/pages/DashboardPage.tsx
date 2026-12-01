@@ -1,3 +1,4 @@
+import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
 import { CareerAnalyticsPanel, CareerDashboardSummary } from '@/modules/career-platform';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -38,7 +39,7 @@ export function DashboardPage() {
     historyError
   ) : latest ? (
     <>
-      <p className={[styles['dashboard-source']].join(' ')}>Hoàn thành: {latest.finishAt} · Nguồn: lịch sử trắc nghiệm</p>
+      <p className={[styles['dashboard-source']].join(' ')}>Hoàn thành: {formatVietnamDateTime(latest.finishAt)} · Nguồn: lịch sử trắc nghiệm</p>
       {latest.primaryAnalyze ? (
         <>
           <h3>{latest.primaryAnalyze.title}</h3>
@@ -255,7 +256,7 @@ export function DashboardPage() {
                 <Icon name="check" />
                 <div>
                   <p>Hoàn thành trắc nghiệm Holland</p>
-                  <p className={[styles['dashboard-source']].join(' ')}>{latest.finishAt}</p>
+                  <p className={[styles['dashboard-source']].join(' ')}>{formatVietnamDateTime(latest.finishAt)}</p>
                   <Link className={['btn', 'btn-ghost'].join(' ')} to={resultPath}>
                     Xem kết quả
                   </Link>

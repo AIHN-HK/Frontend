@@ -32,5 +32,4 @@ export function uniqueTestHistory(pages: readonly TestHistoryPage[]): HistoryRes
   const seen = new Set<number>();
   return pages.flatMap(page => page.items.filter(item => { if (seen.has(item.attemptId)) return false; seen.add(item.attemptId); return true; }));
 }
-const chatTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-export function formatChatTime(createdAt: string): string { return chatTime.format(new Date(createdAt)); }
+export { formatVietnamDateTime as formatChatTime } from '@/shared/format/vietnam-time';

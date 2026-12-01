@@ -1,3 +1,4 @@
+import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
 import { OwnedRiasecSummary } from '@/modules/assessment';
 import { useSession } from '@/shared/session/session';
 import { useState } from 'react';
@@ -76,7 +77,7 @@ export function CareerRecommendationsPage() {
           ) : latest ? (
             <>
               <p>
-                Lần làm #{latest.attemptId} · {latest.finishAt}
+                Lần làm #{latest.attemptId} · {formatVietnamDateTime(latest.finishAt)}
               </p>
               <Button
                 disabled={command.isPending}
@@ -133,7 +134,7 @@ function ExplainedRun({
         <h2>Bản gợi ý đã lưu</h2>
         <p>
           Lần làm #{run.attemptId} · {run.algorithmVersion} ·{" "}
-          {new Date(run.createdAt).toLocaleString("vi-VN")}
+          {formatVietnamDateTime(run.createdAt)}
         </p>
         <p>{holland ? 'Xếp hạng theo mức tương đồng của sáu nhóm Holland.' : 'Bản lưu dùng phương pháp xếp hạng kết hợp trước đây.'}</p>
         <p>

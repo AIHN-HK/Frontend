@@ -46,7 +46,7 @@ export function SourceNote() {
       >
         CC BY 4.0
       </a>
-      . Tên và mô tả một số nghề còn bằng tiếng Anh. Kỹ năng được đổi từ thang 0–7 sang 0–5, giữ tối đa 8 kỹ năng quan trọng. Cách đổi chưa được USDOL/ETA thẩm định. Chưa có dữ liệu lương hay tuyển sinh Việt Nam.
+      . Tên và mô tả gốc của O*NET bằng tiếng Anh. Kỹ năng được đổi từ thang 0–7 sang 0–5, giữ tối đa 8 kỹ năng quan trọng. Cách đổi chưa được USDOL/ETA thẩm định. Chưa có dữ liệu lương hay tuyển sinh Việt Nam.
     </p>
   );
 }

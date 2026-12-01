@@ -1,3 +1,4 @@
+import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
 import type { CSSProperties } from 'react';
 import { Button } from 'antd';
 import { Link, useParams } from 'react-router';
@@ -60,7 +61,7 @@ export function AssessmentResultPage() {
           <div className={styles['ar-topcode-trio']}>{dominant.map(code => <span data-result-item="" key={code} className={styles['ar-topcode-badge']} style={trait(code)}><strong>{code}</strong><small>{riasecGroups[code].name}</small></span>)}</div>
           <h1 className={styles['ar-archetype-title']}>TopCode: {ready.topCode}</h1>
           <p className={styles['ar-archetype-desc']}>Kết quả đã lưu của lần làm #{ready.attemptId}. Điểm số phản ánh các lựa chọn Có trong từng nhóm.</p>
-          <div className={styles.metadata}>{normalization && <span>{normalization.totalQuestions} câu hỏi trong bản ghi lần làm</span>}{analysis.isSuccess && <span>Hoàn thành ngày {analysis.data.finishAt}</span>}</div>
+          <div className={styles.metadata}>{normalization && <span>{normalization.totalQuestions} câu hỏi trong bản ghi lần làm</span>}{analysis.isSuccess && <span>Hoàn thành ngày {formatVietnamDateTime(analysis.data.finishAt)}</span>}</div>
         </ShowcaseCard></div>
         <section className={styles['ar-scores-section']} aria-label="Sáu nhóm sở thích" data-result-enter="">
           <h2 className={styles['ar-section-title']}>Điểm sáu nhóm Holland</h2>
@@ -79,7 +80,7 @@ export function AssessmentResultPage() {
         </section>
         <section className={styles.bridge} data-result-enter=""><h2>Bạn muốn tìm hiểu gì tiếp?</h2><p>Xem nghề được gợi ý hoặc cùng AIHN trao đổi từ kết quả này.</p><div className={styles.actions}><Link className={styles.primaryLink} to={paths.recommendations}>Xem nghề phù hợp</Link><Link className={styles.link} to={paths.careerProfile}>Cập nhật hồ sơ</Link><Link className={styles.link} to={paths.advisor}>Hỏi AIHN</Link></div></section>
         <section className={styles.analysis} aria-label="Gợi ý bước tiếp theo"><HollandShowcase /></section>
-        <div className={styles.actions}><Button disabled title="Xuất PDF chưa sẵn sàng">Tải báo cáo PDF</Button>{back}<Link className={styles.link} to={paths.assessment}>Làm trắc nghiệm</Link></div>
+        <div className={styles.actions}><Button disabled title="Xuất PDF chưa sẵn sàng" aria-describedby="pdf-export-note">Tải báo cáo PDF</Button>{back}<Link className={styles.link} to={paths.assessment}>Làm trắc nghiệm</Link><span id="pdf-export-note" className={styles.meta}>Tính năng xuất PDF đang được hoàn thiện.</span></div>
       </div>
     </CareerScreenFrame>
   </div>;

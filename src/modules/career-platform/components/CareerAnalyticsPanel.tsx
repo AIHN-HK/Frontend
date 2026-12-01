@@ -1,3 +1,4 @@
+import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
 import { Link } from "react-router";
 import { paths } from "@/routes/paths";
 import { usePlatformQuery } from "../api/platform.api";
@@ -61,7 +62,7 @@ export function CareerAnalyticsPanel() {
                           #{t.attemptId}
                         </Link>
                         <br />
-                        {new Date(t.finishAt).toLocaleDateString("vi-VN")}
+                        {formatVietnamDateTime(t.finishAt)}
                       </td>
                       {codes.map((c) => (
                         <td key={c}>
