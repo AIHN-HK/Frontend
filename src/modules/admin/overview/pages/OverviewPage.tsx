@@ -1,3 +1,4 @@
+import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { paths } from '@/routes/paths';
@@ -12,18 +13,6 @@ const METRIC_ITEMS = [
   { key: 'chatSessions', label: 'Phiên tư vấn', meta: 'Theo dõi tương tác', to: paths.adminStudents },
   { key: 'questions', label: 'Câu hỏi', meta: 'Ngân hàng RIASEC', to: paths.adminQuestions },
 ] as const;
-
-function formatAttemptDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  const datePart = date.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-  const timePart = date.toLocaleTimeString('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  return `${datePart}, ${timePart}`;
-}
 
 export function OverviewPage() {
   const [hideDemo, setHideDemo] = useState(false);
@@ -74,7 +63,7 @@ export function OverviewPage() {
                         checked={hideDemo}
                         onChange={(event) => setHideDemo(event.target.checked)}
                       />
-                      <span>Ẩn tài khoản demo</span>
+                      <span>Ẩn [DEMO] trong bảng</span>
                     </label>
                     <Link to={paths.adminStudents} className="admin-panel-link">
                       Xem tất cả →
@@ -99,7 +88,7 @@ export function OverviewPage() {
                             <td>
                               <Link to={paths.adminStudent(item.user.id)}>{item.user.fullname}</Link>
                             </td>
-                            <td>{formatAttemptDate(item.finishAt)}</td>
+                            <td>{formatVietnamDateTime(item.finishAt)}</td>
                             <td>
                               <span className="riasec-chip-row" aria-label={item.result.topCode}>
                                 {item.result.topCode.split('').map((dim, idx) => (
