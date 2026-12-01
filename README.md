@@ -38,6 +38,8 @@ Các biến `VITE_*` xuất hiện trong bundle. Nếu Backend đặt allowlist 
 
 Các màn `/preview/*` dành cho xem trước giao diện và có thể dùng dữ liệu mẫu.
 
+> **Lưu ý nhánh `test`:** Các nghề chưa có ảnh thật (~900 nghề ngoài 25 ảnh `.webp` sẵn có) đang dùng minh họa SVG sinh tự động (`CareerIllustration`) để phục vụ demo/test. Khi triển khai sản phẩm thật (production), cần upload ảnh thật cho từng nghề qua Admin/API hoặc thay thế bằng bộ ảnh được cấp phép thay vì dùng SVG tạm này.
+
 ## Kiểm tra và đóng gói
 
 ```sh

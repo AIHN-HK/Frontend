@@ -32,6 +32,8 @@ export function CareerCover({ career, fallback, className, figureClassName }: {
   const photoUrl = photo ? `/images/careers/${photo.file}` : null;
   const availablePhoto = photoUrl && !failedUrls.includes(photoUrl) ? photoUrl : null;
   const url = availableUpload ?? availablePhoto;
+  // TODO(production): Ở bản demo, fallback sẽ hiển thị <CareerIllustration /> (SVG sinh tự động).
+  // Khi lên sản phẩm thật, cần upload ảnh thật cho ~900 nghề và bỏ phụ thuộc vào SVG minh họa tạm.
   const image = url ? (
     <img className={className} src={url}
       alt={availableUpload ? (career.imageAlt ?? career.title) : (photo?.alt ?? career.title)}

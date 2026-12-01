@@ -7,6 +7,7 @@ import { usePlatformQuery } from "../api/platform.api";
 import { careerIdPattern, careerSchema, codes, hasOnetSource } from "../model/contracts";
 import { PlatformFrame, SourceNote } from "../components/PlatformUI";
 import { CareerCover } from '../components/CareerCover';
+import { CareerIllustration } from '../components/CareerIllustration';
 import styles from "./CareerRuntimeDetailPage.module.css";
 
 const groupLabels = ["Thực tế", "Nghiên cứu", "Nghệ thuật", "Xã hội", "Quản lý", "Nghiệp vụ"];
@@ -50,7 +51,7 @@ export function CareerRuntimeDetailPage() {
             </div>
           </div>
           <CareerCover career={career} figureClassName={styles.photo}
-            fallback={<p className={styles.missingPhoto}>Chưa có ảnh minh họa cho nghề này.</p>} />
+            fallback={<CareerIllustration career={career} />} />
         </section>
         <dl className={styles.infoGrid} data-ce-enter="">
           <div><dt>Đào tạo và bằng cấp</dt><dd>{career.education ?? 'Chưa có thông tin được xác minh.'}</dd></div>

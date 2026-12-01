@@ -5,6 +5,7 @@ import { usePlatformQuery } from "../api/platform.api";
 import { catalogSchema, codes, hasOnetSource } from "../model/contracts";
 import { PlatformFrame, SourceNote } from "../components/PlatformUI";
 import { CareerCover } from '../components/CareerCover';
+import { CareerIllustration } from '../components/CareerIllustration';
 import { SpotlightCard } from "@/shared/ui/SpotlightCard";
 import { LottieIllustration } from '@/shared/ui/lottie/LottieIllustration';
 import styles from "./CareerCatalogPage.module.css";
@@ -136,7 +137,7 @@ export function CareerCatalogPage() {
           </Button>
         </section> : <div className={styles.grid}>
           {data.items.map((career) => <SpotlightCard className={styles.card} key={career.id}>
-            <CareerCover career={career} className={styles.cover} fallback={career.imageUrl ? <p>Chưa tải được ảnh nghề.</p> : null} />
+            <CareerCover career={career} className={styles.cover} fallback={career.imageUrl ? <p>Chưa tải được ảnh nghề.</p> : <CareerIllustration career={career} className={styles.cover} />} />
             <div className={styles.cardTop}>
               <span className={styles.icon} aria-hidden="true">↗</span>
               <span className={styles.id}>{career.id}</span>
