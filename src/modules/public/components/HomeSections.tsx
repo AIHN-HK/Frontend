@@ -1,6 +1,7 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router';
 import { paths } from '@/routes/paths';
+import { useSession } from '@/shared/session/session';
 import heroImg from '@/assets/aihn/hero-students-study.jpg';
 import studyImg from '@/assets/aihn/method-career-choices.jpg';
 import codeImg from '@/assets/aihn/career-software-code.jpg';
@@ -20,35 +21,40 @@ const RIASEC_GROUPS = [
 const GALLERY_CAREERS = [
   {
     id: 'software-engineer',
-    num: '01',
-    group: 'Công nghệ',
+    dim: 'I',
+    group: 'I · NGHIÊN CỨU',
     title: 'Kỹ sư phần mềm',
     desc: 'Xây dựng phần mềm và giải quyết vấn đề bằng công nghệ.',
     img: codeImg,
   },
   {
     id: 'ux-designer',
-    num: '02',
-    group: 'Sáng tạo',
+    dim: 'A',
+    group: 'A · NGHỆ THUẬT',
     title: 'Thiết kế trải nghiệm',
     desc: 'Tìm hiểu người dùng và tạo trải nghiệm dễ sử dụng.',
     img: designImg,
   },
   {
     id: 'data-analyst',
-    num: '03',
-    group: 'Công nghệ',
+    dim: 'C',
+    group: 'I / C · DỮ LIỆU',
     title: 'Phân tích dữ liệu',
     desc: 'Khám phá quy luật và hỗ trợ quyết định từ dữ liệu.',
     img: dataImg,
   },
-];
+] as const;
 
 const RADAR_DEFAULT = 'M150 90L225 91L207 168L150 209L112 157L112 113Z';
 const RADAR_YES = 'M150 90L237 85L207 168L150 209L112 157L112 113Z';
 const RADAR_NO = 'M150 90L173 122L207 168L150 209L112 157L112 113Z';
 
 export function HomeHero() {
+  const { status } = useSession();
+  const isAuthenticated = status === 'authenticated';
+  const primaryTo = isAuthenticated ? paths.dashboard : paths.assessment;
+  const primaryLabel = isAuthenticated ? 'Về trang của tôi →' : 'Bắt đầu trắc nghiệm ↗';
+
   return (
     <section className={styles['editorial-hero']} data-travel="0">
       <div className={styles['ed-split']}>
@@ -66,8 +72,8 @@ export function HomeHero() {
           </h1>
           <p>Nhìn lại điều bạn thích, khám phá thế giới nghề nghiệp và tìm một bước để bắt đầu.</p>
           <div className={styles['ed-actions']}>
-            <Link className={`${styles.btn} ${styles['btn-hero']}`} to={paths.assessment}>
-              Bắt đầu trắc nghiệm ↗
+            <Link className={`${styles.btn} ${styles['btn-hero']}`} to={primaryTo}>
+              {primaryLabel}
             </Link>
             <a className={styles.textlink} href="#method">
               AIHN hoạt động thế nào? ↓
@@ -130,7 +136,7 @@ export function HomeMethod() {
           </h2>
           <div className={styles['ed-photo']}>
             <div className={styles.photo}>
-              <img src={studyImg} alt="Học sinh học tập cùng nhau" />
+              <img src={studyImg} alt="Học sinh học tập cùng nhau" loading="lazy" decoding="async" />
             </div>
           </div>
         </div>
@@ -304,7 +310,20 @@ export function HomeRiasec() {
         <div className={styles['ed-rules']}>
           {RIASEC_GROUPS.map(g => (
             <div key={g.key} className={styles.barrow}>
-              <span><b style={{ color: g.color }}>{g.key}</b> · {g.name}</span>
+              <span>
+                <i
+                  aria-hidden="true"
+                  style={{
+                    display: 'inline-block',
+                    width: 8,
+                    height: 8,
+                    background: g.color,
+                    marginRight: 6,
+                    verticalAlign: 'middle',
+                  }}
+                />
+                <b style={{ color: 'var(--ink)' }}>{g.key}</b> · {g.name}
+              </span>
               <div className={styles.progress}>
                 <i style={{ width: `${g.score}%`, background: g.color }} />
               </div>
@@ -342,16 +361,19 @@ export function HomeMatches() {
         <div className={styles['ed-gallery']}>
           {GALLERY_CAREERS.map(career => (
             <article key={career.id}>
-              <Link to={paths.careers}>
+              <Link to={paths.careers} className={styles['gallery-card']}>
                 <div className={styles.photo}>
-                  <img src={career.img} alt={career.title} />
+                  <img src={career.img} alt={career.title} loading="lazy" decoding="async" />
                 </div>
-                <div className={styles.num} style={{ marginTop: 14 }}>
-                  {career.num} / {career.group}
+                <span className={styles['gallery-chip']} data-dim={career.dim}>
+                  {career.group}
+                </span>
+                <div className={styles['gallery-title-row']}>
+                  <h3>{career.title}</h3>
+                  <span className={styles['gallery-arrow']} aria-hidden="true">↗</span>
                 </div>
-                <h3>{career.title} ↗</h3>
+                <p>{career.desc}</p>
               </Link>
-              <p>{career.desc}</p>
             </article>
           ))}
         </div>
@@ -447,7 +469,6 @@ export function HomeAdvisor() {
 }
 
 export function HomeFinalCta() {
-  const letters = 'AIHN CAREER.'.split('');
   return (
     <section className={`${styles['ed-section']} ${styles['ed-close']} ${styles.alt}`} data-travel="7">
       <div className={styles['ed-split']}>
@@ -476,28 +497,70 @@ export function HomeFinalCta() {
           </div>
         </div>
       </div>
-      <div className={styles['ed-strip']} style={{ marginTop: 35 }}>
-        <span>AIHN CAREER / HƯỚNG NGHIỆP</span>
-        <span>HOLLAND RIASEC · THPT</span>
-      </div>
-      <div className={styles.wordmark} aria-label="AIHN Career">
-        {letters.map((c, idx) => (
-          <span key={idx} aria-hidden="true">{c === ' ' ? '\u00A0' : c}</span>
-        ))}
-      </div>
     </section>
   );
 }
 
 export function HomeFooter() {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const textRef = useRef<SVGTextElement>(null);
+
+  useEffect(() => {
+    const fitViewBox = () => {
+      const svg = svgRef.current;
+      const text = textRef.current;
+      if (!svg || !text) return;
+      const box = text.getBBox();
+      if (box.width > 0 && box.height > 0) {
+        svg.setAttribute(
+          'viewBox',
+          `${box.x.toFixed(2)} ${box.y.toFixed(2)} ${box.width.toFixed(2)} ${box.height.toFixed(2)}`,
+        );
+      }
+    };
+    fitViewBox();
+    void document.fonts?.ready.then(fitViewBox);
+  }, []);
+
   return (
     <footer className={styles.footer}>
-      <span>AIHN Career · Khám phá theo cách của bạn</span>
-      <span>
-        <Link to={paths.about}>Về AIHN</Link> · <Link to={paths.careers}>Nghề nghiệp</Link> ·{' '}
-        <Link to={paths.advisor}>Hỏi AIHN</Link>
-      </span>
-      <span>© 2026 AIHN Career</span>
+      <svg
+        ref={svgRef}
+        className={styles.wordmark}
+        viewBox="0 0 770 110"
+        preserveAspectRatio="xMinYMid meet"
+        role="img"
+        aria-label="AIHN Career"
+      >
+        <text
+          ref={textRef}
+          x="0"
+          y="98"
+          fontFamily="var(--font-family-editorial)"
+          fontSize="112"
+          fontWeight="400"
+        >
+          <tspan fill="var(--on-dark)">AIHN CAREER</tspan>
+          <tspan fill="var(--spot)">.</tspan>
+        </text>
+      </svg>
+      <div className={styles['footer-inner']}>
+        <div className={styles['footer-brand']}>
+          <strong>AIHN Career · Khám phá theo cách của bạn</strong>
+          <span>Đồ án tốt nghiệp · Ngành Công nghệ Thông tin · © 2026</span>
+        </div>
+        <div className={styles['footer-right']}>
+          <nav className={styles['footer-links']} aria-label="Liên kết chân trang">
+            <Link to={paths.assessment}>Trắc nghiệm</Link>
+            <Link to={paths.careers}>Nghề nghiệp</Link>
+            <Link to={paths.about}>Về AIHN</Link>
+            <Link to={paths.advisor}>Hỏi AIHN</Link>
+          </nav>
+          <p className={styles['footer-note']}>
+            Không cần tài khoản · Lưu tạm 24 giờ · Kết quả chỉ để tham khảo
+          </p>
+        </div>
+      </div>
     </footer>
   );
 }

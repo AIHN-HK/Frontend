@@ -1,13 +1,12 @@
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, Outlet } from 'react-router';
 import { paths } from '@/routes/paths';
-import { PublicNavigation } from './components/PublicNavigation';
+import { SiteHeader } from '@/shared/ui/SiteHeader';
 import './public.css';
 
 export function PublicLayout() {
-  const location = useLocation();
   return <div className="public-shell">
     <a className="skip-link" href="#main-content">Bỏ qua điều hướng</a>
-    <PublicNavigation key={location.key} />
+    <SiteHeader variant="public" />
     <main id="main-content" className="public-content" tabIndex={-1}><Outlet /></main>
     <footer className="home-footer">
       <div className="home-footer-inner">

@@ -1,5 +1,5 @@
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+html { -webkit-text-size-adjust: 100%; color-scheme: light; scroll-padding-top: 84px; }
 body { margin: 0; color: var(--text-primary); background: var(--bg-app); }
 button, a, input { -webkit-tap-highlight-color: transparent; }
 a { color: inherit; text-decoration: none; }
@@ -42,7 +42,31 @@ p { color: var(--text-secondary); text-wrap: pretty; }
 .public-footer nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .public-footer a { padding: 8px 0; }
 .route-fallback { max-width: 720px; margin: 80px auto; padding: 24px; }
-.route-progress { position: fixed; top: 0; left: 0; right: 0; padding: 8px; text-align: center; background: var(--primary); color: var(--text-inverse); z-index: 100; font-size: var(--font-size-caption); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 200;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, var(--highlight) 50%, transparent 100%);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: route-progress-slide 1.1s ease-in-out infinite;
+}
+@keyframes route-progress-slide {
+  0% { background-position: -40% 0; }
+  100% { background-position: 140% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-progress {
+    animation: none;
+    background: var(--highlight);
+    opacity: 0.85;
+  }
+}
 .shell-preview { display: grid; gap: 24px; }
 .preview-heading { display: grid; justify-items: start; gap: 12px; }
 .preview-heading p { max-width: 650px; }

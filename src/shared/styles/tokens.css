@@ -9,6 +9,9 @@
   --ink-soft: #4A5068;
   --muted: var(--ink-soft);
   --line: #E3D8C6;
+  --on-dark: #FBF6EE;
+  --on-dark-soft: rgba(251, 246, 238, 0.78);
+  --line-on-dark: rgba(251, 246, 238, 0.15);
 
   /* Primary & Secondary Accents */
   --accent: #2B3F8C;

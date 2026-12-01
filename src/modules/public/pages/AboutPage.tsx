@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { paths } from '@/routes/paths';
-import { HomeNavigation } from '../components/HomeNavigation';
+import { SiteHeader } from '@/shared/ui/SiteHeader';
 import { HomeFooter } from '../components/HomeSections';
 import styles from './AboutPage.module.css';
 
@@ -15,8 +15,8 @@ const RIASEC_GROUPS = [
 
 export function AboutPage() {
   return (
-    <div className={styles.page}>
-      <HomeNavigation />
+    <div className={styles.page} data-about-editorial="">
+      <SiteHeader variant="public" />
       <main id="main-content" className={styles.main} tabIndex={-1}>
         <section className={styles.section}>
           <div className={styles.eyebrow}>01 / VỀ AIHN CAREER</div>

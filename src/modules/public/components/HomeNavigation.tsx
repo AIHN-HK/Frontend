@@ -39,7 +39,6 @@ export function HomeNavigation() {
 
       <nav aria-label="Điều hướng chính" className={styles.desktopNavigation}>
         <ul className={styles['aihn-nav-links']}>
-          <li><Link to={paths.assessment} className={styles['nav-link']}>Trắc nghiệm</Link></li>
           <li><Link to={paths.careers} className={styles['nav-link']}>Nghề nghiệp</Link></li>
           <li><Link to={paths.about} className={styles['nav-link']}>Về AIHN</Link></li>
           <li><Link to={paths.advisor} className={styles['nav-link']}>Hỏi AIHN</Link></li>
@@ -52,7 +51,7 @@ export function HomeNavigation() {
         ) : (
           <Link to={paths.login} className={styles['nav-link-login']} onClick={close}>Đăng nhập</Link>
         )}
-        <Link to={paths.assessment} className={styles['btn-nav-cta']} onClick={close}>Bắt đầu ↗</Link>
+        <Link to={paths.assessment} className={styles['btn-nav-cta']} onClick={close}>Làm trắc nghiệm ↗</Link>
         <button
           ref={opener}
           type="button"
@@ -67,7 +66,7 @@ export function HomeNavigation() {
       </div>
 
       <nav id="home-mobile-navigation" className={styles.mobileNavigation} aria-label="Điều hướng di động" hidden={!open} key={location.pathname}>
-        <Link to={paths.assessment} onClick={close}>Trắc nghiệm</Link>
+        <Link to={paths.assessment} onClick={close}>Làm trắc nghiệm</Link>
         <Link to={paths.careers} onClick={close}>Nghề nghiệp</Link>
         <Link to={paths.about} onClick={close}>Về AIHN</Link>
         <Link to={paths.advisor} onClick={close}>Hỏi AIHN</Link>
