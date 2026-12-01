@@ -66,6 +66,7 @@ _vscode/
 # Local notes and execution reports
 *.[mM][dD]
 *.[mM][dD][xX]
+!/README.md
 
 # Local migration/reference material (kept outside the application source)
 /legacy/

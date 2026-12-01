@@ -1,3 +1,4 @@
+import './shared/config/zod';
 import { createRoot } from 'react-dom/client';
 import { StrictMode } from 'react';
 import { App } from './app/App';
@@ -6,6 +7,7 @@ import { session } from './shared/session/session';
 import { AsyncState } from './shared/ui/AsyncState';
 import { browserAuthPersistence } from './modules/auth';
 import './shared/styles/tokens.css';
+import './modules/public/pages/HomeFonts.css';
 import './shared/styles/typography.css';
 import './shared/styles/global.css';
 import './shared/styles/components.css';
