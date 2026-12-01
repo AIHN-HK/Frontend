@@ -92,7 +92,7 @@ test('changing attempt ID discards old result and analysis while new result load
 });
 test('pending old analysis cannot leak after logout and login B', async ({ page }) => {
   let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; }), options: ResultOptions = { analysisGate: gate }; await resultFixture(page, options); await page.goto('/assessment/results/812'); await expect(page.getByText(topCode, { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(); await expect(page).toHaveURL(/\/login/); options.owner = 72; options.analysisGate = undefined; options.resultStatus = 404;
+  await page.getByRole('banner').getByRole('button', { name: 'Học sinh 71', exact: true }).click(); await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click(); await expect(page).toHaveURL(/\/login/); options.owner = 72; options.analysisGate = undefined; options.resultStatus = 404;
   await page.getByLabel('Email').fill('b@example.test'); await page.getByLabel('Mật khẩu', { exact: true }).fill('Password123!'); await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click(); release(); await page.goto('/assessment/results/812');
   await expect(page.getByRole('heading', { name: 'Không tìm thấy kết quả' })).toBeVisible(); await expect(page.getByText(topCode, { exact: true })).toHaveCount(0); await expect(page.getByRole('heading', { name: 'Phân tích nhóm I', exact: true })).toHaveCount(0);
 });

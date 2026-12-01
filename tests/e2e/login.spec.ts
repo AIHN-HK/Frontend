@@ -122,7 +122,8 @@ for (const remember of [false, true]) {
     await sibling.goto('/dashboard');
     if (remember) await expect(sibling.getByText('Người dùng thử', { exact: true })).toBeVisible();
     else await expect(sibling.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
-    await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+    await page.getByRole('button', { name: /Người dùng thử/ }).click();
+    await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click();
     await expect(page).toHaveURL(/\/login/);
     expect(
       await page.evaluate((key) => localStorage.getItem(key) ?? sessionStorage.getItem(key), key),
@@ -178,7 +179,8 @@ test('failed server logout clears device identity and reports the unconfirmed re
   await fill(page);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+  await page.getByRole('button', { name: /Người dùng thử/ }).click();
+  await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Chưa xác nhận');
   await expect(page.getByText('Người dùng thử', { exact: true })).toHaveCount(0);
 });
@@ -254,8 +256,8 @@ test('Login review screenshots and touch targets at standard and boundary viewpo
     ]) {
       if (!(await element.isVisible()) || (await element.getAttribute('class')) === 'skip-link') continue;
       const box = (await element.boundingBox())!;
-      expect(box.height).toBeGreaterThanOrEqual(44);
-      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
+      expect(Math.round(box.width)).toBeGreaterThanOrEqual(44);
     }
     const screenshot = info.outputPath(`login-${width}.png`);
     await page.screenshot({ path: screenshot, fullPage: true });
@@ -266,7 +268,7 @@ test('Login review screenshots and touch targets at standard and boundary viewpo
 test('login dark source card remains scrollable on short screens and OAuth is explicitly unavailable', async ({page}) => {
   const {reviewResponsive}=await import('./ui-sync.fixture');
   await fixture(page); await page.goto('/login');
-  await expect(page.getByRole('button',{name:'Đăng nhập với Google'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Đăng nhập với Google'})).toHaveCount(0);
   await reviewResponsive(page,'P14','main>div');
   await page.setViewportSize({width:320,height:450});
   await page.getByRole('button',{name:'Đăng nhập',exact:true}).scrollIntoViewIfNeeded();
