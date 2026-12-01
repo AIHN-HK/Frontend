@@ -212,7 +212,7 @@ test('career photos prefer the uploaded image and fall back to the exact license
 
   await page.route('**/images/careers/15-1252.00.webp', route => route.fulfill({ status: 404 }));
   await page.reload();
-  await expect(page.getByText('Chưa có ảnh minh họa cho nghề này.')).toBeVisible();
+  await expect(page.getByRole('img', { name: /Minh họa tạm thời cho nghề/ })).toBeVisible();
   await expect(page.locator('[data-ce-photo-frame] img')).toHaveCount(0);
 });
 
