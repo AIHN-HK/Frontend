@@ -14,3 +14,10 @@ export async function readAdvisorMessages(http: AxiosInstance, sessionId: number
     return { id: value.id, sessionId, role: value.role, content: value.content, createdAt: value.createdAt };
   }).filter(item => { if (seen.has(item.id)) return false; seen.add(item.id); return true; });
 }
+
+export async function deleteAdvisorSession(http: AxiosInstance, sessionId: number, signal?: AbortSignal): Promise<void> {
+  const response = await http.delete<unknown>(`/api/v1/chat/sessions/${sessionId}`, { signal });
+  if (response.status !== 200 && response.status !== 204) {
+    throw new ApiError('http', 'Chưa xóa được hội thoại này. Bạn thử lại nhé.', response.status);
+  }
+}

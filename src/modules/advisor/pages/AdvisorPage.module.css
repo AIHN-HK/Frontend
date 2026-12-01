@@ -121,6 +121,11 @@
   font-size: var(--text-sm);
   font-weight: 500;
 }
+.page :global(.advisor-delete-confirm) {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 
 /* Chat Layout & Header */
 .page :global(.advisor-chat) {

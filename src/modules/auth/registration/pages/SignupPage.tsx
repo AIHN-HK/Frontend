@@ -90,6 +90,9 @@ export function SignupPage(): React.JSX.Element {
         </div>
       </fieldset>
       {error && <p className="signup-error" role="alert">{error}</p>}
+      <p className="field-hint">
+        Dữ liệu đăng ký chỉ dùng để lưu kết quả Holland, gợi ý nghề và tư vấn hướng nghiệp (không gửi tên, tuổi, địa chỉ sang AI). Học sinh dưới 18 tuổi nên có sự đồng ý của phụ huynh và có thể xóa tài khoản bất kỳ lúc nào trong Cài đặt.
+      </p>
       <Button className="btn btn-primary signup-submit" htmlType="submit" disabled={isSubmitting || leaving}>{isSubmitting ? 'Đang gửi OTP…' : 'Tiếp tục'}</Button>
     </form>
     <p className="signup-login">Đã có tài khoản? <Link to={withAuthReturn(paths.login, location.search)}>Đăng nhập</Link></p>
