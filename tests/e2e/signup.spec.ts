@@ -117,7 +117,7 @@ test('rapid click and Enter cannot submit twice; navigation discards delayed com
   await expect.poll(() => calls.length).toBe(1);
   await expect(page.getByLabel('Email')).toBeDisabled();
   await page.getByRole('link', { name: 'Đăng nhập' }).click();
-  await expect(page.getByRole('status')).toHaveText('Đang tải…');
+  await expect(page.getByRole('status')).toHaveText('Đang tải nội dung…');
   release();
   // The command must stop while Signup is still mounted during lazy navigation.
   await expect(page.locator('form')).toHaveAttribute('aria-busy', 'false');

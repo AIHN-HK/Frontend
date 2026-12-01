@@ -35,3 +35,10 @@ export async function updateProfile(http: AxiosInstance, input: ProfilePatch, si
     throw new ApiError('configuration', 'Chưa xác nhận đã lưu hồ sơ. Kiểm tra bản đã lưu trước khi thử lại.', undefined, true);
   }
 }
+
+export async function deleteAccount(http: AxiosInstance, password: string, signal?: AbortSignal): Promise<void> {
+  const response = await http.delete<unknown>('/api/v1/users/me', { data: { password }, signal });
+  if (response.status !== 200 && response.status !== 204) {
+    throw new ApiError('http', 'Chưa xóa được tài khoản. Bạn thử lại nhé.', response.status);
+  }
+}

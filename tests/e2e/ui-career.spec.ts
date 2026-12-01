@@ -128,7 +128,8 @@ test('logout discards a pending saved recommendation without revealing its caree
   try {
     await page.goto('/recommendations/run-detail?careerId=15-2051.00');
     await expect(page.getByRole('status')).toHaveText('Đang tải thông tin nghề…');
-    await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();
+    await page.getByRole('banner').locator('button[aria-haspopup="menu"]').click();
+    await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click();
     await expect(page).toHaveURL(/\/login/);
     release();
     await expect(page.getByRole('heading',{name:'Đăng nhập'})).toBeVisible();

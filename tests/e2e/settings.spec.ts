@@ -51,7 +51,8 @@ test('blocked preference storage keeps controls usable and reports temporary cha
   await page.goto('/settings');
   await page.getByLabel('Giao diện').selectOption('warm');
   await expect(page.getByRole('status')).toContainText('Đã áp dụng tạm');
-  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+  await page.getByRole('button', { name: /Học sinh 71/ }).click();
+  await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click();
   await expect(page).toHaveURL(/login/);
 });
 
@@ -64,4 +65,22 @@ test('settings keeps account information available and respects appearance visib
   await expect(page.getByLabel('Giao diện', {exact:true})).toHaveCount(appearanceCustomizationEnabled ? 1 : 0);
   await expect(page.getByRole('button', {name:'Khôi phục mặc định',exact:true})).toHaveCount(appearanceCustomizationEnabled ? 1 : 0);
   await reviewResponsive(page,'P13','.settings-page');
+});
+
+test('settings displays retention notice and lets authenticated user delete their account', async ({ page }) => {
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { name: 'Bảo mật và dữ liệu', exact: true })).toBeVisible();
+  await expect(page.getByText(/180 ngày/)).toBeVisible();
+  await page.getByRole('button', { name: 'Xóa tài khoản và toàn bộ dữ liệu', exact: true }).click();
+  const confirmBtn = page.getByRole('button', { name: 'Xác nhận xóa vĩnh viễn', exact: true });
+  await expect(confirmBtn).toBeDisabled();
+  await page.getByLabel('Nhập mật khẩu hiện tại để xác nhận').fill('MatKhau!123');
+  await expect(confirmBtn).toBeEnabled();
+  const deleteRequestPromise = page.waitForRequest(
+    req => req.method() === 'DELETE' && req.url().endsWith('/api/v1/users/me'),
+  );
+  await confirmBtn.click();
+  const deleteRequest = await deleteRequestPromise;
+  expect(deleteRequest.postDataJSON()).toEqual({ password: 'MatKhau!123' });
+  await expect(page).toHaveURL(/\/(?:login|$)/);
 });

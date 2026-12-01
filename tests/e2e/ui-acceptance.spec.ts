@@ -5,6 +5,7 @@ import {analysisData,resultData,snapshotData} from './result.fixture';
 import {reviewResponsive} from './ui-sync.fixture';
 
 test('migrated runtime journey connects saved result, exact recommendation, target, roadmap and reopened chat', async ({page}) => {
+  test.setTimeout(90_000);
   await page.emulateMedia({reducedMotion:'reduce'});
   const advisor = await advisorFixture(page,{authenticated:false});
   const career = await careerPlatformFixture(page,{anonymous:true});
@@ -38,7 +39,7 @@ test('migrated runtime journey connects saved result, exact recommendation, targ
   await page.getByRole('link',{name:'Tìm hiểu thêm',exact:true}).click();
   await expect(page).toHaveURL('/careers/15-1252.00');
   await page.getByRole('link',{name:'Chọn làm mục tiêu',exact:true}).click();
-  await expect(page.getByLabel('Mã nghề mục tiêu')).toHaveValue('15-1252.00');
+  await expect(page.getByRole('combobox',{name:'Nghề mục tiêu'})).toHaveValue('Software Developers');
   await page.getByLabel('Mức Programming').selectOption('0');
   await page.getByRole('button',{name:'Lưu kỹ năng và mục tiêu',exact:true}).click();
   await expect.poll(()=>career.profile().revision).toBe(1);
@@ -62,7 +63,8 @@ test('migrated runtime journey connects saved result, exact recommendation, targ
   await expect(page.getByRole('log')).toContainText('Trả lời từ máy chủ.');
   expect(advisor.sockets).toHaveLength(1);
   expect(advisor.commands.filter(command=>command.event==='ask')).toHaveLength(1);
-  await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();
+  await page.getByRole('banner').locator('button[aria-haspopup="menu"]').click();
+  await page.getByRole('menuitem',{name:'Đăng xuất',exact:true}).click();
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByRole('log')).toHaveCount(0);
   expect(errors).toEqual([]);

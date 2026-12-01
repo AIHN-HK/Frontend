@@ -57,7 +57,8 @@ test('leaving during import preserves its checkpoint and late success cannot cle
 test('changing accounts cannot automatically attach an uncertain guest claim to another owner', async ({ page }) => {
   const options = { claimFailure: true, owner: 71 }; const { calls } = await guestFixture(page, options); await completeGuest(page);
   await page.getByRole('main').getByRole('link', { name: 'Hỏi AIHN', exact: true }).click(); await login(page); await expect(page.getByRole('alert')).toBeVisible();
-  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(); options.owner = 72; await login(page);
+  await page.getByRole('banner').locator('button[aria-haspopup="menu"]').click();
+  await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click(); options.owner = 72; await login(page);
   await expect(page.getByRole('alert')).toContainText('tài khoản khác');
   expect(calls.filter(call => call.path.endsWith('/guest-assessment/claim') && call.method === 'POST')).toHaveLength(1);
   expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('aihn.assessment.guest.v1')!).claim.ownerId)).toBe(71);

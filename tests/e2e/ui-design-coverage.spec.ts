@@ -25,7 +25,7 @@ const screens:Screen[]=[
   {source:'screens/recommendation-detail.html',route:'/recommendations/run-fixture-1?careerId=15-1252.00',title:/Software Developers/,setup:savedRun},
   {source:'screens/career-explorer.html',route:'/careers',title:/Tìm hiểu nghề/,setup:student,ready:page=>expect(page.getByRole('article')).toHaveCount(1)},
   {source:'screens/career-detail.html',route:'/careers/15-1252.00',title:/Software Developers/,setup:student},
-  {source:'screens/career-profile.html',route:'/career-profile',title:/Hồ sơ của bạn/,setup:student,ready:page=>expect(page.getByLabel('Mã nghề mục tiêu')).toHaveValue('15-1252.00')},
+  {source:'screens/career-profile.html',route:'/career-profile',title:/Hồ sơ của bạn/,setup:student,ready:page=>expect(page.getByRole('combobox',{name:'Nghề mục tiêu'})).toHaveValue('Software Developers')},
   {source:'screens/roadmap.html',route:'/roadmap',title:/Con đường phía trước/,setup:student,ready:async page=>{await page.getByRole('button',{name:'Tạo lộ trình',exact:true}).click();await expect(page.getByText('0/4 nhiệm vụ hoàn thành · phiên bản 1',{exact:true})).toBeVisible();}},
   {source:'screens/advisor.html',route:'/advisor',title:/Hỏi AIHN/,setup:advisorFixture},
   {source:'screens/history.html',route:'/history',title:/Lịch sử của bạn/,setup:historyFixture,ready:page=>expect(page.getByRole('article',{name:'Lần làm #812',exact:true})).toBeVisible()},
