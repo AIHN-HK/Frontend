@@ -105,7 +105,7 @@ p { color: var(--text-secondary); text-wrap: pretty; }
   .header-actions .badge { display: none; }
   .workspace-content { padding: 24px 16px calc(88px + env(safe-area-inset-bottom, 0px)); }
   .mobile-bottom-nav { display: flex; justify-content: space-around; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px)); padding: 0 4px env(safe-area-inset-bottom, 0px); background: var(--bg-surface); border-top: 1px solid var(--border-default); }
-  .bottom-nav-item { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; font-size: var(--font-size-caption); font-weight: 500; color: var(--text-secondary); }
+  .bottom-nav-item { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; font-size: max(14px, var(--font-size-body-sm)); line-height: 1.2; font-weight: 500; color: var(--text-secondary); }
   .bottom-nav-item.active { color: var(--primary); background: var(--primary-subtle); }
   .preview-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .shell-preview { gap: 20px; }

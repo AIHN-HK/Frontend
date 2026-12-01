@@ -80,6 +80,10 @@ export function ProfileEditor({ profile, scope, query }: { profile: Profile; sco
         {error && (
           <div className="career-profile-error" role="alert">
             <p>{error}</p>
+          </div>
+        )}
+        {(error || isDirty || Boolean(draft)) && (
+          <div>
             <Button htmlType="button" disabled={busy || checking || leaving} onClick={() => { void checkSaved(); }}>
               {checking ? 'Đang kiểm tra…' : 'Kiểm tra bản đã lưu'}
             </Button>

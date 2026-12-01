@@ -345,6 +345,7 @@ function HollandTest({ scope }: { scope: AssessmentScope }) {
           <div className={styles.secondaryLeft}>
             <button type="button" className={styles.subtleAction} aria-label="Câu trước đó" disabled={locked || draft.index === 0} onClick={() => { clearTimer(); persist({ ...draft, index: draft.index - 1 }); setMessage(''); }}>← Quay lại</button>
             <Link className={styles.subtleAction} to={paths.dashboard} aria-disabled={locked} onClick={event => { clearTimer(); if (locked) event.preventDefault(); }}>Lưu &amp; thoát</Link>
+            <button type="button" className={styles.subtleAction} disabled={locked} onClick={() => { clearTimer(); setConfirmDiscard(true); }}>Bỏ bản nháp</button>
           </div>
           <div className={styles.secondaryRight}>
             <label className={styles.autoToggle}>

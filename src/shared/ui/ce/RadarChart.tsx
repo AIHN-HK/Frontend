@@ -5,7 +5,7 @@ import type { RadarValues } from './radar.model';
 import styles from './RadarChart.module.css';
 
 const full: RadarValues = { R: 100, I: 100, A: 100, S: 100, E: 100, C: 100 };
-const labels = [[75, 10], [133, 43], [133, 111], [75, 145], [17, 111], [17, 43]] as const;
+const labels = [[75, 12], [133, 43], [133, 108], [75, 138], [17, 108], [17, 43]] as const;
 
 export function RadarChart({
   values,
@@ -143,7 +143,7 @@ export function RadarChart({
             dominantBaseline="middle"
             fill={`var(--${code.toLowerCase()}, #1A2036)`}
             fontFamily="var(--font-family-mono)"
-            fontSize="12"
+            fontSize="11"
             fontWeight="600"
           >
             {code}

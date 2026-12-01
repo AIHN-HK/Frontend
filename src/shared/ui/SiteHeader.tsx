@@ -50,16 +50,18 @@ export function SiteHeader({
 
   const handleLogout = async () => {
     close();
-    if (onLogout) {
-      await onLogout();
-      return;
+    try {
+      if (onLogout) {
+        await onLogout();
+        return;
+      }
+      if (!(await performRegisteredLogout())) {
+        session.clear();
+        void navigate(SITE_PATHS.login);
+      }
+    } catch {
+      /* Auth controller notice reports unconfirmed server revocation. */
     }
-    if (await performRegisteredLogout()) {
-      void navigate(SITE_PATHS.login);
-      return;
-    }
-    session.clear();
-    void navigate(SITE_PATHS.login);
   };
 
   useEffect(() => {
@@ -272,13 +274,15 @@ export function SiteHeader({
                 </span>
                 <span>{user?.fullname || 'Tài khoản'}</span>
               </div>
-              <Link
-                to={workspacePath}
-                aria-current={pathname === workspacePath ? 'page' : undefined}
-                onClick={close}
-              >
-                {workspaceLabel}
-              </Link>
+              {!navItems.some((item) => item.to === workspacePath) && (
+                <Link
+                  to={workspacePath}
+                  aria-current={pathname === workspacePath ? 'page' : undefined}
+                  onClick={close}
+                >
+                  {workspaceLabel}
+                </Link>
+              )}
               <Link
                 to={SITE_PATHS.careerProfile}
                 aria-current={pathname === SITE_PATHS.careerProfile ? 'page' : undefined}
