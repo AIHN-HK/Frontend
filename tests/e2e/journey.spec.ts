@@ -111,7 +111,7 @@ test('fixture admin journey: overview questions priorities students and logout',
   await expect(page.getByTestId('workspace-shell')).toHaveCount(0);
 });
 
-test('student dark theme covers assessment and dashboard without changing admin palette', async ({
+test('student Soft Ivory theme covers assessment and dashboard without changing admin palette', async ({
   page,
 }) => {
   await resultFixture(page);
@@ -131,7 +131,7 @@ test('student dark theme covers assessment and dashboard without changing admin 
     '/settings',
   ]) {
     await page.goto(path);
-    await expect(page.locator('.ce-app').first()).toHaveCSS('background-color', 'rgb(18, 18, 20)');
+    await expect(page.locator('.ce-app').first()).toHaveCSS('background-color', 'rgb(251, 246, 238)');
   }
   await page.goto('/preview/admin');
   expect(
@@ -139,7 +139,7 @@ test('student dark theme covers assessment and dashboard without changing admin 
       .locator('.admin-theme')
       .first()
       .evaluate((el) => getComputedStyle(el).getPropertyValue('--bg-app').trim().toLowerCase()),
-  ).toBe('#f8fafc');
+  ).toBe('#fbf6ee');
 });
 
 test('revoked admin permission hides cached private data immediately', async ({ page }) => {

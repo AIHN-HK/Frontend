@@ -35,7 +35,7 @@ test("profile saves explicit zero ratings and target with revision, then generat
 }) => {
   const fixture = await careerPlatformFixture(page);
   await page.goto("/career-profile?target=15-1252.00");
-  await expect(page.getByLabel("Mã nghề mục tiêu")).toHaveValue("15-1252.00");
+  await expect(page.getByRole("combobox", { name: "Nghề mục tiêu" })).toHaveValue("Software Developers");
   await page.getByLabel("Mức Programming").selectOption("0");
   await page.getByRole("button", { name: "Lưu kỹ năng và mục tiêu" }).click();
   await expect.poll(() => fixture.profile().revision).toBe(1);
@@ -86,10 +86,10 @@ test("failed profile save retains owner draft across reload without replay", asy
 test('choosing a career after viewing an unchanged profile fills the new target', async ({ page }) => {
   await careerPlatformFixture(page);
   await page.goto('/career-profile');
-  await expect(page.getByLabel('Mã nghề mục tiêu')).toHaveValue('');
+  await expect(page.getByRole('combobox', { name: 'Nghề mục tiêu' })).toHaveValue('');
   await page.goto('/careers/15-1252.00');
   await page.getByRole('link', { name: 'Chọn làm mục tiêu' }).click();
-  await expect(page.getByLabel('Mã nghề mục tiêu')).toHaveValue('15-1252.00');
+  await expect(page.getByRole('combobox', { name: 'Nghề mục tiêu' })).toHaveValue('Software Developers');
 });
 test('choosing a career preserves edited skills and asks before replacing a draft target', async ({ page }) => {
   await careerPlatformFixture(page);
@@ -98,9 +98,9 @@ test('choosing a career preserves edited skills and asks before replacing a draf
   await page.goto('/careers/15-1252.00');
   await page.getByRole('link', { name: 'Chọn làm mục tiêu' }).click();
   await expect(page.getByLabel('Mức Programming')).toHaveValue('2');
-  await expect(page.getByLabel('Mã nghề mục tiêu')).toHaveValue('');
+  await expect(page.getByRole('combobox', { name: 'Nghề mục tiêu' })).toHaveValue('');
   await page.getByRole('button', { name: 'Dùng nghề vừa chọn' }).click();
-  await expect(page.getByLabel('Mã nghề mục tiêu')).toHaveValue('15-1252.00');
+  await expect(page.getByRole('combobox', { name: 'Nghề mục tiêu' })).toHaveValue('Software Developers');
   await expect(page.getByLabel('Mức Programming')).toHaveValue('2');
 });
 for (const width of [320, 390, 768, 1440])
@@ -250,7 +250,7 @@ for (const [label, destination] of [
   await page.goto('/careers/15-1252.00');
   await expect(page).toHaveURL('/careers/15-1252.00');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(sourceCareer.title);
-  await expect(page.getByRole('link', { name: 'AIHN Career · Trang chủ', exact: true })).toHaveAttribute('href', '/');
+  await expect(page.getByRole('link', { name: 'AIHN Career — Trang chủ', exact: true })).toHaveAttribute('href', '/');
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(sourceCareer.title);
   await page.getByRole('link', { name: label, exact: true }).click();
@@ -273,7 +273,8 @@ test('public career detail remains available after logout with a pending source 
   });
   await page.goto('/careers/15-1252.00');
   await expect(page.getByRole('status')).toContainText('Đang tải');
-  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+  await page.getByRole('banner').locator('button[aria-haspopup="menu"]').click();
+  await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click();
   release();
   await expect(page).toHaveURL('/careers/15-1252.00');
   await expect(page.getByRole('link', { name: 'Đăng nhập', exact: true })).toBeVisible();
@@ -289,21 +290,21 @@ for (const [role, options] of [
     await page.setViewportSize({ width: 390, height: 844 });
     await careerPlatformFixture(page, options);
     await page.goto("/careers");
-    await expect(page.getByRole(role === "guest" ? "link" : "button", {
-      name: role === "guest" ? "Đăng nhập" : "Đăng xuất",
-      exact: true,
-    })).toBeVisible();
-    await page.getByRole("button", { name: "Mở menu phụ" }).click();
+    const toggle = page.getByRole("button", { name: "Mở menu", exact: true });
+    await expect(toggle).toBeVisible();
+    await toggle.click();
 
-    const menu = page.getByRole("navigation", { name: "Điều hướng bổ sung" });
-    await expect(menu.getByRole("link", { name: "Trắc nghiệm Holland" })).toBeVisible();
-    await expect(menu.getByRole("link", { name: "Tìm hiểu nghề" })).toBeVisible();
-    const profile = menu.getByRole("link", { name: "Hồ sơ của tôi" });
+    const menu = page.getByRole("navigation", { name: "Điều hướng di động" });
+    await expect(menu.getByRole("link", { name: "Trắc nghiệm", exact: true })).toBeVisible();
+    await expect(menu.getByRole("link", { name: "Nghề nghiệp" })).toBeVisible();
+    const profile = menu.getByRole("link", { name: "Hồ sơ" });
     const admin = menu.getByRole("link", { name: "Quản trị" });
     if (role === "guest") {
-      await expect(menu.getByRole("link")).toHaveCount(2);
+      await expect(menu.getByRole("link", { name: "Đăng nhập" })).toBeVisible();
+      await expect(profile).toHaveCount(0);
     } else {
       await expect(profile).toBeVisible();
+      await expect(menu.getByRole("button", { name: "Đăng xuất", exact: true })).toBeVisible();
     }
     if (role === "admin") {
       await admin.click();

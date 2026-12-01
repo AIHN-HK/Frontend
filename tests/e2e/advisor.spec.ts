@@ -119,3 +119,16 @@ test('advisor dark workspace keeps saved messages and prompts without opening a 
   await reviewResponsive(page, 'P10', '.advisor-page');
   expect(fixture.sockets).toHaveLength(0);
 });
+
+test('advisor shows privacy retention notice and deletes saved session after confirmation', async ({ page }) => {
+  const fixture = await advisorFixture(page);
+  await page.goto('/advisor?sessionId=21');
+  await expect(page.getByText(/180 ngày/)).toBeVisible();
+  await page.getByRole('button', { name: 'Xóa hội thoại này', exact: true }).click();
+  await page.getByRole('button', { name: 'Hủy', exact: true }).click();
+  expect(fixture.requests.some(req => req.method === 'DELETE')).toBe(false);
+  await page.getByRole('button', { name: 'Xóa hội thoại này', exact: true }).click();
+  await page.getByRole('button', { name: 'Xác nhận xóa', exact: true }).click();
+  await expect(page).toHaveURL(/\/advisor$/);
+  expect(fixture.requests.some(req => req.method === 'DELETE' && req.path.endsWith('/chat/sessions/21'))).toBe(true);
+});

@@ -50,7 +50,7 @@ test('loads owned profile, saves only supported fields and reloads persisted val
   await save(page).click(); await expect(page.getByRole('status').filter({ hasText: 'Đã lưu hồ sơ.' })).toBeVisible();
   const patches = calls.filter(call => call.method === 'PATCH'); expect(patches).toHaveLength(1);
   expect(patches[0]?.body).toEqual({ fullname: 'Tên mới', phone: '0987654321', address: 'Đà Nẵng', gender: 'OTHER', class: 11 });
-  await expect(page.getByRole('complementary', { name: 'Tài khoản hiện tại' })).toContainText('Tên mới');
+  await expect(page.getByRole('banner')).toContainText('Tên mới');
   await page.reload(); await expect(page.getByLabel('Họ và tên', { exact: true })).toHaveValue('Tên mới');
   await expect(page.getByLabel('Địa chỉ', { exact: true })).toHaveValue('Đà Nẵng');
   await page.getByRole('link', { name: 'Về Trang của tôi' }).click();

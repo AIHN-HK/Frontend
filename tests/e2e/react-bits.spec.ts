@@ -25,8 +25,8 @@ test('Holland intro settles immediately when motion preference changes and survi
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(title).toHaveCount(0);
-  const back = page.getByRole('button', { name: '← Quay lại giới thiệu', exact: true });
-  await back.focus(); await page.keyboard.press('Enter');
+  const exit = page.getByRole('button', { name: 'Lưu & thoát', exact: true });
+  await exit.focus(); await page.keyboard.press('Enter');
   await expect(intro).toHaveCSS('opacity', '1');
   await expect(title).toHaveCount(1);
   expect(calls.filter(call => call.path.endsWith('/guest-assessment/catalog'))).toHaveLength(1);

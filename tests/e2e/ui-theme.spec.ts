@@ -9,7 +9,7 @@ test('one shared body size reaches Home, lazy career content and auth controls',
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await setBodySize();
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Đăng nhập', exact: true })).toHaveCSS('font-size', '20px');
+  await expect(page.getByRole('link', { name: 'AIHN hoạt động thế nào? ↓', exact: true })).toHaveCSS('font-size', '20px');
 
   await page.goto('/careers');
   await expect(page.getByRole('heading', { name: 'Software Developers', exact: true })).toBeVisible();
@@ -38,42 +38,43 @@ test('Home and careers stay public while the personal target preserves its login
   await page.goto('/');
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Hiểu mình trước');
-  await page.reload();
-  await expect(page).toHaveURL('/');
-  await page.getByRole('banner').getByRole('link', {name:'Đăng nhập',exact:true}).click();
+  await expect(page.getByRole('link', { name: 'Về trang của tôi →', exact: true })).toHaveAttribute('href', '/dashboard');
+  await page.getByRole('link', { name: 'Về trang của tôi →', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 
-test('Home stays public for admins and login still opens their admin destination', async ({ page }) => {
+test('Home stays public for admins and account menu still opens their admin destination', async ({ page }) => {
   await adminFixture(page);
   await page.goto('/');
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Hiểu mình trước');
-  await page.reload();
-  await expect(page).toHaveURL('/');
-  await page.getByRole('banner').getByRole('link', {name:'Đăng nhập',exact:true}).click();
+  await page.getByRole('banner').locator('button[aria-haspopup="menu"]').click();
+  await page.getByRole('menuitem', { name: 'Quản trị', exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
 });
 
-for (const width of [320, 390, 768, 1024, 1025, 1440]) {
-  test(`dark shell at ${width}px has one header and keyboard-accessible navigation`, async ({ page }) => {
+for (const width of [320, 390, 768, 900, 1024, 1440]) {
+  test(`Soft Ivory shell at ${width}px has one header and keyboard-accessible navigation`, async ({ page }) => {
     await resultFixture(page);
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/assessment/results/812');
     await expect(page.getByText('TopCode: ISC', { exact: true })).toBeVisible();
-    await expect(page.locator('.ce-app')).toHaveCSS('background-color', 'rgb(18, 18, 20)');
+    await expect(page.locator('.ce-app')).toHaveCSS('background-color', 'rgb(251, 246, 238)');
     await expect(page.getByRole('banner')).toHaveCount(1);
     await expect(page.getByRole('main')).toHaveCount(1);
-    const opener = page.getByRole('button', { name: 'Mở menu phụ' });
-    await opener.focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('navigation', { name: 'Điều hướng bổ sung' })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('navigation', { name: 'Điều hướng bổ sung' })).toHaveCount(0);
-    await expect(opener).toBeFocused();
+    if (width <= 900) {
+      const opener = page.getByRole('button', { name: 'Mở menu', exact: true });
+      await opener.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('navigation', { name: 'Điều hướng di động', exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('navigation', { name: 'Điều hướng di động', exact: true })).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    } else {
+      await expect(page.getByRole('navigation', { name: 'Điều hướng chính', exact: true })).toBeVisible();
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const header = await page.getByRole('banner').boundingBox();
-    expect(header?.height).toBe(64);
-    await page.screenshot({ path: `.superpowers/ui-sync/P01/shell-${width}.png` });
+    expect(header?.height).toBe(66);
   });
 }

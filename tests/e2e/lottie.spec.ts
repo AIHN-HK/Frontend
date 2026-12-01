@@ -84,7 +84,7 @@ test('late animation loading is cancelled on navigation and Home never loads the
   });
   await page.goto('/preview/lottie');
   await expect(page.locator('[data-lottie-kind=advisor]')).toHaveAttribute('data-lottie-status', 'loading');
-  await page.getByRole('link', { name: 'AIHN Career · Trang chủ', exact: true }).click();
+  await page.getByRole('link', { name: /AIHN Career/ }).click();
   release();
   await expect(page).toHaveURL('/');
   await expect(page.locator('[data-lottie-kind]')).toHaveCount(0);

@@ -14,7 +14,7 @@ test('Holland keyboard choices and interruptible transitions preserve Boolean dr
   await page.keyboard.press('1');
   await expect(page.getByRole('radio', { name: 'Có, mình thích', exact: true })).toBeChecked();
   await page.keyboard.press('Alt+ArrowRight');
-  await expect(page.getByText('Câu 2/3', { exact: true })).toBeVisible();
+  await expect(page.getByText('2 / 3', { exact: true })).toBeVisible();
   await page.keyboard.press('2');
   await expect(page.getByRole('radio', { name: 'Không, mình không thích', exact: true })).toBeChecked();
   await expect(page.getByRole('radio')).toHaveCount(2);
@@ -27,14 +27,9 @@ test('Holland keyboard choices and interruptible transitions preserve Boolean dr
   expect(errors).toEqual([]);
 });
 
-test('Holland live reduced motion settles question/progress and hidden tabs pause atmosphere', async ({ page }) => {
+test('Holland live reduced motion settles question and progress cleanly', async ({ page }) => {
   await guestFixture(page);
   await page.goto('/assessment');
-  const background = page.locator('[data-holland-atmosphere]');
-  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')); });
-  await expect(background).toHaveAttribute('data-paused', 'true');
-  await expect(background.locator(':scope>div')).toHaveCSS('animation-play-state', 'paused');
-  await page.evaluate(() => { Reflect.deleteProperty(document, 'hidden'); document.dispatchEvent(new Event('visibilitychange')); });
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await page.getByRole('radio', { name: 'Có, mình thích', exact: true }).focus();
   await page.keyboard.press('1'); await page.keyboard.press('Alt+ArrowRight');
@@ -44,7 +39,6 @@ test('Holland live reduced motion settles question/progress and hidden tabs paus
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
   await expect.poll(() => page.getByRole('progressbar').locator('span').evaluate(element => new DOMMatrixReadOnly(getComputedStyle(element).transform).a)).toBeCloseTo(1 / 3, 3);
   await expect(page.getByRole('radio')).toHaveCount(2);
-  await expect(background.locator(':scope>div')).toHaveCSS('animation-name', 'none');
 });
 
 test('processing lasts only for the real request and success never claims a guest account save', async ({ page }) => {
@@ -163,7 +157,7 @@ for (const width of [320, 390, 768, 769, 1024, 1025, 1440]) test(`focused Hollan
     expect(sidebarWidth).toBeGreaterThanOrEqual(260);
     expect(sidebarWidth).toBeLessThanOrEqual(width / 3);
     expect((await sidebar.boundingBox())!.x).toBeLessThan((await page.getByRole('heading', { level: 1 }).boundingBox())!.x);
-  } else await expect(page.locator('[data-holland-atmosphere]>div')).toHaveCSS('animation-name', 'none');
+  }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: info.outputPath(`holland-focus-${width}.png`), fullPage: true });

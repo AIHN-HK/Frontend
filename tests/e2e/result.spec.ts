@@ -117,3 +117,27 @@ test('analysis loading and retry never replace or alter the saved TopCode and sc
   await expect(page.getByText(topCode, { exact: true })).toBeVisible(); await expect(page.getByText('Đang tải phần diễn giải…', { exact: true })).toBeVisible(); await expect(page.getByRole('img', { name: 'Biểu đồ tỷ lệ Có theo 6 nhóm RIASEC' })).toBeVisible(); release(); await expect(page.getByRole('heading', { name: 'Phân tích nhóm I', exact: true })).toBeVisible();
   expect(calls.filter(c => c.path === '/api/v1/result/812')).toHaveLength(1);
 });
+
+test('holland showcase carousel has centered SVG chevrons, pagination dots, and arrow-key support', async ({ page }) => {
+  await resultFixture(page);
+  await page.goto('/assessment/results/812');
+  const carousel = page.getByRole('region', { name: 'Giới thiệu bài Holland' });
+  const prevBtn = carousel.getByRole('button', { name: 'Nội dung giới thiệu trước' });
+  const nextBtn = carousel.getByRole('button', { name: 'Nội dung giới thiệu tiếp theo' });
+  await expect(prevBtn).toBeVisible();
+  await expect(nextBtn).toBeVisible();
+  await expect(prevBtn.locator('svg')).toHaveCount(1);
+  await expect(nextBtn.locator('svg')).toHaveCount(1);
+  const prevBox = (await prevBtn.boundingBox())!;
+  const prevSvgBox = (await prevBtn.locator('svg').boundingBox())!;
+  expect(Math.abs(prevBox.x + prevBox.width / 2 - (prevSvgBox.x + prevSvgBox.width / 2))).toBeLessThanOrEqual(1.5);
+  expect(Math.abs(prevBox.y + prevBox.height / 2 - (prevSvgBox.y + prevSvgBox.height / 2))).toBeLessThanOrEqual(1.5);
+  await expect(carousel.getByRole('button', { name: /Chuyển đến mục/ })).toHaveCount(3);
+  await expect(carousel.getByText('Mục 1 trên 3')).toBeAttached();
+  await prevBtn.click();
+  await expect(carousel.getByRole('heading')).toHaveText('Thử một bước nhỏ về phía mình muốn đến.');
+  await expect(carousel.getByRole('button', { name: 'Chuyển đến mục 3' })).toHaveAttribute('aria-current', 'step');
+  await nextBtn.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(carousel.getByRole('heading')).toHaveText('Bắt đầu từ điều bạn thích.');
+});
