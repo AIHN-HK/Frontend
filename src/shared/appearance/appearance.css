@@ -15,7 +15,7 @@
   --border-strong: #a8ddd4;
   --text-primary: #112826;
   --text-secondary: #4a6360;
-  --text-muted: #7e9996;
+  --text-muted: #4a6360;
 }
 
 /* 2. Theme Preset: Warm Linen */
@@ -35,7 +35,7 @@
   --border-strong: #cec7ba;
   --text-primary: #1c1917;
   --text-secondary: #57534e;
-  --text-muted: #8c8780;
+  --text-muted: #57534e;
 }
 
 /* 3. Theme Preset: Dark Slate */
@@ -93,14 +93,14 @@
   --support-blue-deep: #2d5f73; /* Deep anchor */
   --text-primary: #172033;
   --text-secondary: #485e68;
-  --text-muted: #7e97a3;
+  --text-muted: #485e68;
 }
 
 /* Accent Color Customizations (Primary brand token override) */
 .student-theme.accent-teal {
-  --primary: #0d9488;
-  --primary-hover: #0f766e;
-  --primary-active: #115e59;
+  --primary: #0f6e65;
+  --primary-hover: #0b564f;
+  --primary-active: #08423d;
 }
 
 .student-theme.accent-blue {

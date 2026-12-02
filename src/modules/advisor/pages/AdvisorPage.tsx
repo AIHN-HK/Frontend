@@ -3,11 +3,14 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAssessmentHistoryQuery } from '@/modules/assessment';
 import { useAuth } from '@/modules/auth';
+import { useHttpClient } from '@/shared/api/api-context';
+import { ApiError } from '@/shared/api/api-error';
 import { session, useSession } from '@/shared/session/session';
 import { getEnvironment } from '@/shared/config/env';
 import { Button } from 'antd';
 import { paths } from '@/routes/paths';
 import { LottieIllustration } from '@/shared/ui/lottie/LottieIllustration';
+import { deleteAdvisorSession } from '../api/advisor.api';
 import { createAdvisorController, socketTransport } from '../model/advisor.socket';
 import { browserDraftStorage, createAdvisorDraftStore } from '../model/advisor.draft';
 import { isBusy, parseSessionId } from '../model/message.types';
@@ -26,6 +29,10 @@ function AdvisorWorkspace({ ownerId, revision }: { ownerId: number; revision: nu
   const [params] = useSearchParams(), rawId = params.get('sessionId'), selectedId = parseSessionId(rawId), invalidId = rawId !== null && selectedId === null;
   const [contextOpen, setContextOpen] = useState(() => window.matchMedia('(min-width: 901px)').matches);
   const [soundOn, setSoundOn] = useState(() => isAdvisorSoundEnabled());
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const http = useHttpClient();
   const navigate = useNavigate(), queryClient = useQueryClient(), auth = useAuth(), history = useAssessmentHistoryQuery();
   const { sessions, messages } = useAdvisorQueries(invalidId ? null : selectedId), log = useRef<HTMLDivElement>(null), atEnd = useRef(true);
   const controller = useMemo(() => createAdvisorController({
@@ -62,17 +69,45 @@ function AdvisorWorkspace({ ownerId, revision }: { ownerId: number; revision: nu
   const storedAnswer = turn && view.phase === 'completed' && saved.some(item => item.role === 'assistant' && !turn.savedIds.includes(item.id));
   const showTurn = turn && !storedAnswer;
   const waitingForReply = live && turn && !turn.answer && ['awaiting', 'queued', 'streaming'].includes(view.phase);
-  const startNew = () => { controller.disconnect(); navigate(paths.advisor); };
+  const startNew = () => { controller.disconnect(); setConfirmDelete(false); setDeleteError(null); navigate(paths.advisor); };
+  const removeSelectedSession = async () => {
+    if (selectedId === null || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteAdvisorSession(http, selectedId);
+      controller.disconnect();
+      setConfirmDelete(false);
+      await queryClient.invalidateQueries({ queryKey: ['history', 'chats', ownerId, revision] });
+      queryClient.removeQueries({ queryKey: advisorMessagesKey(ownerId, revision, selectedId) });
+      navigate(paths.advisor, { replace: true });
+    } catch (error) {
+      setDeleteError(error instanceof ApiError ? error.message : 'Chưa xóa được hội thoại này. Bạn thử lại nhé.');
+    } finally {
+      setDeleting(false);
+    }
+  };
   const status = view.authPending ? 'Đang xác thực lại…' : view.phase === 'awaiting' ? 'Đang gửi câu hỏi…' : view.phase === 'queued' ? 'Câu hỏi đang chờ được trả lời…' : view.phase === 'streaming' ? 'AIHN đang trả lời…' : view.phase === 'stopping' ? 'Đang yêu cầu dừng trả lời…' : view.phase === 'completed' ? 'Đã trả lời xong.' : view.connection === 'connecting' ? 'Đang kết nối hội thoại…' : live ? 'Đã kết nối hội thoại.' : 'Kết nối để bắt đầu trao đổi.';
   return <div className={`${styles.page} advisor-page`}>
     <aside className="advisor-context" aria-label="Hồ sơ và hội thoại">
       <div className="advisor-heading"><LottieIllustration kind="advisor" size={52} animate={false} /><div><h1 className="text-lg">Hỏi AIHN</h1><p className="advisor-caption text-xs">Cùng gỡ điều còn phân vân</p></div></div>
-      <details className="advisor-context-details" open={contextOpen} onToggle={event => setContextOpen(event.currentTarget.open)}><summary className="text-sm">Thông tin dùng khi trao đổi</summary><div className="advisor-context-block"><p className="text-sm">Hội thoại dùng hồ sơ và kết quả Holland của lần tư vấn này.</p>{live && view.connected ? <Link className="btn btn-ghost text-sm" to={paths.assessmentResult(view.connected.attemptId)}>Xem kết quả của phiên #{view.connected.attemptId}</Link> : <p className="advisor-caption text-xs">Chưa xác định được kết quả của hội thoại này.</p>}</div>
+      <details className="advisor-context-details" open={contextOpen} onToggle={event => setContextOpen(event.currentTarget.open)}><summary className="text-sm">Thông tin dùng khi trao đổi</summary><div className="advisor-context-block"><p className="text-sm">Nội dung hội thoại, kết quả Holland và thông tin hướng nghiệp được gửi đến dịch vụ AI để trả lời. Hệ thống không gửi họ tên, email, ngày sinh, số điện thoại hay địa chỉ. Hội thoại không hoạt động được tự động dọn sau 180 ngày; học sinh dưới 18 tuổi nên trao đổi cùng phụ huynh.</p>{live && view.connected ? <Link className="btn btn-ghost text-sm" to={paths.assessmentResult(view.connected.attemptId)}>Xem kết quả của phiên #{view.connected.attemptId}</Link> : <p className="advisor-caption text-xs">Chưa xác định được kết quả của hội thoại này.</p>}</div>
       <p className="advisor-caption text-xs">AIHN dùng kỹ năng, sở thích, mục tiêu, gợi ý và tiến độ đã lưu. Phần thiếu được để trống. Trao đổi ở đây không tự thay đổi hồ sơ hay tiến độ.</p></details>
-      <div className="advisor-session-controls"><label htmlFor="advisor-session" className="text-sm">Phiên tư vấn</label><select id="advisor-session" className="text-sm" value={selectedId === null ? '' : String(selectedId)} onChange={event => { controller.disconnect(); navigate(event.target.value ? paths.advisorSession(event.target.value) : paths.advisor); }}><option value="">Hội thoại mới</option>{selectedId !== null && !selected && <option value={selectedId}>Phiên #{selectedId}</option>}{sessions.data?.map(item => <option key={item.id} value={item.id}>{item.title?.trim() || `Phiên #${item.id}`} · {item.status === 'ACTIVE' ? 'Đang mở' : 'Đã đóng'}</option>)}</select>
+      <div className="advisor-session-controls"><label htmlFor="advisor-session" className="text-sm">Phiên tư vấn</label><select id="advisor-session" className="text-sm" value={selectedId === null ? '' : String(selectedId)} onChange={event => { controller.disconnect(); setConfirmDelete(false); setDeleteError(null); navigate(event.target.value ? paths.advisorSession(event.target.value) : paths.advisor); }}><option value="">Hội thoại mới</option>{selectedId !== null && !selected && <option value={selectedId}>Phiên #{selectedId}</option>}{sessions.data?.map(item => <option key={item.id} value={item.id}>{item.title?.trim() || `Phiên #${item.id}`} · {item.status === 'ACTIVE' ? 'Đang mở' : 'Đã đóng'}</option>)}</select>
         {sessions.isPending ? <p role="status" className="text-sm">Đang tải danh sách phiên…</p> : sessions.isError && <div role="alert"><p className="text-sm">Không tải được danh sách phiên tư vấn.</p><Button className="text-sm" disabled={sessions.isFetching} onClick={() => { void sessions.refetch(); }}>Tải lại danh sách</Button></div>}
         {sessions.isSuccess && !sessions.data.length && <p className="advisor-caption text-xs">Chưa có hội thoại nào được lưu.</p>}
         <Button className="text-sm" onClick={startNew}>Hội thoại mới</Button><Link className="btn btn-ghost text-sm" to={`${paths.history}?kind=chats`}>Xem lịch sử</Link>
+        {selectedId !== null && !invalidId && (
+          confirmDelete ? (
+            <div className="advisor-delete-confirm" role="group" aria-label="Xác nhận xóa hội thoại">
+              <Button danger className="text-sm" disabled={deleting} onClick={() => { void removeSelectedSession(); }}>{deleting ? 'Đang xóa…' : 'Xác nhận xóa'}</Button>
+              <Button className="text-sm" disabled={deleting} onClick={() => { setConfirmDelete(false); setDeleteError(null); }}>Hủy</Button>
+            </div>
+          ) : (
+            <Button className="text-sm" onClick={() => { setConfirmDelete(true); setDeleteError(null); }}>Xóa hội thoại này</Button>
+          )
+        )}
+        {deleteError && <p role="alert" className="advisor-caption text-xs">{deleteError}</p>}
       </div>
     </aside>
     <section className="advisor-chat" aria-label="Trao đổi với AIHN">

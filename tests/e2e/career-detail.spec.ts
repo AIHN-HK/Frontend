@@ -217,7 +217,7 @@ test('guest personal CTAs go through login without creating chat or fake match',
   await expect(page.getByRole('region', { name: 'Độ phù hợp cá nhân' })).toContainText(
     'Chưa đủ thông tin để xem nghề này có phù hợp với bạn.',
   );
-  await page.getByRole('link', { name: 'Hỏi AIHN', exact: true }).click();
+  await page.getByRole('complementary', { name: 'Bước tiếp theo' }).getByRole('link', { name: 'Hỏi AIHN', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fadvisor$/);
   await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
   expect(requests).toEqual([]);

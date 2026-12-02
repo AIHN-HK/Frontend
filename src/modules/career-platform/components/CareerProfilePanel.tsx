@@ -1,13 +1,38 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { useSearchParams, Link } from "react-router";
 import { useSession } from "@/shared/session/session";
 import { Button } from "antd";
 import { paths } from "@/routes/paths";
 import { usePlatformCommand, usePlatformQuery } from "../api/platform.api";
-import { careerIdPattern, profileSchema, skillSchema, codes } from "../model/contracts";
+import { careerIdPattern, careerSchema, catalogSchema, profileSchema, skillSchema, codes } from "../model/contracts";
 import type { CareerProfile } from "../model/contracts";
 import { CommandState, ReadState } from "./PlatformUI";
+
+function normalizeVi(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
+}
+
+function HighlightMatch({ text, query }: { text: string; query: string }) {
+  const q = normalizeVi(query.trim());
+  if (!q) return <>{text}</>;
+  const norm = normalizeVi(text);
+  const idx = norm.indexOf(q);
+  if (idx === -1) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <strong>{text.slice(idx, idx + q.length)}</strong>
+      {text.slice(idx + q.length)}
+    </>
+  );
+}
+
 export function CareerProfilePanel() {
   const profile = usePlatformQuery(
       "profile",
@@ -80,6 +105,50 @@ function ProfileForm({
     };
   });
   const [enabled, setEnabled] = useState(draft.interests !== null);
+  const [careerSearch, setCareerSearch] = useState("");
+  const [comboOpen, setComboOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const comboWrapRef = useRef<HTMLDivElement>(null);
+  const listboxId = useId();
+  const targetValid = Boolean(draft.targetCareerId && careerIdPattern.test(draft.targetCareerId));
+  const selectedCareer = usePlatformQuery(
+    "career-target-detail",
+    targetValid ? `/api/v1/careers/${encodeURIComponent(draft.targetCareerId!)}` : "",
+    careerSchema,
+    false,
+    targetValid,
+  );
+  const careerOptionsQuery = usePlatformQuery(
+    "career-target-options",
+    `/api/v1/careers?q=${encodeURIComponent(careerSearch)}&limit=50`,
+    catalogSchema,
+    false,
+    true,
+  );
+  const filteredOptions = useMemo(() => {
+    const items = careerOptionsQuery.data?.items ?? [];
+    const q = normalizeVi(careerSearch.trim());
+    return q
+      ? items.filter(
+          (item) => normalizeVi(item.title).includes(q) || normalizeVi(item.id).includes(q),
+        )
+      : items;
+  }, [careerOptionsQuery.data, careerSearch]);
+
+  useEffect(() => {
+    if (!comboOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!comboWrapRef.current?.contains(event.target as Node)) {
+        setComboOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [comboOpen]);
+
+  const inputValue = comboOpen
+    ? careerSearch
+    : selectedCareer.data?.title ?? draft.targetCareerId ?? "";
   useEffect(() => {
     try {
       sessionStorage.setItem(storageKey, JSON.stringify(draft));
@@ -127,18 +196,132 @@ function ProfileForm({
         </div>
       )}
       {params.get('target') && careerIdPattern.test(params.get('target')!) && params.get('target') !== draft.targetCareerId && <div><p>Bạn vừa chọn nghề {params.get('target')}. Bản nháp hiện tại vẫn được giữ.</p><Button  onClick={()=>setDraft({...draft,targetCareerId:params.get('target')})}>Dùng nghề vừa chọn</Button></div>}
-      <label>
-        Mã nghề mục tiêu
-        <input
-          value={draft.targetCareerId ?? ""}
-          pattern={careerIdPattern.source}
-          placeholder="15-1252.00"
-          onChange={(e) =>
-            setDraft({ ...draft, targetCareerId: e.target.value || null })
-          }
-        />
-      </label>
-      <Link to={paths.careers}>Tìm và chọn nghề</Link>
+      <div className="target-career-box" ref={comboWrapRef}>
+        <div className="target-career-header">
+          <label htmlFor="target-career-select">Nghề mục tiêu</label>
+          <Link className="target-career-browse" to={paths.careers}>Duyệt danh mục nghề ↗</Link>
+        </div>
+        <div className="target-career-combo">
+          <input
+            id="target-career-select"
+            type="search"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={comboOpen}
+            aria-controls={listboxId}
+            aria-activedescendant={
+              comboOpen && filteredOptions[activeIndex]
+                ? `${listboxId}-opt-${filteredOptions[activeIndex].id}`
+                : undefined
+            }
+            className={draft.targetCareerId && !comboOpen ? "target-career-input has-value" : "target-career-input"}
+            value={inputValue}
+            placeholder="Gõ để tìm nghề, ví dụ: Kỹ sư phần mềm"
+            onFocus={() => {
+              setCareerSearch("");
+              setActiveIndex(0);
+              setComboOpen(true);
+            }}
+            onChange={(event) => {
+              setCareerSearch(event.target.value);
+              setActiveIndex(0);
+              setComboOpen(true);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                setComboOpen(true);
+                setActiveIndex((prev) =>
+                  filteredOptions.length ? (prev + 1) % filteredOptions.length : 0,
+                );
+              } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                setComboOpen(true);
+                setActiveIndex((prev) =>
+                  filteredOptions.length
+                    ? (prev - 1 + filteredOptions.length) % filteredOptions.length
+                    : 0,
+                );
+              } else if (event.key === "Enter" && comboOpen && filteredOptions[activeIndex]) {
+                event.preventDefault();
+                setDraft({ ...draft, targetCareerId: filteredOptions[activeIndex].id });
+                setCareerSearch("");
+                setComboOpen(false);
+              } else if (event.key === "Escape") {
+                setComboOpen(false);
+              }
+            }}
+          />
+          {(inputValue || draft.targetCareerId) && (
+            <button
+              type="button"
+              className="target-career-clear"
+              aria-label="Xóa lựa chọn"
+              onClick={() => {
+                setDraft({ ...draft, targetCareerId: null });
+                setCareerSearch("");
+                setComboOpen(false);
+              }}
+            >
+              ×
+            </button>
+          )}
+          {comboOpen && (
+            <ul id={listboxId} role="listbox" className="target-career-listbox">
+              {careerOptionsQuery.isFetching && filteredOptions.length === 0 ? (
+                <li className="target-career-empty">Đang tìm nghề…</li>
+              ) : filteredOptions.length === 0 ? (
+                <li className="target-career-empty">Không tìm thấy nghề phù hợp.</li>
+              ) : (
+                filteredOptions.map((item, idx) => (
+                  <li
+                    key={item.id}
+                    id={`${listboxId}-opt-${item.id}`}
+                    role="option"
+                    aria-selected={item.id === draft.targetCareerId}
+                    className={
+                      idx === activeIndex
+                        ? "target-career-option is-active"
+                        : "target-career-option"
+                    }
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                      setDraft({ ...draft, targetCareerId: item.id });
+                      setCareerSearch("");
+                      setComboOpen(false);
+                    }}
+                  >
+                    <span className="target-career-option-title">
+                      <HighlightMatch text={item.title} query={careerSearch} />
+                    </span>
+                    <span className="target-career-option-code">{item.id}</span>
+                  </li>
+                ))
+              )}
+            </ul>
+          )}
+        </div>
+        {draft.targetCareerId && (
+          <div className="target-career-preview">
+            <div className="target-career-meta">
+              <span className="target-career-code">{draft.targetCareerId}</span>
+              <strong>
+                {selectedCareer.data
+                  ? selectedCareer.data.title
+                  : selectedCareer.isFetching
+                    ? "Đang tải tên nghề…"
+                    : "Mã nghề đã chọn"}
+              </strong>
+            </div>
+            {targetValid && (
+              <Link className="target-career-detail-link" to={paths.career(draft.targetCareerId)}>
+                Xem chi tiết nghề →
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
       <div className="platform-profile-grid">
         {skills.map((skill) => (
           <label key={skill.id}>
@@ -172,7 +355,7 @@ function ProfileForm({
           </label>
         ))}
       </div>
-      <label>
+      <label className="platform-checkbox-row">
         <input
           type="checkbox"
           checked={enabled}
@@ -185,8 +368,8 @@ function ProfileForm({
                 : null,
             });
           }}
-        />{" "}
-        Mức quan tâm RIASEC (0–5)
+        />
+        <span>Tự nhập mức quan tâm RIASEC (0–5)</span>
       </label>
       {enabled && (
         <div className="platform-profile-grid">
@@ -224,13 +407,10 @@ function ProfileForm({
       <p className="platform-evidence">
         Phiên bản đã lưu: {saved.revision}. Tuổi, giới tính và địa chỉ không được dùng để xếp hạng nghề.
       </p>
-      <Button htmlType="submit" disabled={command.isPending || stale}>
+      <Button type="primary" htmlType="submit" disabled={command.isPending || stale}>
         Lưu kỹ năng và mục tiêu
       </Button>
       <CommandState error={command.error} success={command.isSuccess} />
-      <Button  onClick={() => window.location.reload()}>
-        Kiểm tra hồ sơ đã lưu
-      </Button>
     </form>
   );
 }

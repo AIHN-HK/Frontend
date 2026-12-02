@@ -21,6 +21,7 @@ export function useAdminQuery<T>(
   path: string,
   schema: z.ZodType<T>,
   enabled = true,
+  retainPreviousData = false,
 ) {
   const current = useSession(),
     http = useHttpClient(),
@@ -38,6 +39,9 @@ export function useAdminQuery<T>(
       }
     },
     enabled: current.status === 'authenticated' && enabled,
+    placeholderData: retainPreviousData
+      ? (previous, query) => scope.every((part, index) => part === query?.queryKey[index]) ? previous : undefined
+      : undefined,
     retry: false,
     staleTime: 0,
     refetchOnWindowFocus: false,

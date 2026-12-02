@@ -2,9 +2,11 @@
 .page h1 { font-weight:500; letter-spacing:-.5px; line-height:1.2; }
 .page h2 { font-size: var(--text-base); }
 .page p { line-height:1.65; }
-.page section { background:var(--ce-glass-subtle); border-color:var(--ce-border); border-radius:16px; padding:24px 22px; gap:18px; }
+.page section { background:var(--surface); border-color:var(--line); border-radius:0; padding:24px 22px; gap:18px; }
 .page label { color:var(--ce-text-secondary); }
 .page input,.page select { color:var(--ce-text-primary); background:var(--ce-bg-nav); border-color:var(--ce-border); }
 .page button,.page a { min-height:44px; font-size: var(--text-base); }
-.page a { color:var(--ce-violet); }
+.page a { display:inline-flex; align-items:center; color:var(--ce-violet); }
+.deleteBox,.deleteForm { display:grid; gap:12px; }
+.deleteActions { display:flex; flex-wrap:wrap; gap:10px; }
 @media(max-width:768px) { .page:global(.settings-page) { padding:28px 16px; } .page section { padding:20px; } }

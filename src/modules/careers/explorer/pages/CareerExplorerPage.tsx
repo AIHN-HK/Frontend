@@ -3,8 +3,9 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import { paths } from '@/routes/paths';
 import { Button } from '@/shared/ui/Button';
 import { Drawer } from '@/shared/ui/Drawer';
+import { Icon } from '@/shared/ui/Icon';
 import { CareerIllustration } from '../../components/CareerIllustration';
-import { categories, previewPageSize, readExplorerCriteria, riasecLabels, writeExplorerCriteria } from '../../model/career.types';
+import { categories, categoryIcons, previewPageSize, readExplorerCriteria, riasecLabels, writeExplorerCriteria } from '../../model/career.types';
 import type { CategoryId, ExplorerCriteria, Riasec } from '../../model/career.types';
 import { usePreviewCareers } from '../../queries/careers.queries';
 import './career-explorer.css';
@@ -61,7 +62,7 @@ export function CareerExplorerPage() {
     </form>
     <div className="explorer-categories" aria-label="Chọn lĩnh vực">
       {categories.map(category => <Button key={category.id} variant="secondary" aria-pressed={criteria.categories.includes(category.id)} onClick={() => change({ ...criteria, page: 1, categories: criteria.categories.includes(category.id) ? criteria.categories.filter(c => c !== category.id) : [...criteria.categories, category.id] })}>
-        <span aria-hidden="true">{category.icon}</span>{category.name}
+        <span aria-hidden="true"><Icon name={categoryIcons[category.id]} /></span>{category.name}
       </Button>)}
     </div>
     <div className="explorer-toolbar"><p role="status" aria-live="polite">{result.isPending ? 'Đang tải dữ liệu mẫu…' : result.isError ? 'Dữ liệu mẫu chưa tải được.' : data ? `${data.total} nghề mẫu${data.items.length ? ` · ${first}–${first + data.items.length - 1}` : ''}` : ''}</p><Button className="explorer-mobile-filter" variant="secondary" onClick={() => setDrawerOpen(true)}>Mở bộ lọc{activeFilters > 0 ? ` (${activeFilters})` : ''}</Button></div>

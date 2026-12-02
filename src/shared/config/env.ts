@@ -10,7 +10,7 @@ export function readEnvironment(values: Record<string, string | undefined>): Env
   }
   return {
     apiOrigin: origin(values.VITE_API_ORIGIN),
-    socketOrigin: origin(values.VITE_SOCKET_ORIGIN),
+    socketOrigin: origin(values.VITE_SOCKET_ORIGIN || values.VITE_API_ORIGIN),
   };
 }
 

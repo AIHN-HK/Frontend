@@ -41,7 +41,7 @@ test('empty chat and malformed metadata are honest states', async ({ page }) => 
 });
 test('late previous-owner pagination cannot appear after logout/login B', async ({ page }) => {
   let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; }), options: HistoryOptions = { nextGate: gate }; await historyFixture(page, options); await page.goto('/history'); await next(page).click(); await expect(page.getByRole('button', { name: 'Đang tải thêm…' })).toBeVisible();
-  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(); await expect(page).toHaveURL(/\/login/); options.owner = 72; options.first = { formattedHistory: [], pageInfo: { hasNext: false, nextCursor: null } };
+  await page.getByRole('banner').getByRole('button', { name: 'Học sinh 71', exact: true }).click(); await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click(); await expect(page).toHaveURL(/\/login/); options.owner = 72; options.first = { formattedHistory: [], pageInfo: { hasNext: false, nextCursor: null } };
   await page.getByLabel('Email').fill('b@example.test'); await page.getByLabel('Mật khẩu', { exact: true }).fill('Password123!'); await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click(); release(); await page.goto('/history'); await expect(page.getByText('Làm một bài trắc nghiệm để bắt đầu.', { exact: true })).toBeVisible(); await expect(page.getByRole('article')).toHaveCount(0);
 });
 for (const width of [320,390,768,769,1024,1025,1440]) test(`history long titles/filter controls/touch targets fit ${width}px`, async ({ page }) => {
@@ -57,7 +57,7 @@ test('chat failure retries explicitly and status filtering can be empty', async 
 });
 test('late initial chat response cannot leak into a new owner', async ({ page }) => {
   let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; }), options: HistoryOptions = { chatGate: gate }; await historyFixture(page, options); await page.goto('/history?kind=chats'); await expect(page.getByText('Đang tải phiên tư vấn…', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(); await expect(page).toHaveURL(/\/login/); options.owner = 72; options.chats = [];
+  await page.getByRole('banner').getByRole('button', { name: 'Học sinh 71', exact: true }).click(); await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click(); await expect(page).toHaveURL(/\/login/); options.owner = 72; options.chats = [];
   await page.getByLabel('Email').fill('b@example.test'); await page.getByLabel('Mật khẩu', { exact: true }).fill('Password123!'); await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click(); release(); await page.goto('/history?kind=chats'); await expect(page.getByText('Chưa có hội thoại nào được lưu.', { exact: true })).toBeVisible(); await expect(page.getByRole('article')).toHaveCount(0);
 });
 test('keyboard tabs and result link work with visible focus', async ({ page }) => {

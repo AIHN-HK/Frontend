@@ -1,7 +1,7 @@
 .ce-app {
   position: relative;
   isolation: isolate;
-  color-scheme: dark;
+  color-scheme: light;
   min-height: 100dvh;
   background: var(--ce-bg-main);
   color: var(--ce-text-primary);
@@ -19,11 +19,11 @@
   --text-secondary: var(--ce-text-secondary);
   --text-muted: var(--ce-text-muted);
   --primary: var(--ce-c);
-  --primary-hover: var(--ce-violet);
-  --primary-active: var(--ce-c);
+  --primary-hover: #1E356B;
+  --primary-active: #172852;
   --primary-subtle: var(--ce-c-subtle);
   --primary-border: var(--ce-c-border);
-  --primary-content: var(--ce-text-primary);
+  --primary-content: var(--ce-btn-text, #ffffff);
   --bg-surface-teal: var(--ce-c-subtle);
   --bg-surface-blue: var(--ce-i-subtle);
   --riasec-r: var(--ce-r);

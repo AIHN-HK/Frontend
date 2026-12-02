@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { ShowcaseCard } from '@/shared/ui/ce/ShowcaseCard';
-import student from '@/assets/aihn/hero-student.png';
-import laptop from '@/assets/aihn/student-male-laptop.jpg';
-import team from '@/assets/aihn/student-team-collab.jpg';
+import student from '@/assets/aihn/writing-desk-pencil.jpg';
+import laptop from '@/assets/aihn/career-goals-illustration.jpg';
+import team from '@/assets/aihn/brainstorming-sticky-notes.jpg';
 import styles from './HollandShowcase.module.css';
 
 const slides = [
@@ -32,18 +32,66 @@ function ChevronIcon({ direction }: { direction: 'left' | 'right' }) {
 export function HollandShowcase() {
   const [index, setIndex] = useState(0);
   const slide = slides[index]!;
-  return <div className={styles.carousel} role="region" aria-label="Giới thiệu bài Holland">
-    <ShowcaseCard className={styles.card} media={<img src={slide.image} alt={slide.alt} />}>
-      <div aria-live="polite" aria-atomic="true"><p className={styles.tag}>{slide.tag}</p><h2>{slide.title}</h2><ul>{slide.items.map(item => <li key={item}><span aria-hidden="true">•</span>{item}</li>)}</ul></div>
-    </ShowcaseCard>
-    <div className={styles.controls}>
-      <button type="button" aria-label="Nội dung giới thiệu trước" onClick={() => setIndex((index + slides.length - 1) % slides.length)}>
-        <ChevronIcon direction="left" />
-      </button>
-      <span>{index + 1} / {slides.length}</span>
-      <button type="button" aria-label="Nội dung giới thiệu tiếp theo" onClick={() => setIndex((index + 1) % slides.length)}>
-        <ChevronIcon direction="right" />
-      </button>
+  return (
+    <div
+      className={styles.carousel}
+      role="region"
+      aria-label="Giới thiệu bài Holland"
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowLeft') {
+          setIndex((index + slides.length - 1) % slides.length);
+        } else if (event.key === 'ArrowRight') {
+          setIndex((index + 1) % slides.length);
+        }
+      }}
+    >
+      <ShowcaseCard className={styles.card} media={<img src={slide.image} alt={slide.alt} />}>
+        <div aria-live="polite" aria-atomic="true">
+          <p className={styles.tag}>{slide.tag}</p>
+          <h2>{slide.title}</h2>
+          <ul>
+            {slide.items.map((item) => (
+              <li key={item}>
+                <span aria-hidden="true">•</span>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </ShowcaseCard>
+      <div className={styles.controls}>
+        <button
+          type="button"
+          aria-label="Nội dung giới thiệu trước"
+          onClick={() => setIndex((index + slides.length - 1) % slides.length)}
+        >
+          <ChevronIcon direction="left" />
+        </button>
+        <button
+          type="button"
+          aria-label="Nội dung giới thiệu tiếp theo"
+          onClick={() => setIndex((index + 1) % slides.length)}
+        >
+          <ChevronIcon direction="right" />
+        </button>
+      </div>
+      <div className={styles.pagination}>
+        <span className="sr-only" aria-live="polite">
+          Mục {index + 1} trên {slides.length}
+        </span>
+        {slides.map((s, i) => (
+          <button
+            key={s.tag}
+            type="button"
+            className={styles.dotBtn}
+            aria-label={`Chuyển đến mục ${i + 1}`}
+            aria-current={i === index ? 'step' : undefined}
+            onClick={() => setIndex(i)}
+          >
+            <span className={styles.dot} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
     </div>
-  </div>;
+  );
 }

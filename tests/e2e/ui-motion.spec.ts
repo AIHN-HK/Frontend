@@ -35,10 +35,10 @@ for (const width of [320,390,768,1024,1025,1440,1600]) {
         const box=(await node.boundingBox())!; expect(box.width).toBe(26);expect(box.height).toBe(26);
       }
     }
-    const frame=page.locator('[data-ce-photo-frame]'), badge=page.locator('[data-ce-photo-badge]');
+    const frame=page.locator('[data-ce-photo-frame]').first(), badge=page.locator('[data-ce-photo-badge]').first();
     const a=(await frame.boundingBox())!,b=(await badge.boundingBox())!;
-    expect(Math.round(b.x-a.x)).toBe(13);
-    expect(Math.round(a.y+a.height-b.y-b.height)).toBe(13);
+    expect(Math.round(b.x-a.x)).toBe(11);
+    expect(Math.round(a.y+a.height-b.y-b.height)).toBe(11);
     expect(await frame.evaluate(node => {const r=node.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.tagName;})).toBe('IMG');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await page.screenshot({path:`.superpowers/ui-sync/P03/result-${width}.png`,fullPage:true});

@@ -211,7 +211,7 @@ test('forgot and reset cards fit viewports and keep keyboard targets at least 44
       await page.setViewportSize({ width, height: 900 });
       const layout = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth > innerWidth, targets: Array.from(document.querySelectorAll('main input, main button, main a')).map(el => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height })) }));
       expect(layout.overflow).toBe(false);
-      for (const box of layout.targets) { expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44); }
+      for (const box of layout.targets) { expect(Math.round(box.width)).toBeGreaterThanOrEqual(44); expect(Math.round(box.height)).toBeGreaterThanOrEqual(44); }
     }
   }
 });

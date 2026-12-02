@@ -1,3 +1,4 @@
+import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
 import { OwnedRiasecSummary } from '@/modules/assessment';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { paths } from '@/routes/paths';
@@ -6,7 +7,7 @@ import { ShowcaseCard } from '@/shared/ui/ce/ShowcaseCard';
 import { TimelineSidebar } from '@/shared/ui/ce/TimelineSidebar';
 import { CountUp } from '@/shared/ui/CountUp';
 import { ShinyText } from '@/shared/ui/ShinyText';
-import student from '@/assets/aihn/student-male-laptop.jpg';
+import student from '@/assets/aihn/workshop-classroom.jpg';
 import { usePlatformQuery } from '../api/platform.api';
 import { codes, componentLabels, hollandRecommendationVersion, profileSchema, runSchema } from '../model/contracts';
 import { selectRecommendation } from '../model/recommendation-selection';
@@ -50,7 +51,7 @@ export function CareerRecommendationDetailPage() {
         {selected.careerRiasec && <p>Điểm RIASEC của nghề trên thang 0–7: {codes.map(code => `${code} ${selected.careerRiasec?.[code]}`).join(' · ')}.</p>}
       </> : <><p>Điểm dùng để so sánh các nghề trong bản gợi ý, không dự đoán thành công.</p><ul>{selected.contributions.map(c => <li key={c.key}>{componentLabels[c.key]}: {c.value.toFixed(1)} × {(c.weight*100).toFixed(1)}% = {c.contribution.toFixed(1)} điểm</li>)}</ul>{selected.missing.length>0 && <p>Thông tin chưa dùng: {selected.missing.map(key=>componentLabels[key as keyof typeof componentLabels]??key).join(', ')}.</p>}</>}</section>
       <section className={styles.section} data-ce-enter=""><h2>Kỹ năng cần rèn khi tạo gợi ý</h2>{selected.gaps.length ? <div className={styles.tableWrap}><table><thead><tr><th>Kỹ năng</th><th>Tự đánh giá</th><th>Mức tham khảo /5</th><th>Khoảng cách</th></tr></thead><tbody>{selected.gaps.map(gap=><tr key={gap.skillId}><td>{gap.name ?? gap.skillId}</td><td>{gap.current===null?'Chưa tự đánh giá':gap.current.toFixed(1)}</td><td>{gap.level.toFixed(1)}</td><td>{gap.gap===null?'Chưa xác định':gap.gap.toFixed(1)}</td></tr>)}</tbody></table></div> : <p>Chưa đủ thông tin để so sánh kỹ năng.</p>}<Link to={`${paths.careerProfile}?target=${encodeURIComponent(selected.careerId)}`}>Cập nhật kỹ năng</Link></section>
-      <section className={styles.section} data-ce-enter=""><h2>Gợi ý này dựa trên gì?</h2><p>Lần làm #{run.attemptId} · {run.algorithmVersion} · {new Date(run.createdAt).toLocaleString('vi-VN')}</p><p>Dựa trên hồ sơ phiên bản {run.input.profileRevision}{profile.data && profile.data.userId === current.user?.id && profile.data.revision!==run.input.profileRevision?' · Hồ sơ đã thay đổi. Bạn có thể tạo gợi ý mới.':''}</p><p>{selected.sourceVersion}</p><div className={styles.actions}><Link className={styles.primaryLink} to={`${paths.careerProfile}?target=${encodeURIComponent(selected.careerId)}`}>Chọn làm mục tiêu</Link>{selected.sourceUrl && <a href={selected.sourceUrl} target="_blank" rel="noreferrer">Nguồn tham khảo của gợi ý</a>}<Link to={paths.career(selected.careerId)}>Tìm hiểu thêm</Link><Link to={paths.roadmap}>Xem lộ trình</Link></div></section>
+      <section className={styles.section} data-ce-enter=""><h2>Gợi ý này dựa trên gì?</h2><p>Lần làm #{run.attemptId} · {run.algorithmVersion} · {formatVietnamDateTime(run.createdAt)}</p><p>Dựa trên hồ sơ phiên bản {run.input.profileRevision}{profile.data && profile.data.userId === current.user?.id && profile.data.revision!==run.input.profileRevision?' · Hồ sơ đã thay đổi. Bạn có thể tạo gợi ý mới.':''}</p><p>{selected.sourceVersion}</p><div className={styles.actions}><Link className={styles.primaryLink} to={`${paths.careerProfile}?target=${encodeURIComponent(selected.careerId)}`}>Chọn làm mục tiêu</Link>{selected.sourceUrl && <a href={selected.sourceUrl} target="_blank" rel="noreferrer">Nguồn tham khảo của gợi ý</a>}<Link to={paths.career(selected.careerId)}>Tìm hiểu thêm</Link><Link to={paths.roadmap}>Xem lộ trình</Link></div></section>
     </>}
     <SourceNote />
   </PlatformFrame>;

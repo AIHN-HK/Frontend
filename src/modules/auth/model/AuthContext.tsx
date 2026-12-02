@@ -1,10 +1,15 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
+import { registerLogoutHandler } from '@/shared/session/auth-actions';
 import type { AuthController } from './auth.types';
 import { AUTH_STORAGE_KEY } from './session-persistence';
 import { AuthContext } from './auth-context';
 
 export function AuthProvider({ controller, children }: { controller: AuthController; children: ReactNode }) {
+  useEffect(() => {
+    registerLogoutHandler(() => controller.logout());
+    return () => registerLogoutHandler(null);
+  }, [controller]);
   useEffect(() => {
     const update = (event: StorageEvent) => {
       if (event.storageArea === window.localStorage && (event.key === AUTH_STORAGE_KEY || event.key === null)) void controller.synchronize();

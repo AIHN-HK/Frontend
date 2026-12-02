@@ -63,7 +63,7 @@ test('keeps the draft until the server confirms it closed', async ({ page }) => 
 test('keeps boolean choices, navigation and owner draft on reload without creating another attempt', async ({ page }) => {
   const calls = await fixture(page); await page.goto('/assessment'); await expect(start(page)).toBeVisible();
   expect(calls.filter(c => c.method === 'POST' && (c.path.endsWith('/test-session') || c.path.endsWith('/submit-v2')))).toHaveLength(0); await start(page).click();
-  await expect(page.getByText('Câu 1/3', { exact: true })).toBeVisible(); await no(page).check(); await page.getByRole('button', { name: 'Tiếp theo', exact: true }).click(); await yes(page).check();
+  await expect(page.getByText('1 / 3', { exact: true })).toBeVisible(); await no(page).check(); await page.getByRole('button', { name: 'Tiếp theo', exact: true }).click(); await yes(page).check();
   await page.getByRole('button', { name: 'Câu trước đó', exact: true }).click(); await expect(no(page)).toBeChecked();
   await page.reload(); await expect(no(page)).toBeChecked(); expect(calls.filter(c => c.path.endsWith('/test-session'))).toHaveLength(1);
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
@@ -93,18 +93,21 @@ test('all-No validation follows backend rule and does not submit', async ({ page
   const calls = await fixture(page); await page.goto('/assessment'); await fill(page, true); await page.getByRole('button', { name: 'Nộp bài', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('ít nhất một'); expect(calls.filter(c => c.path.endsWith('/submit-v2'))).toHaveLength(0);
 });
 test('changed account never sees the other owner draft', async ({ page }) => {
-  const options: Options = {}, calls = await fixture(page, options); await page.goto('/assessment'); await start(page).click(); await yes(page).check();
-  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(); options.owner = 72;
+  const options: Options = {}, calls = await fixture(page, options); await page.goto('/assessment'); await start(page).click(); await page.getByLabel('Tự chuyển câu').uncheck(); await yes(page).check();
+  await page.getByRole('banner').locator('button[aria-haspopup="menu"]').click();
+  await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click(); options.owner = 72;
   await page.goto('/login'); await page.getByLabel('Email').fill('b@example.test'); await page.getByLabel('Mật khẩu', { exact: true }).fill('Password123!'); await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.goto('/assessment'); await expect(start(page)).toBeVisible(); await expect(yes(page)).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('aihn.assessment.boolean.v1.71'))).not.toBeNull(); expect(await page.evaluate(() => localStorage.getItem('aihn.assessment.boolean.v1.72'))).toBeNull();
-  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(); options.owner = 71;
+  await page.getByRole('banner').locator('button[aria-haspopup="menu"]').click();
+  await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click(); options.owner = 71;
   await page.goto('/login'); await page.getByLabel('Email').fill('a@example.test'); await page.getByLabel('Mật khẩu', { exact: true }).fill('Password123!'); await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.goto('/assessment'); await expect(yes(page)).toBeChecked(); expect(calls.filter(c => c.path.endsWith('/test-session'))).toHaveLength(1);
 });
 for (const width of [320, 390, 768, 769, 1024, 1025, 1440]) test(`long question, keyboard and touch targets at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: width === 768 ? 1024 : 900 }); await fixture(page, { long: true }); await page.goto('/assessment'); await start(page).click();
-  await yes(page).focus(); await page.keyboard.press('Space'); await expect(yes(page)).toBeChecked(); await page.getByRole('button', { name: 'Tiếp theo', exact: true }).click();
+  await yes(page).focus(); await page.keyboard.press('Space'); await expect(yes(page)).toBeChecked();
+  await page.keyboard.press('Enter'); await expect(page.getByText('2 / 3', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   for (const control of await page.locator('.holland-page button:visible, .holland-page a:visible, .holland-choice:visible').all()) { const box = await control.boundingBox(); expect(box?.height).toBeGreaterThanOrEqual(44); }
 });
@@ -162,22 +165,17 @@ test('401 with a rejected renewal preserves the owner draft without replay', asy
   expect(await page.evaluate(() => localStorage.getItem('aihn.assessment.boolean.v1.71'))).not.toBeNull();
 });
 
-test('welcome carousel wraps without starting an attempt and overview preserves a No draft', async ({ page }) => {
+test('welcome view loads without starting an attempt and live sidebar preserves a No draft across reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   const calls = await fixture(page); await page.goto('/assessment');
   await expect(page.getByRole('heading', { name: 'Trắc nghiệm Holland RIASEC', exact: true })).toBeVisible();
-  const carousel = page.getByRole('region', { name: 'Giới thiệu bài Holland' });
-  await carousel.getByRole('button', { name: 'Nội dung giới thiệu trước' }).click();
-  await expect(carousel.getByRole('heading')).toHaveText('Thử một bước nhỏ về phía mình muốn đến.');
-  await carousel.getByRole('button', { name: 'Nội dung giới thiệu tiếp theo' }).click();
-  await expect(carousel.getByRole('heading')).toHaveText('Bắt đầu từ điều bạn thích.');
   expect(calls.filter(c => c.path.endsWith('/test-session'))).toHaveLength(0);
   await start(page).click(); await no(page).check();
-  await page.getByRole('button', { name: 'Quay lại giới thiệu' }).click();
-  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await page.reload();
   await expect(no(page)).toBeChecked(); await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
   expect(calls.filter(c => c.path.endsWith('/test-session'))).toHaveLength(1);
   const sidebar = page.getByRole('complementary', { name: 'Tiến trình' });
-  await expect(sidebar).toContainText('0 Có / 1 đã trả lời · 1 câu');
+  await expect(sidebar.getByRole('img')).toHaveAccessibleDescription(/I: 0%/);
   await expect(sidebar.locator('[data-radar-values]')).toHaveCount(0);
 });
 

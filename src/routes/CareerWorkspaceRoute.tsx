@@ -6,5 +6,5 @@ import { paths } from './paths';
 
 export function CareerWorkspaceRoute() {
   const current = useSession();
-  return <StudentLayout brandTo={current.status === 'anonymous' ? paths.home : paths.dashboard} account={current.status === 'anonymous' ? <Link className="btn btn-secondary" to={paths.login}>Đăng nhập</Link> : <AccountControls />} />;
+  return <StudentLayout brandTo={paths.home} account={current.status === 'anonymous' ? <Link className="btn btn-secondary" to={paths.login}>Đăng nhập</Link> : <AccountControls />} />;
 }

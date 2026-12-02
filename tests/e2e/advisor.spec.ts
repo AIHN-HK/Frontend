@@ -50,7 +50,7 @@ test('prompts fill composer without sending; 8000 character bound is enforced', 
   const fixture = await advisorFixture(page); await page.goto('/advisor'); await page.getByRole('button', { name: 'Lớp 11 nên chuẩn bị gì để chọn ngành?', exact: true }).click(); await expect(input(page)).toHaveValue('Lớp 11 nên chuẩn bị gì để chọn ngành?'); expect(fixture.commands).toHaveLength(0); await connect(page).click(); await expect(page).toHaveURL(/sessionId=100/); await expect(input(page)).toHaveValue('Lớp 11 nên chuẩn bị gì để chọn ngành?'); await input(page).fill('x'.repeat(8001)); await expect(send(page)).toBeDisabled(); await expect(page.getByText('Tối đa 8.000 ký tự.', { exact: true })).toBeVisible();
 });
 test('previous-owner stream and draft are never visible after logout/login B', async ({ page }) => {
-  const options: AdvisorOptions = { mode: 'hold' }, fixture = await advisorFixture(page, options); await page.goto('/advisor'); await connect(page).click(); await expect(page).toHaveURL(/sessionId=100/); await input(page).fill('Riêng tư của A'); await send(page).click(); await expect(log(page)).toContainText('Trả lời '); await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click(); await expect(page).toHaveURL(/\/login/); options.owner = 72; options.assessment = false;
+  const options: AdvisorOptions = { mode: 'hold' }, fixture = await advisorFixture(page, options); await page.goto('/advisor'); await connect(page).click(); await expect(page).toHaveURL(/sessionId=100/); await input(page).fill('Riêng tư của A'); await send(page).click(); await expect(log(page)).toContainText('Trả lời '); await page.getByRole('banner').getByRole('button', { name: 'Học sinh 71', exact: true }).click(); await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click(); await expect(page).toHaveURL(/\/login/); options.owner = 72; options.assessment = false;
   await page.getByLabel('Email').fill('b@example.test'); await page.getByLabel('Mật khẩu', { exact: true }).fill('Password123!'); await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click(); await page.goto('/advisor'); await expect(input(page)).toHaveValue(''); await expect(page.getByText('Riêng tư của A', { exact: true })).toHaveCount(0); await expect(log(page)).not.toContainText('Trả lời '); await expect.poll(() => fixture.closed.length).toBe(1);
 });
 for (const width of [320,390,768,769,1024,1025,1440]) test(`advisor long history and keyboard composer fit ${width}px`, async ({ page }) => {
@@ -78,12 +78,19 @@ test('Enter sends one question and Shift+Enter preserves line breaks', async ({ 
 });
 
 test('mobile context disclosure leaves messages reachable and opens the actual context description', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 }); await advisorFixture(page); await page.goto('/advisor?sessionId=21'); await expect(log(page)).toContainText('Câu hỏi đã lưu'); const description = page.getByText('Hội thoại dùng hồ sơ và kết quả Holland của lần tư vấn này.', { exact: true }); await expect(description).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 }); await advisorFixture(page); await page.goto('/advisor?sessionId=21'); await expect(log(page)).toContainText('Câu hỏi đã lưu'); const description = page.getByText(/^Nội dung hội thoại, kết quả Holland/); await expect(description).toBeHidden();
   await page.locator('.advisor-context-details summary').click(); await expect(description).toBeVisible(); await page.locator('.advisor-context-details summary').click(); await expect(description).toBeHidden(); expect((await log(page).boundingBox())!.y).toBeLessThan(780);
 });
 
 test('Dashboard entry reflects available Advisor and navigation alone creates no conversation', async ({ page }) => {
-  const fixture = await advisorFixture(page); await page.goto('/dashboard'); await expect(page.getByText('Trao đổi với AIHN', { exact: true })).toBeVisible(); await page.getByRole('main').getByRole('link', { name: 'Hỏi AIHN', exact: true }).click(); await expect(page.getByRole('heading', { name: 'Hỏi AIHN', exact: true })).toBeVisible(); await expect(connect(page)).toBeVisible(); expect(fixture.sockets).toHaveLength(0);
+  const fixture = await advisorFixture(page);
+  await page.goto('/dashboard');
+  const advisor = page.getByRole('region', { name: 'Hỏi AIHN', exact: true });
+  await advisor.getByRole('link', { name: 'Hỏi AIHN', exact: true }).click();
+  await expect(page).toHaveURL('/advisor');
+  await expect(page.getByRole('heading', { name: 'Hỏi AIHN', exact: true, level: 1 })).toBeVisible();
+  await expect(connect(page)).toBeVisible();
+  expect(fixture.sockets).toHaveLength(0);
 });
 
 test('Reply placeholder covers the first-token wait and is replaced only by the current reply', async ({ page }) => {
@@ -111,4 +118,17 @@ test('advisor dark workspace keeps saved messages and prompts without opening a 
   await expect(page.getByRole('log')).toContainText('Câu trả lời đã lưu từ máy chủ.');
   await reviewResponsive(page, 'P10', '.advisor-page');
   expect(fixture.sockets).toHaveLength(0);
+});
+
+test('advisor shows privacy retention notice and deletes saved session after confirmation', async ({ page }) => {
+  const fixture = await advisorFixture(page);
+  await page.goto('/advisor?sessionId=21');
+  await expect(page.getByText(/180 ngày/)).toBeVisible();
+  await page.getByRole('button', { name: 'Xóa hội thoại này', exact: true }).click();
+  await page.getByRole('button', { name: 'Hủy', exact: true }).click();
+  expect(fixture.requests.some(req => req.method === 'DELETE')).toBe(false);
+  await page.getByRole('button', { name: 'Xóa hội thoại này', exact: true }).click();
+  await page.getByRole('button', { name: 'Xác nhận xóa', exact: true }).click();
+  await expect(page).toHaveURL(/\/advisor$/);
+  expect(fixture.requests.some(req => req.method === 'DELETE' && req.path.endsWith('/chat/sessions/21'))).toBe(true);
 });

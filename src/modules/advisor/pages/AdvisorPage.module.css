@@ -121,6 +121,11 @@
   font-size: var(--text-sm);
   font-weight: 500;
 }
+.page :global(.advisor-delete-confirm) {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 
 /* Chat Layout & Header */
 .page :global(.advisor-chat) {
@@ -208,15 +213,15 @@
   flex-shrink: 0;
   max-width: min(85%, 72ch);
   padding: 18px 22px;
-  border: 1px solid var(--ce-border);
-  background: var(--ce-bg-nav);
-  border-radius: 16px 16px 16px 4px;
+  border: 1px solid var(--line);
+  background: var(--secondary);
+  border-radius: 0;
   align-self: flex-start;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: none;
 }
 .page :global(.advisor-message p) {
   white-space: pre-wrap;
-  color: var(--ce-text-primary);
+  color: var(--ink);
   font-size: var(--text-md);
   line-height: 1.62;
   letter-spacing: -0.005em;
@@ -225,9 +230,9 @@
 .page :global(.advisor-message.user) {
   align-self: flex-end;
   max-width: min(80%, 65ch);
-  background: var(--ce-c-subtle);
-  border-color: var(--ce-c-border);
-  border-radius: 16px 16px 4px 16px;
+  background: var(--surface);
+  border-color: var(--line);
+  border-radius: 0;
 }
 .page :global(.advisor-message.user p) {
   color: var(--ce-text-primary);

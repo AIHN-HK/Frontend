@@ -114,6 +114,10 @@ export function createAdvisorController(options: AdvisorControllerOptions) {
     socket.on('auth_refreshed', () => { if (!active()) return; clearTimeout(authDeadline); publish({ connection: 'ready', authPending: false, notice: isBusy(current.phase) ? current.notice : null }); });
     socket.on('error', value => {
       if (!active()) return;
+      if (isRecord(value) && value.code === 'CHAT_QUOTA_EXCEEDED') {
+        finish('failed', `Bạn đã dùng hết lượt hỏi trong 24 giờ. Hãy thử lại sau.${current.turn ? ` ${retainedQuestion}` : ''}`);
+        return;
+      }
       const auth = isRecord(value) && typeof value.message === 'string' && /authenticat|authentication|renewal|access denied/i.test(value.message);
       finish('failed', `Chưa xác nhận được câu trả lời. ${retainedQuestion}`);
       if (auth) { clearTimeout(authDeadline); publish({ connection: 'auth', authPending: false, notice: `Cần xác thực lại để tiếp tục hội thoại.${current.turn ? ` ${retainedQuestion}` : ''}` }); }

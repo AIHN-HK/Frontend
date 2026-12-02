@@ -1,15 +1,41 @@
-import { Link } from 'react-router';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { Button, Input } from 'antd';
+import { useAuth } from '@/modules/auth';
+import { useHttpClient } from '@/shared/api/api-context';
+import { ApiError } from '@/shared/api/api-error';
 import { usePageEntrance } from '@/shared/ui/ce/usePageEntrance';
 import { paths } from '@/routes/paths';
-import { useProfileQuery } from '@/modules/profile';
+import { deleteAccount, useProfileQuery } from '@/modules/profile';
 import { appearanceCustomizationEnabled, choices, defaultAppearance, setAppearance, useAppearance } from '@/shared/appearance/appearance';
 import './settings.css';
 import styles from './SettingsPage.module.css';
 export function SettingsPage() {
   const appearance = useAppearance(),
-    profile = useProfileQuery();
+    profile = useProfileQuery(),
+    auth = useAuth(),
+    http = useHttpClient(),
+    navigate = useNavigate();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const root = usePageEntrance(profile.data ? profile.data.email : 'loading');
+
+  const removeAccount = async () => {
+    if (!password.trim() || deleting) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteAccount(http, password);
+      await auth.logout();
+      await navigate(paths.home, { replace: true });
+    } catch (error) {
+      setDeleteError(error instanceof ApiError ? error.message : 'Chưa xóa được tài khoản. Kiểm tra lại mật khẩu và thử lại.');
+    } finally {
+      setDeleting(false);
+    }
+  };
   const fields = {
     preset: 'Giao diện',
     accent: 'Điểm nhấn',
@@ -98,7 +124,49 @@ export function SettingsPage() {
       </section>}
       <section data-ce-enter="">
         <h2>Bảo mật và dữ liệu</h2>
-        <p>Chưa hỗ trợ đổi mật khẩu, cài thông báo, xuất PDF hay xóa tài khoản ở đây.</p>
+        <p>
+          Hồ sơ cá nhân, kết quả Holland và lộ trình học tập được lưu trong suốt thời gian bạn sử dụng tài khoản. Lịch sử hội thoại AI không hoạt động tự động xóa sau 180 ngày; hệ thống không gửi họ tên, email, ngày sinh, số điện thoại hay địa chỉ tới dịch vụ AI.
+        </p>
+        <p>
+          Để đặt lại mật khẩu, sử dụng luồng <Link to={paths.forgotPassword}>Quên mật khẩu</Link>. Tính năng xuất báo cáo PDF và cài đặt thông báo chưa hỗ trợ trực tiếp tại đây.
+        </p>
+        <div className={styles.deleteBox}>
+          {!confirmOpen ? (
+            <Button danger onClick={() => { setConfirmOpen(true); setDeleteError(null); }}>
+              Xóa tài khoản và toàn bộ dữ liệu
+            </Button>
+          ) : (
+            <form
+              className={styles.deleteForm}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void removeAccount();
+              }}
+            >
+              <p role="note">
+                Thao tác này xóa vĩnh viễn tài khoản, kết quả bài làm, mục tiêu nghề nghiệp và toàn bộ hội thoại tư vấn của bạn.
+              </p>
+              <label>
+                Nhập mật khẩu hiện tại để xác nhận
+                <Input.Password
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete="current-password"
+                  disabled={deleting}
+                />
+              </label>
+              {deleteError && <p role="alert">{deleteError}</p>}
+              <div className={styles.deleteActions}>
+                <Button danger htmlType="submit" disabled={deleting || !password.trim()}>
+                  {deleting ? 'Đang xóa…' : 'Xác nhận xóa vĩnh viễn'}
+                </Button>
+                <Button htmlType="button" disabled={deleting} onClick={() => { setConfirmOpen(false); setPassword(''); setDeleteError(null); }}>
+                  Hủy
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
       </section>
     </div>
   );

@@ -1,3 +1,4 @@
+import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
 import { useRef } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { paths } from '@/routes/paths';
@@ -36,7 +37,7 @@ export function HistoryPage() {
           <p className="history-count" role="status">Đã tải {items.length} lần làm · Hiển thị {filteredTests.length} mục</p>
           {!items.length ? <div className="history-state"><p>Làm một bài trắc nghiệm để bắt đầu.</p><Link className="btn btn-secondary" to={paths.assessment}>Làm trắc nghiệm</Link></div> : !filteredTests.length ? <p className="history-state">Chưa có lần làm khớp bộ lọc trong các mục đã tải.</p> : filteredTests.map(item => <article data-ce-enter="" className="history-card" key={item.attemptId} aria-label={`Lần làm #${item.attemptId}`}>
             <div className="history-card-main"><span className="history-icon test"><Icon name="history" /></span><div><h2>Hoàn thành Trắc nghiệm Holland · Lần làm #{item.attemptId}</h2><p>{item.primaryAnalyze?.title || 'Chưa có phần diễn giải kết quả.'}</p>{item.primaryAnalyze?.code && <p className="history-meta">Mã phân tích: {item.primaryAnalyze.code}</p>}<p className="history-meta">{analysisLabels[item.analyzeType]}</p></div></div>
-            <div className="history-card-side"><p className="history-meta">Hoàn thành: {item.finishAt}</p><Link className="history-result" to={paths.assessmentResult(item.attemptId)}>Xem kết quả<span aria-hidden="true">→</span></Link></div>
+            <div className="history-card-side"><p className="history-meta">Hoàn thành: {formatVietnamDateTime(item.finishAt)}</p><Link className="history-result" to={paths.assessmentResult(item.attemptId)}>Xem kết quả<span aria-hidden="true">→</span></Link></div>
           </article>)}
           {tests.isError && <div className="history-state" role="alert"><p>{tests.isFetchNextPageError ? 'Chưa tải được trang tiếp. Các lần làm đã tải vẫn còn.' : 'Chưa cập nhật được lịch sử. Các lần làm đã tải vẫn còn.'}</p><Button disabled={tests.isFetching} onClick={() => { if (tests.isFetchNextPageError) void loadMore(); else void tests.refetch(); }}>{tests.isFetchNextPageError ? 'Tải lại trang tiếp' : 'Tải lại lịch sử'}</Button></div>}
           {tests.hasNextPage && !tests.isFetchNextPageError && <Button className="history-more" disabled={tests.isFetching} onClick={() => { void loadMore(); }}>{tests.isFetchingNextPage ? 'Đang tải thêm…' : 'Xem thêm'}</Button>}

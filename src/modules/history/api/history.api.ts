@@ -17,12 +17,27 @@ export async function readTestHistoryPage(http: AxiosInstance, cursor: HistoryCu
   return { items, nextCursor: null };
 }
 
+export async function readChatPages(http: AxiosInstance, path: string, signal: AbortSignal, invalidMessage: string): Promise<unknown[]> {
+  const items: unknown[] = [];
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  for (;;) {
+    const response = await http.get<unknown>(path, cursor ? { signal, params: { cursor } } : { signal });
+    const body = historyRecord(response.data);
+    if (response.status !== 200 || body.status !== 200 || !Array.isArray(body.data)) throw new ApiError('configuration', invalidMessage);
+    items.push(...body.data);
+    const next: unknown = response.headers?.['x-next-cursor'];
+    if (next === undefined) return items;
+    if (typeof next !== 'string' || !/^-?\d{1,15}:[1-9]\d{0,9}$/.test(next) || !body.data.length || seen.has(next)) throw new ApiError('configuration', invalidMessage);
+    seen.add(next);
+    cursor = next;
+  }
+}
+
 export async function readChatHistory(http: AxiosInstance, signal: AbortSignal): Promise<ChatHistoryItem[]> {
-  const response = await http.get<unknown>('/api/v1/chat/sessions', { signal });
-  const body = historyRecord(response.data);
-  if (response.status !== 200 || body.status !== 200 || !Array.isArray(body.data)) throw new ApiError('configuration', 'Dữ liệu phiên tư vấn không hợp lệ.');
+  const items = await readChatPages(http, '/api/v1/chat/sessions', signal, 'Dữ liệu phiên tư vấn không hợp lệ.');
   const seen = new Set<number>();
-  return body.data.map((value: unknown): ChatHistoryItem => {
+  return items.map((value: unknown): ChatHistoryItem => {
     const item = historyRecord(value);
     if (!positiveId(item.id) || (item.title !== null && typeof item.title !== 'string') || (item.status !== 'ACTIVE' && item.status !== 'CLOSED') || !isHistoryTimestamp(item.createdAt)) throw new ApiError('configuration', 'Dữ liệu phiên tư vấn không hợp lệ.');
     return { id: item.id, title: item.title, status: item.status, createdAt: item.createdAt };

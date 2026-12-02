@@ -1,3 +1,4 @@
+import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
 import type { CSSProperties } from 'react';
 import { Button } from 'antd';
 import { Link, useParams } from 'react-router';
@@ -11,7 +12,8 @@ import { RadarChart } from '@/shared/ui/ce/RadarChart';
 import { RiasecBar } from '@/shared/ui/ce/RiasecBar';
 import { ShowcaseCard } from '@/shared/ui/ce/ShowcaseCard';
 import { TimelineSidebar } from '@/shared/ui/ce/TimelineSidebar';
-import student from '@/assets/aihn/hero-student.png';
+import { HollandShowcase } from '../../testing/components/HollandShowcase';
+import student from '@/assets/aihn/notebook-open-book.jpg';
 import { useAssessmentAnalysisQuery, useAssessmentNormalizationQuery, useAssessmentResultQuery } from '../../queries/assessment.queries';
 import { riasecCodes } from '../../model/assessment.types';
 import type { AssessmentAnalysisItem, RiasecCode } from '../../model/assessment.types';
@@ -59,7 +61,7 @@ export function AssessmentResultPage() {
           <div className={styles['ar-topcode-trio']}>{dominant.map(code => <span data-result-item="" key={code} className={styles['ar-topcode-badge']} style={trait(code)}><strong>{code}</strong><small>{riasecGroups[code].name}</small></span>)}</div>
           <h1 className={styles['ar-archetype-title']}>TopCode: {ready.topCode}</h1>
           <p className={styles['ar-archetype-desc']}>Kết quả đã lưu của lần làm #{ready.attemptId}. Điểm số phản ánh các lựa chọn Có trong từng nhóm.</p>
-          <div className={styles.metadata}>{normalization && <span>{normalization.totalQuestions} câu hỏi trong bản ghi lần làm</span>}{analysis.isSuccess && <span>Hoàn thành ngày {analysis.data.finishAt}</span>}</div>
+          <div className={styles.metadata}>{normalization && <span>{normalization.totalQuestions} câu hỏi trong bản ghi lần làm</span>}{analysis.isSuccess && <span>Hoàn thành ngày {formatVietnamDateTime(analysis.data.finishAt)}</span>}</div>
         </ShowcaseCard></div>
         <section className={styles['ar-scores-section']} aria-label="Sáu nhóm sở thích" data-result-enter="">
           <h2 className={styles['ar-section-title']}>Điểm sáu nhóm Holland</h2>
@@ -73,10 +75,12 @@ export function AssessmentResultPage() {
         {!normalization && <section className={styles.inlineState}>{snapshot.isPending ? <p role="status">Đang chuẩn bị biểu đồ…</p> : <><h2>Chưa hiển thị được biểu đồ</h2><p>Chưa đọc được bộ câu hỏi Có/Không để tính tỷ lệ. Điểm đã lưu vẫn hiển thị bên trên.</p><Button onClick={() => void snapshot.refetch()}>Tải lại biểu đồ</Button></>}</section>}
         {chart && <div className={styles.mobileRadar}>{chart}</div>}
         <section className={styles.analysis}><h2>{cases.length ? 'Góc nhìn từ bài làm' : 'Các nhóm sở thích nổi bật'}</h2>
+          {items.length > 0 && <p className={styles.meta}>Phần diễn giải dùng nội dung hướng dẫn hiện hành.</p>}
           {analysis.isPending ? <p role="status">Đang tải phần diễn giải…</p> : analysis.isError ? <div className={styles.inlineState}><p>Chưa tải được phần diễn giải.</p><Button onClick={() => void analysis.refetch()}>Tải lại phần diễn giải</Button></div> : items.length === 0 ? <div className={styles.inlineState}><p>Chưa có phần diễn giải cho bài này.</p><Button onClick={() => void analysis.refetch()}>Tải lại phần diễn giải</Button></div> : <div className={styles.analysisGrid}>{cases.length ? cases.map(item => <AnalysisCard key={item.code} item={item}/>) : dominant.map(code => { const item=items.find(item => item.code === code); return item ? <AnalysisCard key={code} item={item} code={code}/> : <article key={code} className={styles.analysisCard}><h3>{riasecGroups[code].name} ({code})</h3><p>Chưa có nội dung phân tích cho nhóm {code}.</p></article>; })}</div>}
         </section>
         <section className={styles.bridge} data-result-enter=""><h2>Bạn muốn tìm hiểu gì tiếp?</h2><p>Xem nghề được gợi ý hoặc cùng AIHN trao đổi từ kết quả này.</p><div className={styles.actions}><Link className={styles.primaryLink} to={paths.recommendations}>Xem nghề phù hợp</Link><Link className={styles.link} to={paths.careerProfile}>Cập nhật hồ sơ</Link><Link className={styles.link} to={paths.advisor}>Hỏi AIHN</Link></div></section>
-        <div className={styles.actions}><Button disabled title="Xuất PDF chưa sẵn sàng">Tải báo cáo PDF</Button>{back}<Link className={styles.link} to={paths.assessment}>Làm trắc nghiệm</Link></div>
+        <section className={styles.analysis} aria-label="Gợi ý bước tiếp theo"><HollandShowcase /></section>
+        <div className={styles.actions}><Button disabled title="Xuất PDF chưa sẵn sàng" aria-describedby="pdf-export-note">Tải báo cáo PDF</Button>{back}<Link className={styles.link} to={paths.assessment}>Làm trắc nghiệm</Link><span id="pdf-export-note" className={styles.meta}>Tính năng xuất PDF đang được hoàn thiện.</span></div>
       </div>
     </CareerScreenFrame>
   </div>;

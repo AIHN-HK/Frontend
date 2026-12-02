@@ -1,31 +1,61 @@
-/* Scoped admin palette/layout from design-reference/styles/admin.css. */
+/* Scoped admin palette/layout aligned with Soft Ivory. */
 .admin-theme {
-  --bg-app: #F8FAFC;
-  --bg-surface: #FFFFFF;
-  --bg-surface-subtle: #F1F5F9;
-  --bg-surface-hover: #F1F5F9;
-  --border-default: #E2E8F0;
-  --border-subtle: #E2E8F0;
-  --border-strong: #CBD5E1;
-  --text-primary: #172033;
-  --text-secondary: #5B6475;
-  --text-muted: #5B6475;
-  --primary: #0F766E;
-  --primary-hover: #0F766E;
-  --primary-subtle: #E6F4F2;
-  --primary-border: #B7E4DD;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --sidebar-width: 240px;
+  --bg-app: var(--paper);
+  --bg-app-deep: var(--paper-alt);
+  --bg-surface: var(--surface);
+  --bg-surface-secondary: var(--paper-alt);
+  --bg-surface-subtle: #F7EFE2;
+  --bg-surface-hover: #EFE4D2;
+  --border-default: var(--line);
+  --border-subtle: rgba(26, 32, 54, 0.08);
+  --border-strong: rgba(26, 32, 54, 0.28);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-soft);
+  --text-muted: var(--ink-soft);
+  --primary: var(--accent);
+  --primary-hover: var(--accent-hover);
+  --primary-subtle: var(--accent-soft);
+  --primary-border: rgba(43, 63, 140, 0.28);
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --sidebar-width: 248px;
   --sidebar-compact-width: 64px;
-  --header-height: 56px;
+  --header-height: 64px;
 }
-.admin-theme .workspace-content { padding: 24px 32px; }
-.admin-theme .card { box-shadow: none; }
+.admin-theme .workspace-content {
+  padding: 32px 40px;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.admin-theme .card { box-shadow: none; border-radius: 0; }
 .admin-theme .preview-welcome { background: var(--bg-surface); }
-.admin-theme .brand-badge { border-radius: 6px; }
-.admin-theme .workspace-sidebar .nav-item { border-radius: 8px; }
+.admin-theme .brand-badge { border-radius: 0; background: var(--ink); color: var(--paper); }
+.admin-theme .workspace-sidebar { background: var(--paper-alt); }
+.admin-theme .workspace-sidebar .nav-item {
+  border-radius: 0;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid rgba(26, 32, 54, 0.08);
+  padding-left: 11px;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.admin-theme .workspace-sidebar .nav-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-left-color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.admin-theme .workspace-header {
+  padding: 0 40px;
+}
+.admin-theme .workspace-header .account-controls {
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+}
 @media (max-width: 768px) {
+  .admin-theme .workspace-header { padding: 0 16px; }
   .admin-theme .workspace-content { padding: 24px 16px; }
 }

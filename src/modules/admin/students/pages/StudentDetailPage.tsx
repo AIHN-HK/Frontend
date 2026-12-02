@@ -1,3 +1,4 @@
+import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
 import { z } from 'zod';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { paths } from '@/routes/paths';
@@ -116,9 +117,7 @@ export function StudentDetailPage() {
                         <tr key={attempt.id}>
                           <td>#{attempt.id}</td>
                           <td>
-                            {new Date(attempt.finishAt).toLocaleString('vi-VN', {
-                              timeZone: 'Asia/Ho_Chi_Minh',
-                            })}
+                            {formatVietnamDateTime(attempt.finishAt)}
                           </td>
                           <td>{attempt.result.topCode}</td>
                           <td>{attempt.totalQuestions}</td>

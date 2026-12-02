@@ -1,7 +1,7 @@
 import type { Page, WebSocketRoute } from '@playwright/test';
 export type AdvisorOptions = { authenticated?: boolean; owner?: number; assessment?: boolean; sessionsStatus?: number; messagesStatus?: number; sessions?: unknown; messages?: unknown; messagesGate?: Promise<void>; mode?: 'complete' | 'hold' | 'failed' | 'silent' | 'early' | 'waiting'; connectedOwner?: number; connectGate?: Promise<void>; long?: boolean };
 export async function advisorFixture(page: Page, options: AdvisorOptions = {}) {
-  const requests: { path: string; method: string }[] = [], commands: { event: string; data: Record<string, unknown> }[] = [], sockets: WebSocketRoute[] = [], handshakes: { token: string }[] = [], closed: number[] = [];
+  const requests: { path: string; method: string }[] = [], deleteBodies: unknown[] = [], commands: { event: string; data: Record<string, unknown> }[] = [], sockets: WebSocketRoute[] = [], handshakes: { token: string }[] = [], closed: number[] = [];
   const stored = new Map<number, unknown[]>(), sessions = [{ id: 21, title: 'Phiên tư vấn đã lưu', status: 'CLOSED', createdAt: '2026-10-13T07:00:00.000Z' }];
   stored.set(21, [{ id: 1, sessionId: 21, content: options.long ? 'Câu hỏi đã lưu rất dài '.repeat(100) : 'Câu hỏi đã lưu', role: 'user', createdAt: '2026-10-13T07:00:01Z', checkpoint: 1 }, { id: 2, sessionId: 21, content: options.long ? 'Nội dung AI đã lưu rất dài '.repeat(180) : 'Câu trả lời đã lưu từ máy chủ.', role: 'assistant', createdAt: '2026-10-13T07:00:02Z', checkpoint: 0 }]);
   let nextSession = 100, nextMessage = 3, turn = 0;
@@ -15,8 +15,23 @@ export async function advisorFixture(page: Page, options: AdvisorOptions = {}) {
     if (path.endsWith('/refresh')) data = { accessToken: 'rotated-access', refreshToken: 'rotated-refresh' };
     if (path.endsWith('/history-by-user')) data = { formattedHistory: options.assessment === false ? [] : [{ attemptId: 812, finishAt: '14/10/2026', analyzeType: 'NORMAL', primaryAnalyze: null }], pageInfo: { hasNext: false, nextCursor: null } };
     if (path.endsWith('/chat/sessions')) { status = options.sessionsStatus ?? 200; data = options.sessions ?? (owner === 71 ? [...sessions].reverse() : []); }
+    const deleteSessionMatch = method === 'DELETE' ? path.match(/\/chat\/sessions\/(\d+)$/) : null;
+    if (deleteSessionMatch) {
+      const id = Number(deleteSessionMatch[1]);
+      const idx = sessions.findIndex(item => item.id === id);
+      if (idx !== -1) sessions.splice(idx, 1);
+      stored.delete(id);
+      data = { sessionId: id };
+    }
     if (/\/chat\/sessions\/\d+\/messages$/.test(path)) { const id = Number(path.split('/').at(-2)), captured = options.messages ?? stored.get(id) ?? []; await options.messagesGate; status = options.messagesStatus ?? (owner === 71 && stored.has(id) ? 200 : 403); data = captured; }
-    if (path.endsWith('/me')) data = { fullname: `Học sinh ${owner}`, phone: null, address: null, gender: null, class: null, email: 'a@example.test' };
+    if (path.endsWith('/me')) {
+      if (method === 'DELETE') {
+        deleteBodies.push(request.postDataJSON());
+        data = { deleted: true };
+      } else {
+        data = { fullname: `Học sinh ${owner}`, phone: null, address: null, gender: null, class: null, email: 'a@example.test' };
+      }
+    }
     try { await route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify({ status, data }) }); } catch { /* cancelled query */ }
   });
   await page.routeWebSocket('ws://localhost:3000/socket.io/**', ws => {
@@ -47,5 +62,5 @@ export async function advisorFixture(page: Page, options: AdvisorOptions = {}) {
       if (event === 'stop_generation') emit('generation_stopped', { sessionId, turnId: activeTurn }, index);
     });
   });
-  return { requests, commands, sockets, handshakes, closed, emit, stored, sessions, current: () => ({ sessionId: nextSession - 1, turnId: `turn-${turn}` }) };
+  return { requests, deleteBodies, commands, sockets, handshakes, closed, emit, stored, sessions, current: () => ({ sessionId: nextSession - 1, turnId: `turn-${turn}` }) };
 }

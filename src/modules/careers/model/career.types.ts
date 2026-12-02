@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { IconName } from '@/shared/ui/Icon';
 
 export const riasecLabels = { R: 'Thực tế', I: 'Nghiên cứu', A: 'Nghệ thuật', S: 'Xã hội', E: 'Quản lý', C: 'Nghiệp vụ' } as const;
 export type Riasec = keyof typeof riasecLabels;
@@ -10,6 +11,13 @@ export const categories = [
   { id: 'business', name: 'Kinh doanh & Quản trị', icon: '📈' },
 ] as const;
 export type CategoryId = typeof categories[number]['id'];
+export const categoryIcons: Record<CategoryId, IconName> = {
+  technology: 'code',
+  data: 'chart',
+  creative: 'layers',
+  health: 'activity',
+  business: 'briefcase',
+};
 
 export function isPreviewCareerId(id: string | undefined): id is string {
   return typeof id === 'string' && id.length <= 80 && /^preview-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id);

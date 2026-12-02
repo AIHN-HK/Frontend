@@ -5,16 +5,18 @@ import type { ThemeConfig } from 'antd';
 import '@/shared/styles/ce-base.css';
 
 const careerTheme: ThemeConfig = {
-  algorithm: theme.darkAlgorithm,
+  algorithm: theme.defaultAlgorithm,
   token: {
-    colorBgContainer: '#161618',
-    colorBgElevated: '#1f1f24',
-    colorBorder: 'rgba(255,255,255,0.12)',
-    colorText: '#d4d4d8',
-    colorPrimary: '#8b5cf6',
-    borderRadius: 10,
+    colorBgContainer: '#FFFDF9',
+    colorBgElevated: '#FFFDF9',
+    colorBorder: '#E3D8C6',
+    colorText: '#1A2036',
+    colorTextSecondary: '#4A5068',
+    colorPrimary: '#2B3F8C',
+    borderRadius: 0,
     controlHeight: 44,
-    fontSize: 16,
+    fontSize: 15,
+    fontFamily: "'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif",
   },
 };
 

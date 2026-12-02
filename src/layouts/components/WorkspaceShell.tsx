@@ -43,10 +43,12 @@ function Navigation({ items, onNavigate }: { items: NavigationItem[]; onNavigate
 export function WorkspaceShell({
   admin = false,
   items,
+  account,
   children,
 }: {
   admin?: boolean;
   items: NavigationItem[];
+  account?: ReactNode;
   children: ReactNode;
 }) {
   const appearance = useAppearance();
@@ -85,6 +87,7 @@ export function WorkspaceShell({
           <span className="header-title">{admin ? 'Không gian quản trị' : 'Không gian sinh viên'}</span>
           <div className="header-actions">
             {preview && <Badge>Bản xem trước</Badge>}
+            {account}
             <Button
               variant="ghost"
               className="menu-trigger"

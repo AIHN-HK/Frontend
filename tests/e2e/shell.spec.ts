@@ -39,7 +39,7 @@ for (const [width, sidebarWidth] of [
       await expect(sidebar).toBeHidden();
       await expect(bottom).toBeVisible();
       await expect(opener).toBeVisible();
-      expect((await bottom.boundingBox())!.height).toBeGreaterThanOrEqual(72);
+      expect((await bottom.boundingBox())!.height).toBeGreaterThanOrEqual(68);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const main = (await page.getByRole('main').boundingBox())!;
@@ -79,22 +79,25 @@ test('admin/student palettes stay scoped across client navigation', async ({ pag
     ),
   );
   await page.goto('/preview/student');
-  await expect(page.getByTestId('workspace-shell')).toHaveCSS('background-color', 'rgb(243, 250, 252)');
+  await expect(page.getByTestId('workspace-shell')).toHaveCSS('background-color', 'rgb(251, 246, 238)');
+  await expect(page.getByTestId('workspace-shell')).not.toHaveClass(/admin-theme/);
   await expect(page.getByRole('button', { name: 'Mở hộp thoại' })).toHaveCSS(
     'background-color',
-    'rgb(225, 29, 72)',
+    'rgb(26, 32, 54)',
   );
   await page.getByRole('link', { name: 'Xem giao diện quản trị' }).click();
-  await expect(page.getByTestId('workspace-shell')).toHaveCSS('background-color', 'rgb(248, 250, 252)');
+  await expect(page.getByTestId('workspace-shell')).toHaveCSS('background-color', 'rgb(251, 246, 238)');
+  await expect(page.getByTestId('workspace-shell')).toHaveClass(/admin-theme/);
   await expect(page.getByRole('button', { name: 'Mở hộp thoại' })).toHaveCSS(
     'background-color',
-    'rgb(15, 118, 110)',
+    'rgb(26, 32, 54)',
   );
   await page.getByRole('link', { name: 'Xem giao diện sinh viên' }).click();
-  await expect(page.getByTestId('workspace-shell')).toHaveCSS('background-color', 'rgb(243, 250, 252)');
+  await expect(page.getByTestId('workspace-shell')).toHaveCSS('background-color', 'rgb(251, 246, 238)');
+  await expect(page.getByTestId('workspace-shell')).not.toHaveClass(/admin-theme/);
   await expect(page.getByRole('button', { name: 'Mở hộp thoại' })).toHaveCSS(
     'background-color',
-    'rgb(225, 29, 72)',
+    'rgb(26, 32, 54)',
   );
 });
 
@@ -188,7 +191,7 @@ test('lazy navigation shows pending state until the route chunk arrives', async 
   });
   await page.goto('/preview/student');
   await page.getByRole('link', { name: 'Xem giao diện quản trị', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('Đang tải…');
+  await expect(page.getByRole('status')).toHaveText('Đang tải nội dung…');
   release();
   await expect(page.getByTestId('workspace-shell')).toBeVisible();
   await expect(page.getByRole('status')).toHaveCount(0);

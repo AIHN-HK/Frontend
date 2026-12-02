@@ -29,7 +29,7 @@ export function AdvisorComposer({ ownerId, sessionId, live, hollandReady, view, 
         if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); }
       }} />
       {draft.content.length > 8000 && <p className="advisor-caption text-xs" role="alert">Tối đa 8.000 ký tự.</p>}
-      <div className="advisor-composer-actions"><span className="advisor-caption text-xs">Enter để gửi · Shift+Enter xuống dòng</span><Button htmlType="submit" className="text-base" disabled={!canWrite || !validQuestion(draft.content)}>Gửi</Button></div>
+      <div className="advisor-composer-actions"><span className="advisor-caption text-xs">Enter để gửi · Shift+Enter xuống dòng{!historical && ' · Hạn chế nhập thông tin cá nhân.'}</span><Button htmlType="submit" className="text-base" disabled={!canWrite || !validQuestion(draft.content)}>Gửi</Button></div>
     </form>
   </div>;
 }

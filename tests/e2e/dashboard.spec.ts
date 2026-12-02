@@ -23,7 +23,7 @@ async function fixture(page: Page, options: Options = {}) {
 
 test('new user and unfinished-only history get honest empty state and next action', async ({ page }) => {
   const calls = await fixture(page); await page.goto('/dashboard');
-  await expect(page.getByRole('heading', { name: 'Xin chào, Học sinh kiểm thử 👋' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Xin chào, Học sinh kiểm thử' })).toBeVisible();
   await expect(page.getByText('Làm trắc nghiệm để bắt đầu', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Chưa tìm được bài đang làm.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Làm trắc nghiệm' })).toHaveAttribute('href', '/assessment');
@@ -98,7 +98,8 @@ test('switching from A to B never exposes cached A snapshot', async ({ page }) =
   const options: Options = { history: { formattedHistory: [result] } };
   await fixture(page, options); await page.goto('/dashboard');
   await expect(page.getByText('Mã phân tích: ISA')).toBeVisible();
-  await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
+  await page.getByRole('banner').locator('button[aria-haspopup="menu"]').click();
+  await page.getByRole('menuitem', { name: 'Đăng xuất', exact: true }).click();
   await expect(page).toHaveURL(/\/login/);
   options.ownerId = 72; options.fullname = 'Tài khoản B'; options.history = { formattedHistory: [] };
   await page.getByLabel('Email').fill('b@example.test');
@@ -120,9 +121,9 @@ test('long profile and analysis wrap, and unavailable tabs remain keyboard acces
   await expect(last).toHaveAttribute('aria-selected', 'true');
   await last.press('ArrowRight'); await expect(page.getByRole('tab').nth(0)).toBeFocused();
   expect(await page.getByRole('tab').nth(0).evaluate(node => getComputedStyle(node).outlineStyle)).toBe('solid');
-  await page.getByRole('button', { name: 'Mở menu phụ' }).click();
-  await expect(page.getByRole('navigation', { name: 'Điều hướng bổ sung' })).toBeVisible(); await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Mở menu phụ' })).toBeFocused();
+  await page.getByRole('button', { name: 'Mở menu' }).click();
+  await expect(page.getByRole('navigation', { name: 'Điều hướng di động' })).toBeVisible(); await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Mở menu' })).toBeFocused();
 });
 
 for (const width of [320, 390, 768, 769, 1024, 1025, 1440]) {

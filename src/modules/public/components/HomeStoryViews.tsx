@@ -13,7 +13,7 @@ export function HomeStoryViews({active,id}:{active:number;id:string}) {
         </div>
         <div hidden={active !== 1} id={`${id}-view-1`} role="region" aria-label="Minh họa bước 2" className={styles["product-story-view"] + " " + (active === 1 ? styles.active : "")} data-step="1">
           <div className={styles["riasec-result-mock"]}>
-            <div style={{"fontSize": "var(--text-sm)", "fontWeight": "700", "color": "#7a74cb", "textTransform": "uppercase", "marginBottom": "12px"}}>
+            <div style={{"fontSize": "var(--text-sm)", "fontWeight": "700", "color": "#5eead4", "textTransform": "uppercase", "marginBottom": "12px"}}>
               {"Hồ sơ minh họa"}
             </div>
             <h3 style={{"fontFamily": "var(--font-family-serif)", "fontSize": "var(--text-xl)", "color": "#ffffff", "marginBottom": "20px"}}>
@@ -21,7 +21,7 @@ export function HomeStoryViews({active,id}:{active:number;id:string}) {
             </h3>
             <div style={{"display": "flex", "flexDirection": "column", "gap": "14px"}}>
               <div>
-                <div style={{"display": "flex", "justifyContent": "space-between", "fontSize": "var(--text-sm)", "marginBottom": "4px", "color": "#c2bdd8"}}>
+                <div style={{"display": "flex", "justifyContent": "space-between", "fontSize": "var(--text-sm)", "marginBottom": "4px", "color": "#cbd5e1"}}>
                   <span>
                     {"Nghiên cứu (I)"}
                   </span>
@@ -30,12 +30,12 @@ export function HomeStoryViews({active,id}:{active:number;id:string}) {
                   </strong>
                 </div>
                 <div style={{"height": "6px", "background": "rgba(255,255,255,0.1)", "borderRadius": "99px"}}>
-                  <div style={{"width": "92%", "height": "100%", "background": "#06b6d4", "borderRadius": "99px"}}>
+                  <div style={{"width": "92%", "height": "100%", "background": "#38bdf8", "borderRadius": "99px"}}>
                   </div>
                 </div>
               </div>
               <div>
-                <div style={{"display": "flex", "justifyContent": "space-between", "fontSize": "var(--text-sm)", "marginBottom": "4px", "color": "#c2bdd8"}}>
+                <div style={{"display": "flex", "justifyContent": "space-between", "fontSize": "var(--text-sm)", "marginBottom": "4px", "color": "#cbd5e1"}}>
                   <span>
                     {"Nghệ thuật (A)"}
                   </span>
@@ -44,12 +44,12 @@ export function HomeStoryViews({active,id}:{active:number;id:string}) {
                   </strong>
                 </div>
                 <div style={{"height": "6px", "background": "rgba(255,255,255,0.1)", "borderRadius": "99px"}}>
-                  <div style={{"width": "84%", "height": "100%", "background": "#ec4899", "borderRadius": "99px"}}>
+                  <div style={{"width": "84%", "height": "100%", "background": "#fb7185", "borderRadius": "99px"}}>
                   </div>
                 </div>
               </div>
               <div>
-                <div style={{"display": "flex", "justifyContent": "space-between", "fontSize": "var(--text-sm)", "marginBottom": "4px", "color": "#c2bdd8"}}>
+                <div style={{"display": "flex", "justifyContent": "space-between", "fontSize": "var(--text-sm)", "marginBottom": "4px", "color": "#cbd5e1"}}>
                   <span>
                     {"Xã hội (S)"}
                   </span>
@@ -58,7 +58,7 @@ export function HomeStoryViews({active,id}:{active:number;id:string}) {
                   </strong>
                 </div>
                 <div style={{"height": "6px", "background": "rgba(255,255,255,0.1)", "borderRadius": "99px"}}>
-                  <div style={{"width": "73%", "height": "100%", "background": "#3b82f6", "borderRadius": "99px"}}>
+                  <div style={{"width": "73%", "height": "100%", "background": "#5eead4", "borderRadius": "99px"}}>
                   </div>
                 </div>
               </div>
@@ -68,7 +68,7 @@ export function HomeStoryViews({active,id}:{active:number;id:string}) {
         <div hidden={active !== 2} id={`${id}-view-2`} role="region" aria-label="Minh họa bước 3" className={styles["product-story-view"] + " " + (active === 2 ? styles.active : "")} data-step="2">
           <div className={styles["career-match-mock"]}>
             <div style={{"display": "flex", "justifyContent": "space-between", "alignItems": "center", "marginBottom": "12px"}}>
-              <span style={{"fontSize": "var(--text-sm)", "color": "#7a74cb", "fontWeight": "700", "textTransform": "uppercase"}}>
+              <span style={{"fontSize": "var(--text-sm)", "color": "#5eead4", "fontWeight": "700", "textTransform": "uppercase"}}>
                 {"Nghề được gợi ý"}
               </span>
               <span style={{"fontSize": "var(--text-sm)", "fontWeight": "800", "color": "#34d399", "background": "rgba(16, 185, 129, 0.2)", "padding": "4px 10px", "borderRadius": "99px"}}>
@@ -78,17 +78,17 @@ export function HomeStoryViews({active,id}:{active:number;id:string}) {
             <h3 style={{"fontFamily": "var(--font-family-serif)", "fontSize": "var(--text-xl)", "color": "#ffffff", "marginBottom": "10px"}}>
               {"Kỹ sư phần mềm"}
             </h3>
-            <p style={{"fontSize": "var(--text-base)", "color": "#c2bdd8", "lineHeight": "1.5", "marginBottom": "16px"}}>
+            <p style={{"fontSize": "var(--text-base)", "color": "#cbd5e1", "lineHeight": "1.5", "marginBottom": "16px"}}>
               {"Trong ví dụ này, nghề được gợi ý từ sở thích nghiên cứu và giải quyết vấn đề."}
             </p>
-            <div style={{"background": "rgba(255,255,255,0.05)", "padding": "12px 16px", "borderRadius": "12px", "fontSize": "var(--text-sm)", "color": "#ffffff"}}>
+            <div style={{"background": "rgba(255,255,255,0.06)", "padding": "12px 16px", "borderRadius": "12px", "fontSize": "var(--text-sm)", "color": "#ffffff"}}>
               {"Xem công việc, kỹ năng và nguồn tham khảo."}
             </div>
           </div>
         </div>
         <div hidden={active !== 3} id={`${id}-view-3`} role="region" aria-label="Minh họa bước 4" className={styles["product-story-view"] + " " + (active === 3 ? styles.active : "")} data-step="3">
           <div className={styles["skill-gap-mock"]}>
-            <div style={{"fontSize": "var(--text-sm)", "color": "#7a74cb", "fontWeight": "700", "textTransform": "uppercase", "marginBottom": "12px"}}>
+            <div style={{"fontSize": "var(--text-sm)", "color": "#5eead4", "fontWeight": "700", "textTransform": "uppercase", "marginBottom": "12px"}}>
               {"Kỹ năng cần rèn thêm"}
             </div>
             <h3 style={{"fontFamily": "var(--font-family-serif)", "fontSize": "var(--text-lg)", "color": "#ffffff", "marginBottom": "16px"}}>
@@ -106,8 +106,8 @@ export function HomeStoryViews({active,id}:{active:number;id:string}) {
                   {"✓ Lập trình cơ bản"}
                 </div>
               </div>
-              <div style={{"background": "rgba(217, 70, 239, 0.1)", "border": "1px solid rgba(217, 70, 239, 0.25)", "padding": "12px", "borderRadius": "12px"}}>
-                <div style={{"fontSize": "var(--text-xs)", "fontWeight": "700", "color": "#f0abfc", "marginBottom": "6px"}}>
+              <div style={{"background": "rgba(245, 158, 11, 0.12)", "border": "1px solid rgba(245, 158, 11, 0.28)", "padding": "12px", "borderRadius": "12px"}}>
+                <div style={{"fontSize": "var(--text-xs)", "fontWeight": "700", "color": "#fbbf24", "marginBottom": "6px"}}>
                   {"CẦN RÈN THÊM"}
                 </div>
                 <div style={{"fontSize": "var(--text-sm)", "color": "#ffffff"}}>
@@ -122,7 +122,7 @@ export function HomeStoryViews({active,id}:{active:number;id:string}) {
         </div>
         <div hidden={active !== 4} id={`${id}-view-4`} role="region" aria-label="Minh họa bước 5" className={styles["product-story-view"] + " " + (active === 4 ? styles.active : "")} data-step="4">
           <div className={styles["roadmap-mock"]}>
-            <div style={{"fontSize": "var(--text-sm)", "color": "#7a74cb", "fontWeight": "700", "textTransform": "uppercase", "marginBottom": "12px"}}>
+            <div style={{"fontSize": "var(--text-sm)", "color": "#5eead4", "fontWeight": "700", "textTransform": "uppercase", "marginBottom": "12px"}}>
               {"Lộ trình cá nhân"}
             </div>
             <h3 style={{"fontFamily": "var(--font-family-serif)", "fontSize": "var(--text-lg)", "color": "#ffffff", "marginBottom": "16px"}}>
@@ -138,15 +138,15 @@ export function HomeStoryViews({active,id}:{active:number;id:string}) {
                 {"Java và cấu trúc dữ liệu"}
               </div>
               <div style={{"display": "flex", "alignItems": "center", "gap": "10px", "color": "#ffffff"}}>
-                <span style={{"width": "8px", "height": "8px", "borderRadius": "50%", "background": "#7a74cb"}}>
+                <span style={{"width": "8px", "height": "8px", "borderRadius": "50%", "background": "#5eead4"}}>
                 </span>
                 <strong>
                   {"Học kỳ tới:"}
                 </strong>
                 {"Cơ sở dữ liệu và RESTful API"}
               </div>
-              <div style={{"display": "flex", "alignItems": "center", "gap": "10px", "opacity": "0.6"}}>
-                <span style={{"width": "8px", "height": "8px", "borderRadius": "50%", "background": "#666"}}>
+              <div style={{"display": "flex", "alignItems": "center", "gap": "10px", "opacity": "0.7"}}>
+                <span style={{"width": "8px", "height": "8px", "borderRadius": "50%", "background": "#94a3b8"}}>
                 </span>
                 <strong>
                   {"Mục tiêu năm 3:"}
@@ -158,13 +158,13 @@ export function HomeStoryViews({active,id}:{active:number;id:string}) {
         </div>
         <div hidden={active !== 5} id={`${id}-view-5`} role="region" aria-label="Minh họa bước 6" className={styles["product-story-view"] + " " + (active === 5 ? styles.active : "")} data-step="5">
           <div className={styles["ai-chat-mock"]}>
-            <div style={{"fontSize": "var(--text-sm)", "color": "#7a74cb", "fontWeight": "700", "textTransform": "uppercase", "marginBottom": "12px"}}>
+            <div style={{"fontSize": "var(--text-sm)", "color": "#5eead4", "fontWeight": "700", "textTransform": "uppercase", "marginBottom": "12px"}}>
               {"Hỏi AIHN từ hồ sơ đã lưu"}
             </div>
             <div style={{"background": "rgba(255,255,255,0.06)", "padding": "12px 16px", "borderRadius": "14px", "fontSize": "var(--text-sm)", "color": "#ffffff", "marginBottom": "10px"}}>
               {"“Vì sao nghề kỹ sư phần mềm được gợi ý?”"}
             </div>
-            <div style={{"background": "rgba(81, 77, 140, 0.25)", "border": "1px solid rgba(122, 116, 203, 0.3)", "padding": "14px 16px", "borderRadius": "14px", "fontSize": "var(--text-sm)", "lineHeight": "1.5", "color": "#e2dff0"}}>
+            <div style={{"background": "rgba(15, 110, 101, 0.25)", "border": "1px solid rgba(94, 234, 212, 0.28)", "padding": "14px 16px", "borderRadius": "14px", "fontSize": "var(--text-sm)", "lineHeight": "1.5", "color": "#e2e8f0"}}>
               {"AIHN dựa vào kết quả và hồ sơ đã lưu. Mở Hỏi AIHN để trao đổi."}
             </div>
           </div>

@@ -1,6 +1,8 @@
+import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
 import { CareerAnalyticsPanel, CareerDashboardSummary } from '@/modules/career-platform';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import homeMentorSession from '@/assets/aihn/team-laptop-collab.jpg';
 import gsap from 'gsap';
 import { paths } from '@/routes/paths';
 import { Icon } from '@/shared/ui/Icon';
@@ -37,7 +39,7 @@ export function DashboardPage() {
     historyError
   ) : latest ? (
     <>
-      <p className={[styles['dashboard-source']].join(' ')}>Hoàn thành: {latest.finishAt} · Nguồn: lịch sử trắc nghiệm</p>
+      <p className={[styles['dashboard-source']].join(' ')}>Hoàn thành: {formatVietnamDateTime(latest.finishAt)} · Nguồn: lịch sử trắc nghiệm</p>
       {latest.primaryAnalyze ? (
         <>
           <h3>{latest.primaryAnalyze.title}</h3>
@@ -86,13 +88,16 @@ export function DashboardPage() {
           <div className={[styles['db-greeting-title']].join(' ')}>
             <h1>
               Xin chào
-              {profile.isSuccess && profile.data.fullname.trim() ? `, ${profile.data.fullname}` : ', bạn'} 👋
+              {profile.isSuccess && profile.data.fullname.trim() ? `, ${profile.data.fullname}` : ', bạn'}
             </h1>
             {profile.isSuccess && profile.data.class !== null && (
               <span className={[styles['dashboard-journey']].join(' ')}>Học sinh lớp {profile.data.class}</span>
             )}
           </div>
           <p>Bạn có thể bắt đầu từ điều mình đang tò mò.</p>
+        </div>
+        <div className={styles['db-greeting-photo']} aria-hidden="true">
+          <img src={homeMentorSession} alt="" />
         </div>
       </section>
       <CareerDashboardSummary resultPath={resultPath} hasResult={Boolean(latest)} />
@@ -232,7 +237,6 @@ export function DashboardPage() {
                 <p>Cùng gỡ điều còn phân vân</p>
               </div>
             </div>
-            <span className={[styles['dashboard-context']].join(' ')}>Trao đổi với AIHN</span>
             <p className={[styles['dashboard-advisor-note']].join(' ')}>
               Đọc lại hội thoại cũ hoặc hỏi AIHN về điều còn phân vân.
             </p>
@@ -252,7 +256,7 @@ export function DashboardPage() {
                 <Icon name="check" />
                 <div>
                   <p>Hoàn thành trắc nghiệm Holland</p>
-                  <p className={[styles['dashboard-source']].join(' ')}>{latest.finishAt}</p>
+                  <p className={[styles['dashboard-source']].join(' ')}>{formatVietnamDateTime(latest.finishAt)}</p>
                   <Link className={['btn', 'btn-ghost'].join(' ')} to={resultPath}>
                     Xem kết quả
                   </Link>

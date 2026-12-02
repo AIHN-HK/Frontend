@@ -34,9 +34,9 @@ export function LoginPage() {
     {(location.state as { passwordResetComplete?: unknown } | null)?.passwordResetComplete === true && <p role="status">Đã đổi mật khẩu. Đăng nhập bằng mật khẩu mới.</p>}
     {new URLSearchParams(location.search).get('returnTo')?.startsWith(paths.guestAssessmentClaim) && <p role="note">Đăng nhập hoặc đăng ký để lưu kết quả rồi tiếp tục phần vừa chọn. Bài vẫn được giữ trong tab này.</p>}
     <div className="login-intro" data-ce-enter="">
-      <span className="brand-badge" aria-hidden="true">AI</span>
+      <span className="auth-eyebrow">TÀI KHOẢN AIHN</span>
       <h1>Đăng nhập</h1>
-      <p>Mừng bạn trở lại.</p>
+      <p><em>Mừng bạn trở lại.</em></p>
     </div>
     <form data-ce-enter="" className="login-form" noValidate onSubmit={event => {
       if (pending.current) { event.preventDefault(); return; }
@@ -63,8 +63,6 @@ export function LoginPage() {
       {error && <p className="login-error" role="alert">{error}</p>}
       <Button className="btn btn-primary login-submit" htmlType="submit" disabled={isSubmitting}>{isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập'}</Button>
     </form>
-    <div className={styles.oauth}><span>hoặc</span><Button disabled>Đăng nhập với Google</Button><p>Chưa hỗ trợ đăng nhập bằng Google.</p></div>
     <p className="login-signup">Chưa có tài khoản? <Link to={withAuthReturn(paths.signup, location.search)}>Đăng ký</Link></p>
-    <div className="login-home"><Link to={paths.home}>← Về trang chủ</Link></div>
   </div>;
 }

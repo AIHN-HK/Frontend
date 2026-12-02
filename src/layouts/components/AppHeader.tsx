@@ -27,8 +27,13 @@ export function AppHeader({ account, brandTo = paths.dashboard }: { account?: Re
     if (event.key === 'Escape' && open) { setOpen(false); opener.current?.focus(); }
   }}>
     <div className={styles.container}>
-      <Link to={brandTo} className={styles.brand} aria-label={brandTo === paths.home ? 'AIHN Career · Trang chủ' : 'AIHN Career · Trang của tôi'}><span aria-hidden="true" />AIHN Career</Link>
-      <nav className={styles.primary} aria-label="Điều hướng AIHN">{primary.map(item => <NavLink key={item.path} to={item.path} className={({ isActive }) => isActive ? styles.active : undefined}>{item.label}</NavLink>)}{isAdmin && <NavLink to={paths.admin}>Quản trị</NavLink>}</nav>
+      <Link to={brandTo} className={styles.brand} aria-label={brandTo === paths.home ? 'AIHN Career · Trang chủ' : 'AIHN Career · Trang của tôi'}>
+        aihn career<span aria-hidden="true">.</span>
+      </Link>
+      <nav className={styles.primary} aria-label="Điều hướng AIHN">
+        {primary.map(item => <NavLink key={item.path} to={item.path} className={({ isActive }) => isActive ? styles.active : undefined}>{item.label}</NavLink>)}
+        {isAdmin && <NavLink to={paths.admin} className={({ isActive }) => isActive ? styles.active : undefined}>Quản trị</NavLink>}
+      </nav>
       <div className={styles.actions}>
         {account}
         <button ref={opener} className={styles.toggle} type="button" aria-label={open ? 'Đóng menu phụ' : 'Mở menu phụ'} aria-expanded={open} aria-controls="career-navigation" onClick={() => setOpen(value => !value)}>☰</button>

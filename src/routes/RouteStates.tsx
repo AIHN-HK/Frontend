@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigation, useRouteError } from 'react-router';
+import { useIsFetching } from '@tanstack/react-query';
 import { AsyncState } from '@/shared/ui/AsyncState';
 import { Button } from '@/shared/ui/Button';
 import { paths } from './paths';
@@ -30,9 +32,42 @@ export function RoutePending() {
   </main>;
 }
 
+function TopProgressBar({ active }: { active: boolean }) {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(active), active ? 300 : 0);
+    return () => window.clearTimeout(timer);
+  }, [active]);
+
+  if (!active || !visible) return null;
+  return (
+    <div className="route-progress" role="status" aria-live="polite" aria-busy="true">
+      <span className="sr-only">Đang tải nội dung…</span>
+    </div>
+  );
+}
+
 export function RootRoute() {
   const navigation = useNavigation();
-  const { pathname } = useLocation();
-  const careerShell = /^\/(dashboard|career-profile|assessment|history|advisor|careers|recommendations|roadmap|settings)(\/|$)/.test(pathname);
-  return <>{!careerShell && <AccountControls />}{navigation.state === 'loading' && <div className="route-progress" role="status">Đang tải…</div>}<Outlet /></>;
+  const fetching = useIsFetching();
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  }, [pathname, hash]);
+
+  const integratedShell =
+    pathname === '/' ||
+    /^\/(about|preview\/home|dashboard|career-profile|assessment|history|advisor|careers|recommendations|roadmap|settings|admin)(\/|$)/.test(pathname);
+  const loading = navigation.state === 'loading' || fetching > 0;
+  return (
+    <>
+      {!integratedShell && <AccountControls />}
+      <TopProgressBar active={loading} />
+      <Outlet />
+    </>
+  );
 }

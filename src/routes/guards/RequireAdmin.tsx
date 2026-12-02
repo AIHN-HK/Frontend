@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
+import { AccountControls } from '@/modules/auth';
 import { useSession } from '@/shared/session/session';
 import { useAdminIdentity } from '@/modules/admin';
 import { ApiError } from '@/shared/api/api-error';
@@ -33,7 +34,7 @@ export function RequireAdmin() {
     );
   return (
     <div key={`${current.user.id}-${current.revision}`}>
-      <Outlet />
+      <Outlet context={{ account: <AccountControls /> }} />
     </div>
   );
 }
