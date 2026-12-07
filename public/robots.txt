@@ -1,6 +1,14 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /preview
 Disallow: /dashboard
 Disallow: /career-profile
 Disallow: /settings
+Disallow: /advisor
+Disallow: /history
+Disallow: /recommendations
+Disallow: /roadmap
+Disallow: /assessment/results
+Disallow: /assessment/claim
+Disallow: /assessment/guest-result
