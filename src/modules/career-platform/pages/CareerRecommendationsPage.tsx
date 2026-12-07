@@ -25,7 +25,7 @@ export function CareerRecommendationsPage() {
   const [filter,setFilter] = useState<'all'|'scored'|'missing'>('all');
   const { recommendationId } = useParams(),
     history = useAssessmentHistoryQuery(),
-    command = usePlatformCommand();
+    command = usePlatformCommand<RecommendationRun>();
   const result = usePlatformQuery(
     "recommendations",
     recommendationId
@@ -44,6 +44,9 @@ export function CareerRecommendationsPage() {
   const current = useSession();
   const run = result.data && result.data.userId === current.user?.id && (!recommendationId || result.data.id === recommendationId) ? result.data : null;
   const mismatched = Boolean(result.data && !run);
+  const scores = Object.values(run?.input.normalized ?? {});
+  const flatResult = run?.algorithmVersion === hollandRecommendationVersion &&
+    run.items.length === 0 && scores.length === 6 && scores.every(score => score === scores[0]);
   return (
     <PlatformFrame title="Những nghề nên tìm hiểu thêm" className={styles.page} animationKey={run?.id} sidebar={<TimelineSidebar steps={[
         {id:'result',title:'Holland',description:'Kết quả đầu vào',status:run?'completed':'pending'},
@@ -79,7 +82,7 @@ export function CareerRecommendationsPage() {
               <p>
                 Lần làm #{latest.attemptId} · {formatVietnamDateTime(latest.finishAt)}
               </p>
-              <Button
+              {!(flatResult && run?.attemptId === latest.attemptId) && <Button
                 disabled={command.isPending}
                 onClick={() =>
                   command.mutate({
@@ -91,7 +94,7 @@ export function CareerRecommendationsPage() {
                 }
               >
                 <ShinyText>Xem nghề phù hợp</ShinyText>
-              </Button>
+              </Button>}
             </>
           ) : (
             <>
@@ -100,10 +103,10 @@ export function CareerRecommendationsPage() {
             </>
           )}
           <Link to={paths.careerProfile}>Cập nhật kỹ năng và mục tiêu</Link>
-          <CommandState error={command.error} success={command.isSuccess} />
+          <CommandState error={command.error} success={Boolean(command.data?.items.length)} />
         </section>
       )}
-      <div className={styles.filters} aria-label="Lọc gợi ý">{([['all','Tất cả'],['scored','Có điểm xếp hạng'],['missing','Cần bổ sung dữ liệu']] as const).map(([value,label]) => <Button key={value} variant="secondary" aria-pressed={filter===value} onClick={() => setFilter(value)}>{label}</Button>)}</div>
+      {Boolean(run?.items.length) && <div className={styles.filters} aria-label="Lọc gợi ý">{([['all','Tất cả'],['scored','Có điểm xếp hạng'],['missing','Cần bổ sung dữ liệu']] as const).map(([value,label]) => <Button key={value} variant="secondary" aria-pressed={filter===value} onClick={() => setFilter(value)}>{label}</Button>)}</div>}
       {mismatched && <p role="alert">Bản gợi ý này không thuộc tài khoản hoặc đường dẫn đang mở.</p>}
       {run && run.items.length > 0 && !run.items.some(item => filter==='all'||(filter==='scored'&&item.score!==null)||(filter==='missing'&&item.missing.length>0)) && <p role="status">Thử mở rộng bộ lọc một chút.</p>}
       {result.isSuccess && !run && !mismatched && <p>Chưa có gợi ý nào. Dùng kết quả Holland để bắt đầu.</p>}
@@ -112,6 +115,7 @@ export function CareerRecommendationsPage() {
           run={run}
           currentRevision={profile.data?.revision}
           filter={filter}
+          flatResult={flatResult}
         />
       )}
       <footer className={styles.sourceFooter}><SourceNote /></footer>
@@ -122,10 +126,12 @@ function ExplainedRun({
   run,
   currentRevision,
   filter,
+  flatResult,
 }: {
   run: RecommendationRun;
   currentRevision: number | undefined;
   filter: 'all'|'scored'|'missing';
+  flatResult: boolean;
 }) {
   const holland = run.algorithmVersion === hollandRecommendationVersion;
   return (
@@ -144,9 +150,17 @@ function ExplainedRun({
             "· Hồ sơ đã thay đổi. Bạn có thể tạo gợi ý mới."}
         </p>
         <Link to={`/recommendations/${run.id}`}>Liên kết bản gợi ý</Link>
-        {!run.items.length && <p role="status">Sáu điểm Holland hoặc dữ liệu nghề hiện chưa đủ độ phân biệt để xếp hạng.</p>}
       </section>
-      <div className={`platform-grid ${styles['rec-grid']}`}>
+      {run.items.length === 0 ? (
+        <section className="platform-card">
+          <h2>Chưa có gợi ý nghề cho lượt này</h2>
+          <p role="status">{flatResult
+            ? 'Tỷ lệ trả lời Có bằng nhau ở cả sáu nhóm Holland. Kết quả này chưa cho thấy nhóm sở thích nào nổi bật để xếp hạng nghề.'
+            : 'Dữ liệu của lượt này chưa đủ để xếp hạng nghề.'}</p>
+          <div><Link to={paths.careers}>Khám phá danh mục nghề</Link></div>
+          {flatResult && <div><Link to={paths.assessment}>Làm lại trắc nghiệm Holland</Link></div>}
+        </section>
+      ) : <div className={`platform-grid ${styles['rec-grid']}`}>
         {run.items.map((item, index) => (
           (filter==='all'||(filter==='scored'&&item.score!==null)||(filter==='missing'&&item.missing.length>0)) && <SpotlightCard className={`platform-card ${styles['career-card']}`} key={item.careerId}>
             <h2>
@@ -210,7 +224,7 @@ function ExplainedRun({
             </details>
           </SpotlightCard>
         ))}
-      </div>
+      </div>}
     </>
   );
 }
