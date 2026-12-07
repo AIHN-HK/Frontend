@@ -17,6 +17,7 @@ function clearUserDrafts(userId: number | undefined) {
     `aihn.career.task.v1.${userId}.`,
     `aihn.advisor.draft.v1.${userId}.`,
     `aihn.assessment.boolean.v1.${userId}`,
+    `aihn.assessment.start.v1.${userId}`,
     `aihn.profile.draft.v1.${userId}`,
   ];
   for (const storage of [window.sessionStorage, window.localStorage]) {
