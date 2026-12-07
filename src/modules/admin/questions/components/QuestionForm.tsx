@@ -13,10 +13,12 @@ export function QuestionForm({
   item,
   locked,
   reload,
+  onClose,
 }: {
   item: QuestionRecord | null;
   locked: boolean;
   reload: () => Promise<boolean>;
+  onClose?: () => void;
 }) {
   const initial = {
       content: item?.content ?? '',
@@ -130,9 +132,16 @@ export function QuestionForm({
             </button>
           </>
         )}
-        <button className="btn btn-primary" disabled={locked || draft.review || command.busy}>
-          Lưu câu hỏi
-        </button>
+        <div className="admin-toolbar">
+          <button className="btn btn-primary" disabled={locked || draft.review || command.busy}>
+            Lưu câu hỏi
+          </button>
+          {onClose && (
+            <button type="button" className="btn btn-secondary" disabled={command.busy} onClick={onClose}>
+              Đóng
+            </button>
+          )}
+        </div>
       </form>
     </section>
   );

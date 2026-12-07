@@ -55,7 +55,7 @@ export function AssessmentResultPage() {
       {id:'roadmap',title:'Lộ trình',description:'Mục tiêu phát triển',status:'pending'},
     ]} radar={chart}/> }>
       <div className={styles.content}>
-        <div data-result-enter=""><ShowcaseCard media={<img src={student} alt="Sinh viên AIHN Career · ảnh minh họa"/>} badge={dominant.join(' · ')}>
+        <div data-result-enter=""><ShowcaseCard media={<img src={student} alt="Học sinh AIHN Career · ảnh minh họa"/>} badge={dominant.join(' · ')}>
           <div className={styles.confirmed}><LottieIllustration kind="complete" size={48} /><span>Bài trắc nghiệm đã hoàn thành</span></div>
           <p className={styles['ar-topcode-label']}>Kết quả Holland</p>
           <div className={styles['ar-topcode-trio']}>{dominant.map(code => <span data-result-item="" key={code} className={styles['ar-topcode-badge']} style={trait(code)}><strong>{code}</strong><small>{riasecGroups[code].name}</small></span>)}</div>
@@ -80,7 +80,7 @@ export function AssessmentResultPage() {
         </section>
         <section className={styles.bridge} data-result-enter=""><h2>Bạn muốn tìm hiểu gì tiếp?</h2><p>Xem nghề được gợi ý hoặc cùng AIHN trao đổi từ kết quả này.</p><div className={styles.actions}><Link className={styles.primaryLink} to={paths.recommendations}>Xem nghề phù hợp</Link><Link className={styles.link} to={paths.careerProfile}>Cập nhật hồ sơ</Link><Link className={styles.link} to={paths.advisor}>Hỏi AIHN</Link></div></section>
         <section className={styles.analysis} aria-label="Gợi ý bước tiếp theo"><HollandShowcase /></section>
-        <div className={styles.actions}><Button disabled title="Xuất PDF chưa sẵn sàng" aria-describedby="pdf-export-note">Tải báo cáo PDF</Button>{back}<Link className={styles.link} to={paths.assessment}>Làm trắc nghiệm</Link><span id="pdf-export-note" className={styles.meta}>Tính năng xuất PDF đang được hoàn thiện.</span></div>
+        <div className={styles.actions}><Button variant="secondary" onClick={() => window.print()}>In / lưu PDF</Button>{back}<Link className={styles.link} to={paths.assessment}>Làm trắc nghiệm</Link></div>
       </div>
     </CareerScreenFrame>
   </div>;

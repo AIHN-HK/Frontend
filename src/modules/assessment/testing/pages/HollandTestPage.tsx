@@ -306,13 +306,13 @@ function HollandTest({ scope }: { scope: AssessmentScope }) {
         )}
         {blockedStart ? <div className={styles.notice}><p>Chưa xác nhận lần làm trước. Không có mã nên chưa tìm lại được bài đang làm.</p><Button variant="secondary" onClick={() => setConfirmDiscard(true)}>Bắt đầu bài mới</Button></div> : <div className={styles.startActions}>
           <Button className={styles.start} disabled={locked} aria-label={hasAnswered ? 'Tiếp tục' : busy === 'start' ? 'Đang bắt đầu…' : startCheckpoint.kind === 'ready' ? `Tiếp tục lần làm #${startCheckpoint.attempt?.id}` : 'Bắt đầu'} onClick={() => { if (draft) setOverview(false); else void begin(); }}>{hasAnswered ? `Tiếp tục (${completed}/${draft!.totalQuestions} câu)` : busy === 'start' ? 'Đang bắt đầu…' : startCheckpoint.kind === 'ready' ? `Tiếp tục lần làm #${startCheckpoint.attempt?.id}` : 'Bắt đầu làm bài'}</Button>
-          {!incompatible && !confirmDiscard && (draft || resumable) && <Button variant="secondary" disabled={locked} onClick={() => setConfirmDiscard(true)}>Làm lại bài test</Button>}
+          {!incompatible && !confirmDiscard && (draft || resumable) && <Button variant="secondary" disabled={locked} onClick={() => setConfirmDiscard(true)}>Làm lại trắc nghiệm</Button>}
         </div>}
         {!hasAnswered && <>
           <p className={styles.help}>Trả lời đủ các câu, có ít nhất một lựa chọn Có. Bạn có thể tạm dừng rồi tiếp tục trên thiết bị này.</p>
           <figure className={styles.welcomeFigure}>
             <img src={careerGoalsImg} alt="Học sinh tìm hiểu sở thích và định hướng nghề nghiệp" />
-            <figcaption>FIG. · KHÁM PHÁ SỞ THÍCH HOLLAND RIASEC</figcaption>
+            <figcaption>HÌNH · KHÁM PHÁ SỞ THÍCH HOLLAND RIASEC</figcaption>
           </figure>
           <div className={styles.outcomes}>
             <h2>Bạn sẽ nhận được gì</h2>

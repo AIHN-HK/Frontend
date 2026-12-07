@@ -4,6 +4,11 @@ import { AdminDataState } from '../../components/AdminDataState';
 import { questionBankSchema } from '../model/question.schema';
 import { QuestionForm } from '../components/QuestionForm';
 import '../../components/admin-pages.css';
+const dimensionLabels: Record<string, string> = {
+  PERSONA: 'Tôi là người',
+  ABILITY: 'Tôi có thể',
+  INTEREST: 'Tôi thích',
+};
 export function QuestionsPage() {
   const query = useAdminQuery(['questions'], '/api/v1/admin/questions', questionBankSchema),
     [q, setQ] = useState(''),
@@ -77,7 +82,7 @@ export function QuestionsPage() {
                           <td>#{row.id}</td>
                           <td>{row.content}</td>
                           <td>{row.type}</td>
-                          <td>{row.dimension ?? 'Chưa xác định'}</td>
+                          <td>{row.dimension ? (dimensionLabels[row.dimension] ?? row.dimension) : 'Chưa xác định'}</td>
                           <td>{row.used ? 'Đã sử dụng' : row.editable ? 'Có thể sửa' : 'Đang khóa'}</td>
                           <td>
                             <button
@@ -103,6 +108,7 @@ export function QuestionsPage() {
                   item={item}
                   locked={selected !== null && !item?.editable}
                   reload={reload}
+                  onClose={() => setSelected(undefined)}
                 />
               )}
               <section className="admin-panel">

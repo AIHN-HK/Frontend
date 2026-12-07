@@ -91,9 +91,18 @@ export function ContentEditor({ record, reload }: { record: ContentRecord; reloa
           <>
             <details>
               <summary>Nội dung đã lưu gần nhất</summary>
-              <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                {JSON.stringify(record, null, 2)}
-              </pre>
+              <dl>
+                <dt>Tiêu đề nhóm</dt>
+                <dd>{record.title}</dd>
+                <dt>Đặc điểm</dt>
+                <dd>{record.personality.join('; ')}</dd>
+                <dt>Thế mạnh</dt>
+                <dd>{record.strengths.join('; ')}</dd>
+                <dt>Điều có thể rèn thêm</dt>
+                <dd>{record.weaknesses.join('; ')}</dd>
+                <dt>Nghề tham khảo</dt>
+                <dd>{record.careers.join('; ')}</dd>
+              </dl>
             </details>
             <button
               type="button"

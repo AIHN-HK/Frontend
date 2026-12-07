@@ -69,7 +69,7 @@ export function AboutPage() {
             <div className={styles.infoCard}>
               <h3>Không cần tài khoản (lưu 24 giờ)</h3>
               <p>
-                Bài làm ở chế độ khách được giữ tạm trên trình duyệt (sessionStorage 24 giờ); chỉ lưu
+                Bài làm ở chế độ khách được giữ tạm trên trình duyệt tối đa 24 giờ; chỉ lưu
                 lâu dài khi bạn chủ động đăng ký tài khoản.
               </p>
             </div>

@@ -84,7 +84,7 @@ export function WorkspaceShell({
           <Link className="mobile-brand" to={paths.home}>
             <Brand admin={admin} />
           </Link>
-          <span className="header-title">{admin ? 'Không gian quản trị' : 'Không gian sinh viên'}</span>
+          <span className="header-title">{admin ? 'Không gian quản trị' : 'Không gian học sinh'}</span>
           <div className="header-actions">
             {preview && <Badge>Bản xem trước</Badge>}
             {account}
