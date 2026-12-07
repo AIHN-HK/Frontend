@@ -23,7 +23,7 @@ export function AdvisorComposer({ ownerId, sessionId, live, hollandReady, view, 
       <Button className="text-sm" disabled={messages.isFetching || sessionId === null} onClick={async () => { const result = await messages.refetch(); setChecked(result.isSuccess); }}>Kiểm tra lịch sử</Button>
       {checked && live && <Button className="text-sm" onClick={() => { store.write(draft.content, false); setChecked(false); }}>Đã kiểm tra lịch sử</Button>}
     </div>}
-    <form onSubmit={event => { event.preventDefault(); const active = store.read(); if (!canWrite || active.needsReview || active.blocked || !validQuestion(active.content)) return; setChecked(false); store.write('', false); controller.askOrConnect(active.content, messages.data?.map(item => item.id) ?? []); }}>
+    <form onSubmit={event => { event.preventDefault(); const active = store.read(); if (!canWrite || active.needsReview || active.blocked || !validQuestion(active.content)) return; setChecked(false); store.write('', false); if (!controller.askOrConnect(active.content, messages.data?.map(item => item.id) ?? [])) { store.write(active.content, false); } }}>
       <label htmlFor="advisor-question" className="text-sm">Câu hỏi của bạn</label>
       <Input.TextArea id="advisor-question" rows={2} value={draft.content} disabled={historical || busy || draft.blocked} placeholder="Viết điều bạn muốn hỏi về học tập hoặc chọn nghề…" onChange={event => { store.write(event.target.value, draft.needsReview); }} onFocus={event => { event.currentTarget.scrollIntoView({ block: 'nearest' }); }} onKeyDown={event => {
         if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); }
