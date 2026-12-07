@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
-import { performRegisteredLogout } from '@/shared/session/auth-actions';
+import { performRegisteredLogout, useAuthNotice } from '@/shared/session/auth-actions';
 import { session, useSession } from '@/shared/session/session';
 import styles from './SiteHeader.module.css';
 
@@ -13,6 +13,9 @@ const SITE_PATHS = {
   login: '/login',
   dashboard: '/dashboard',
   careerProfile: '/career-profile',
+  roadmap: '/roadmap',
+  history: '/history',
+  settings: '/settings',
   assessment: '/assessment',
   recommendations: '/recommendations',
   careers: '/careers',
@@ -38,6 +41,7 @@ export function SiteHeader({
   onLogout?: () => Promise<void> | void;
 }) {
   const { status, user } = useSession();
+  const authNotice = useAuthNotice();
   const isAuthenticated = status === 'authenticated';
   const isAdmin = isAuthenticated && user?.role === 'ADMIN';
   const [open, setOpen] = useState(false);
@@ -212,6 +216,30 @@ export function SiteHeader({
                   >
                     Hồ sơ
                   </Link>
+                  <Link
+                    role="menuitem"
+                    to={SITE_PATHS.roadmap}
+                    aria-current={pathname === SITE_PATHS.roadmap ? 'page' : undefined}
+                    onClick={close}
+                  >
+                    Lộ trình
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    to={SITE_PATHS.history}
+                    aria-current={pathname === SITE_PATHS.history ? 'page' : undefined}
+                    onClick={close}
+                  >
+                    Lịch sử
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    to={SITE_PATHS.settings}
+                    aria-current={pathname === SITE_PATHS.settings ? 'page' : undefined}
+                    onClick={close}
+                  >
+                    Cài đặt
+                  </Link>
                   <button
                     role="menuitem"
                     type="button"
@@ -290,6 +318,27 @@ export function SiteHeader({
               >
                 Hồ sơ
               </Link>
+              <Link
+                to={SITE_PATHS.roadmap}
+                aria-current={pathname === SITE_PATHS.roadmap ? 'page' : undefined}
+                onClick={close}
+              >
+                Lộ trình
+              </Link>
+              <Link
+                to={SITE_PATHS.history}
+                aria-current={pathname === SITE_PATHS.history ? 'page' : undefined}
+                onClick={close}
+              >
+                Lịch sử
+              </Link>
+              <Link
+                to={SITE_PATHS.settings}
+                aria-current={pathname === SITE_PATHS.settings ? 'page' : undefined}
+                onClick={close}
+              >
+                Cài đặt
+              </Link>
               <button
                 type="button"
                 className={styles.mobileLogoutBtn}
@@ -311,6 +360,11 @@ export function SiteHeader({
             </>
           )}
         </nav>
+      )}
+      {authNotice && (
+        <p className={styles.authNotice} role="alert">
+          {authNotice}
+        </p>
       )}
     </header>
   );
