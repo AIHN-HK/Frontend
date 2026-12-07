@@ -4,7 +4,7 @@ import { useSession } from '@/shared/session/session';
 import { useState } from 'react';
 import { TimelineSidebar } from '@/shared/ui/ce/TimelineSidebar';
 import styles from './CareerRecommendationsPage.module.css';
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { useAssessmentHistoryQuery } from "@/modules/assessment";
 import { paths } from "@/routes/paths";
 import { Button } from "@/shared/ui/ce/Button";
@@ -24,8 +24,10 @@ import {
 export function CareerRecommendationsPage() {
   const [filter,setFilter] = useState<'all'|'scored'|'missing'>('all');
   const { recommendationId } = useParams(),
+    [searchParams] = useSearchParams(),
     history = useAssessmentHistoryQuery(),
     command = usePlatformCommand<RecommendationRun>();
+  const requestedCareerId = searchParams.get('career');
   const result = usePlatformQuery(
     "recommendations",
     recommendationId
@@ -106,7 +108,13 @@ export function CareerRecommendationsPage() {
           <CommandState error={command.error} success={Boolean(command.data?.items.length)} />
         </section>
       )}
-      {Boolean(run?.items.length) && <div className={styles.filters} aria-label="Lọc gợi ý">{([['all','Tất cả'],['scored','Có điểm xếp hạng'],['missing','Cần bổ sung dữ liệu']] as const).map(([value,label]) => <Button key={value} variant="secondary" aria-pressed={filter===value} onClick={() => setFilter(value)}>{label}</Button>)}</div>}
+      {Boolean(run?.items.length) && (() => {
+        const hasMissing = run!.items.some(item => item.missing.length > 0);
+        const options = hasMissing
+          ? ([['all','Tất cả'],['scored','Có điểm xếp hạng'],['missing','Cần bổ sung dữ liệu']] as const)
+          : ([['all','Tất cả'],['scored','Có điểm xếp hạng']] as const);
+        return <div className={styles.filters} aria-label="Lọc gợi ý">{options.map(([value,label]) => <Button key={value} variant="secondary" aria-pressed={filter===value} onClick={() => setFilter(value)}>{label}</Button>)}</div>;
+      })()}
       {mismatched && <p role="alert">Bản gợi ý này không thuộc tài khoản hoặc đường dẫn đang mở.</p>}
       {run && run.items.length > 0 && !run.items.some(item => filter==='all'||(filter==='scored'&&item.score!==null)||(filter==='missing'&&item.missing.length>0)) && <p role="status">Thử mở rộng bộ lọc một chút.</p>}
       {result.isSuccess && !run && !mismatched && <p>Chưa có gợi ý nào. Dùng kết quả Holland để bắt đầu.</p>}
@@ -116,6 +124,8 @@ export function CareerRecommendationsPage() {
           currentRevision={profile.data?.revision}
           filter={filter}
           flatResult={flatResult}
+          showPermalink={!recommendationId}
+          requestedCareerId={requestedCareerId}
         />
       )}
       <footer className={styles.sourceFooter}><SourceNote /></footer>
@@ -127,19 +137,26 @@ function ExplainedRun({
   currentRevision,
   filter,
   flatResult,
+  showPermalink,
+  requestedCareerId,
 }: {
   run: RecommendationRun;
   currentRevision: number | undefined;
   filter: 'all'|'scored'|'missing';
   flatResult: boolean;
+  showPermalink: boolean;
+  requestedCareerId: string | null;
 }) {
   const holland = run.algorithmVersion === hollandRecommendationVersion;
+  const matchedRequested = requestedCareerId
+    ? run.items.find((item) => item.careerId === requestedCareerId)
+    : undefined;
   return (
     <>
       <section className={`platform-card ${styles.runSummary}`}>
         <h2>Bản gợi ý đã lưu</h2>
         <p>
-          Lần làm #{run.attemptId} · {run.algorithmVersion} ·{" "}
+          Lần làm #{run.attemptId} ·{" "}
           {formatVietnamDateTime(run.createdAt)}
         </p>
         <p>{holland ? 'Xếp hạng theo mức tương đồng của sáu nhóm Holland.' : 'Bản lưu dùng phương pháp xếp hạng kết hợp trước đây.'}</p>
@@ -149,7 +166,21 @@ function ExplainedRun({
             currentRevision !== run.input.profileRevision &&
             "· Hồ sơ đã thay đổi. Bạn có thể tạo gợi ý mới."}
         </p>
-        <Link to={`/recommendations/${run.id}`}>Liên kết bản gợi ý</Link>
+        {requestedCareerId && (
+          <p role="status">
+            {matchedRequested ? (
+              <>
+                Nghề bạn đang xem (<strong>{matchedRequested.title}</strong>) có trong bản gợi ý này.{" "}
+                <Link to={`${paths.recommendation(run.id)}?careerId=${encodeURIComponent(matchedRequested.careerId)}`}>
+                  Xem lý do gợi ý
+                </Link>
+              </>
+            ) : (
+              <>Nghề mã {requestedCareerId} hiện không nằm trong danh sách gợi ý hàng đầu của lượt này.</>
+            )}
+          </p>
+        )}
+        {showPermalink && <Link to={`/recommendations/${run.id}`}>Liên kết bản gợi ý</Link>}
       </section>
       {run.items.length === 0 ? (
         <section className="platform-card">
@@ -217,7 +248,9 @@ function ExplainedRun({
                     {g.name ?? g.skillId}:{" "}
                     {g.current === null
                       ? "Chưa tự đánh giá"
-                      : `${g.current.toFixed(1)} / mức tham khảo ${g.level.toFixed(1)} · cần rèn thêm ${g.gap?.toFixed(1)}`}
+                      : g.gap !== null && g.gap > 0
+                        ? `${g.current.toFixed(1)} / mức tham khảo ${g.level.toFixed(1)} · cần rèn thêm ${g.gap.toFixed(1)}`
+                        : `${g.current.toFixed(1)} / mức tham khảo ${g.level.toFixed(1)} · đã đạt mức tham khảo`}
                   </li>
                 ))}
               </ul>

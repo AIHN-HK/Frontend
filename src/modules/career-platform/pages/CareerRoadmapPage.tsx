@@ -93,7 +93,7 @@ export function CareerRoadmapPage() {
     <PlatformFrame
       title="Con đường phía trước"
       className={styles.page}
-      animationKey={goals.data?.map((goal) => `${goal.id}:${goal.revision}`).join(",") ?? "loading"}
+      animationKey={goals.data?.map((goal) => goal.id).join(",") ?? "loading"}
       sidebar={
         <TimelineSidebar
           steps={[
@@ -233,7 +233,7 @@ export function CareerRoadmapPage() {
       )}
       {orderedGoals?.map((goal) => (
         <GoalCard
-          key={`${goal.id}:${goal.revision}`}
+          key={goal.id}
           goal={goal}
           isPreviousTarget={Boolean(target && goal.careerId !== target)}
         />
@@ -370,11 +370,12 @@ function TaskForm({ task, goal }: { task: Goal["tasks"][number]; goal: Goal }) {
   });
   useEffect(() => {
     try {
-      sessionStorage.setItem(key, evidence);
+      if (evidence === task.evidence) sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, evidence);
     } catch {
       /* Keep local text. */
     }
-  }, [key, evidence]);
+  }, [key, evidence, task.evidence]);
   const blocked = goal.tasks.some((t) => t.phase < task.phase && !t.done);
   return (
     <form
@@ -406,6 +407,7 @@ function TaskForm({ task, goal }: { task: Goal["tasks"][number]; goal: Goal }) {
         <Input.TextArea
           maxLength={1000}
           value={evidence}
+          disabled={blocked && !task.done}
           onChange={(e) => setEvidence(e.target.value)}
           placeholder={taskPlaceholder(task.kind)}
         />

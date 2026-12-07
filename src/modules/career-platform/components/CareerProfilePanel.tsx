@@ -61,7 +61,7 @@ export function CareerProfilePanel() {
       />
       {profile.data && skills.data && (
         <ProfileForm
-          key={`${profile.data.userId}:${profile.data.revision}`}
+          key={profile.data.userId}
           saved={profile.data}
           skills={skills.data}
         />
@@ -78,7 +78,7 @@ function ProfileForm({
 }) {
   const current = useSession(),
     [params] = useSearchParams(),
-    command = usePlatformCommand();
+    command = usePlatformCommand<CareerProfile>();
   const storageKey = `aihn.career.profile.v1.${saved.userId}`;
   const [draft, setDraft] = useState(() => {
     try {
@@ -106,10 +106,15 @@ function ProfileForm({
   });
   const [enabled, setEnabled] = useState(draft.interests !== null);
   const [careerSearch, setCareerSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [comboOpen, setComboOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const comboWrapRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(careerSearch), 250);
+    return () => window.clearTimeout(timer);
+  }, [careerSearch]);
   const targetValid = Boolean(draft.targetCareerId && careerIdPattern.test(draft.targetCareerId));
   const selectedCareer = usePlatformQuery(
     "career-target-detail",
@@ -120,10 +125,10 @@ function ProfileForm({
   );
   const careerOptionsQuery = usePlatformQuery(
     "career-target-options",
-    `/api/v1/careers?q=${encodeURIComponent(careerSearch)}&limit=50`,
+    `/api/v1/careers?q=${encodeURIComponent(debouncedSearch)}&limit=50`,
     catalogSchema,
     false,
-    true,
+    comboOpen,
   );
   const filteredOptions = useMemo(() => {
     const items = careerOptionsQuery.data?.items ?? [];
@@ -175,7 +180,9 @@ function ProfileForm({
             },
             schema: profileSchema,
           })
-          .then(() => {
+          .then((updated) => {
+            setDraft(updated);
+            setEnabled(updated.interests !== null);
             try {
               sessionStorage.removeItem(storageKey);
             } catch {
@@ -383,7 +390,10 @@ function ProfileForm({
                 step="1"
                 required
                 value={draft.interests?.[c] ?? 0}
-                onChange={(e) =>
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  const parsed = raw === "" ? 0 : Math.min(5, Math.max(0, Math.round(Number(raw))));
+                  if (Number.isNaN(parsed)) return;
                   setDraft({
                     ...draft,
                     interests: {
@@ -395,10 +405,10 @@ function ProfileForm({
                         E: 0,
                         C: 0,
                       }),
-                      [c]: e.target.valueAsNumber,
+                      [c]: parsed,
                     },
-                  })
-                }
+                  });
+                }}
               />
             </label>
           ))}
