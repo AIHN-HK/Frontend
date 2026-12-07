@@ -3,10 +3,20 @@
 .page p { line-height:1.6; }
 .page h2 { font-size: var(--text-lg); }
 .page h3 { line-height:1.5; }
-.page a { font-size: var(--text-sm); color:var(--ce-violet); }
+.page a { font-size: var(--text-sm); color:var(--ce-violet); display:inline-flex; align-items:center; min-height:44px; }
 .page :global(.platform-source) { font-size: var(--text-xs); }
 .card { display:grid; gap:18px; min-width:0; border:1px solid var(--line); border-radius:0; padding:24px; background:var(--surface); }
 .card .card { padding:18px; }
+
+.cardHead { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+.codeBadge { display:inline-flex; align-items:center; padding:3px 9px; border:1px solid var(--line); background:var(--paper); color:var(--ink-soft); font-family:var(--font-family-mono); font-size:12px; margin-bottom:6px; }
+.metaLine { font-size: var(--text-sm); color: var(--ink-soft); }
+.contextHint { padding:12px 14px; border-left:3px solid var(--accent); background:var(--paper); font-size: var(--text-sm); color:var(--ink); display:grid; gap:6px; }
+.taskPreview { margin:0; padding-left:18px; display:grid; gap:4px; color:var(--ink-soft); }
+.actionRow { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.phaseHead { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.phaseCount { font-family:var(--font-family-mono); font-size:12px; color:var(--ink-soft); }
+.taskFooter { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
 
 .page textarea { background:var(--surface); color:var(--ink); border-color:var(--line); border-radius:0; min-height:90px; }
 .progress { width:100%; height:6px; accent-color:var(--ink); }
