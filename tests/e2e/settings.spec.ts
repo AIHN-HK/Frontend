@@ -84,3 +84,30 @@ test('settings displays retention notice and lets authenticated user delete thei
   expect(deleteRequest.postDataJSON()).toEqual({ password: 'MatKhau!123' });
   await expect(page).toHaveURL(/\/(?:login|$)/);
 });
+
+test('account menu exposes Settings, Roadmap, and History links and wrong delete password keeps session', async ({ page }) => {
+  await page.goto('/dashboard');
+  await page.getByRole('banner').getByRole('button', { name: /Học sinh 71/ }).click();
+  await expect(page.getByRole('menuitem', { name: 'Lộ trình', exact: true })).toHaveAttribute('href', '/roadmap');
+  await expect(page.getByRole('menuitem', { name: 'Lịch sử', exact: true })).toHaveAttribute('href', '/history');
+  await page.getByRole('menuitem', { name: 'Cài đặt', exact: true }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+
+  await page.route('**/api/v1/users/me', async route => {
+    if (route.request().method() === 'DELETE') {
+      await route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({ statusCode: 401, message: 'Mật khẩu xác nhận không đúng.' }),
+      });
+      return;
+    }
+    await route.fallback();
+  });
+
+  await page.getByRole('button', { name: 'Xóa tài khoản và toàn bộ dữ liệu', exact: true }).click();
+  await page.getByLabel('Nhập mật khẩu hiện tại để xác nhận').fill('SaiMatKhau');
+  await page.getByRole('button', { name: 'Xác nhận xóa vĩnh viễn', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Mật khẩu xác nhận không đúng.');
+  await expect(page).toHaveURL(/\/settings$/);
+});
