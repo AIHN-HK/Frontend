@@ -71,6 +71,32 @@ test("profile saves explicit zero ratings and target with revision, then generat
   await page.getByRole("link", { name: "Xem lý do gợi ý" }).click();
   await expect(page.getByRole("cell", { name: "Lập trình", exact: true })).toBeVisible();
 });
+test("equal Holland scores explain the empty result and link to the real catalog", async ({ page }) => {
+  await careerPlatformFixture(page);
+  await page.route('**/api/v1/career/recommendations/latest', route => route.fulfill({
+    json: { data: {
+      id: 'flat-run',
+      userId: 71,
+      attemptId: 812,
+      algorithmVersion: 'aihn-riasec-2.0.0',
+      createdAt: '2026-12-07T08:37:13.484Z',
+      input: { profileRevision: 0, normalized: { R: 100, I: 100, A: 100, S: 100, E: 100, C: 100 } },
+      items: [],
+    } },
+  }));
+  await page.goto('/recommendations');
+  await expect(page.getByRole('heading', { name: 'Chưa có gợi ý nghề cho lượt này' })).toBeVisible();
+  await expect(page.getByText(/Tỷ lệ trả lời Có bằng nhau ở cả sáu nhóm Holland/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Xem nghề phù hợp' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Có điểm xếp hạng' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Làm lại trắc nghiệm Holland' })).toHaveAttribute('href', '/assessment');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('link', { name: 'Khám phá danh mục nghề' }).click();
+  await expect(page).toHaveURL('/careers');
+  await expect(page.getByRole('heading', { name: 'Software Developers' })).toBeVisible();
+});
+
 test("failed profile save retains owner draft across reload without replay", async ({
   page,
 }) => {
