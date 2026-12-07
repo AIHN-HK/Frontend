@@ -107,6 +107,15 @@ export function createAuthController(options: { api: AuthApi; session: SessionSt
         throw normalizeApiError(error, true);
       }
     },
+    clearLocalSession: () => {
+      const current = session.read();
+      persistence.clear();
+      session.clear(current.revision);
+      loginTask = null;
+      restoreTask = null;
+      refreshTask = null;
+      notice(null);
+    },
     hydrate,
     refresh: revision => {
       if (refreshTask?.revision === revision) return refreshTask.promise;

@@ -10,6 +10,31 @@ import { deleteAccount, useProfileQuery } from '@/modules/profile';
 import { appearanceCustomizationEnabled, choices, defaultAppearance, setAppearance, useAppearance } from '@/shared/appearance/appearance';
 import './settings.css';
 import styles from './SettingsPage.module.css';
+function clearUserDrafts(userId: number | undefined) {
+  if (userId === undefined) return;
+  const prefixes = [
+    `aihn.career.profile.v1.${userId}`,
+    `aihn.career.task.v1.${userId}.`,
+    `aihn.advisor.draft.v1.${userId}.`,
+    `aihn.assessment.boolean.v1.${userId}`,
+    `aihn.profile.draft.v1.${userId}`,
+  ];
+  for (const storage of [window.sessionStorage, window.localStorage]) {
+    try {
+      const toRemove: string[] = [];
+      for (let i = 0; i < storage.length; i += 1) {
+        const key = storage.key(i);
+        if (key && prefixes.some((prefix) => key === prefix || key.startsWith(prefix))) {
+          toRemove.push(key);
+        }
+      }
+      for (const key of toRemove) storage.removeItem(key);
+    } catch {
+      /* Ignore browser storage restrictions during account cleanup. */
+    }
+  }
+}
+
 export function SettingsPage() {
   const appearance = useAppearance(),
     profile = useProfileQuery(),
@@ -20,21 +45,37 @@ export function SettingsPage() {
   const [password, setPassword] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [resettingPassword, setResettingPassword] = useState(false);
   const root = usePageEntrance(profile.data ? profile.data.email : 'loading');
 
   const removeAccount = async () => {
     if (!password.trim() || deleting) return;
     setDeleting(true);
     setDeleteError(null);
+    const ownerId = auth.user?.id;
     try {
       await deleteAccount(http, password);
-      await auth.logout();
+      clearUserDrafts(ownerId);
       await navigate(paths.home, { replace: true });
+      auth.clearLocalSession();
     } catch (error) {
       setDeleteError(error instanceof ApiError ? error.message : 'Chưa xóa được tài khoản. Kiểm tra lại mật khẩu và thử lại.');
     } finally {
       setDeleting(false);
     }
+  };
+
+  const openPasswordReset = async () => {
+    if (resettingPassword) return;
+    setResettingPassword(true);
+    try {
+      await auth.logout();
+    } catch {
+      /* Proceed to forgot-password even if server revocation could not be confirmed. */
+    } finally {
+      setResettingPassword(false);
+    }
+    await navigate(paths.forgotPassword, { replace: true });
   };
   const fields = {
     preset: 'Giao diện',
@@ -128,7 +169,16 @@ export function SettingsPage() {
           Hồ sơ cá nhân, kết quả Holland và lộ trình học tập được lưu trong suốt thời gian bạn sử dụng tài khoản. Lịch sử hội thoại AI không hoạt động tự động xóa sau 180 ngày; hệ thống không gửi họ tên, email, ngày sinh, số điện thoại hay địa chỉ tới dịch vụ AI.
         </p>
         <p>
-          Để đặt lại mật khẩu, sử dụng luồng <Link to={paths.forgotPassword}>Quên mật khẩu</Link>. Tính năng xuất báo cáo PDF và cài đặt thông báo chưa hỗ trợ trực tiếp tại đây.
+          Để đặt lại mật khẩu qua mã OTP, bạn cần đăng xuất trước khi mở trang Quên mật khẩu. Tính năng xuất báo cáo PDF và cài đặt thông báo chưa hỗ trợ trực tiếp tại đây.
+        </p>
+        <p>
+          <Button
+            className="btn btn-secondary"
+            disabled={resettingPassword || deleting}
+            onClick={() => void openPasswordReset()}
+          >
+            {resettingPassword ? 'Đang chuyển tới Quên mật khẩu…' : 'Đăng xuất để đặt lại mật khẩu'}
+          </Button>
         </p>
         <div className={styles.deleteBox}>
           {!confirmOpen ? (

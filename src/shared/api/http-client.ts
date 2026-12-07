@@ -44,6 +44,13 @@ export function createHttpClient(options: {
       throw new ApiError('session-changed', 'Phiên đã thay đổi; phản hồi cũ đã được bỏ qua.');
     }
     if (axios.isAxiosError(error) && error.response?.status === 401 && config?.sessionRevision !== undefined) {
+      const payloadMessage =
+        typeof (error.response.data as { message?: unknown } | undefined)?.message === 'string'
+          ? (error.response.data as { message: string }).message
+          : '';
+      if (payloadMessage.includes('Mật khẩu')) {
+        throw new ApiError('http', payloadMessage, 401);
+      }
       const current = options.session.read();
       const safeRead = ['get', 'head'].includes(config.method ?? 'get');
       if (!config.retried && current.tokens && options.credentials !== 'explicit' && options.refresh) {
