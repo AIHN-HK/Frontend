@@ -248,7 +248,7 @@ export function GuestHollandPage() {
                   </p>
                   <figure className={styles.welcomeFigure}>
                     <img src={careerGoalsImg} alt="Học sinh tìm hiểu sở thích và định hướng nghề nghiệp" />
-                    <figcaption>FIG. · KHÁM PHÁ SỞ THÍCH HOLLAND RIASEC</figcaption>
+                    <figcaption>HÌNH · KHÁM PHÁ SỞ THÍCH HOLLAND RIASEC</figcaption>
                   </figure>
                   <div className={styles.outcomes}>
                     <h2>Bạn sẽ nhận được gì</h2>

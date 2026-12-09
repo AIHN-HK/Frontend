@@ -15,8 +15,6 @@ export const guestDraftSchema = z.object({ version: z.literal(1), catalog: guest
   const ids = new Set(data.catalog.questions.map(q => String(q.id)));
   return data.index < ids.size && Object.keys(data.answers).every(id => ids.has(id)) && (!data.result || data.result.id === data.catalog.id);
 });
-export type GuestCatalog = z.infer<typeof guestCatalogSchema>;
-export type GuestResult = z.infer<typeof guestResultSchema>;
 export type GuestDraft = z.infer<typeof guestDraftSchema>;
 
 // A denied/quota-limited session store keeps the current tab usable in memory.

@@ -5,6 +5,7 @@ import { paths } from '@/routes/paths';
 import { Button, Tabs } from 'antd';
 import { usePageEntrance } from '@/shared/ui/ce/usePageEntrance';
 import { Icon } from '@/shared/ui/Icon';
+import { formatAttemptLabel } from '@/modules/assessment';
 import { analysisLabels, formatChatTime, uniqueTestHistory } from '../model/history.model';
 import { useHistoryQueries } from '../queries/history.queries';
 import './history.css';
@@ -35,10 +36,10 @@ export function HistoryPage() {
       {kind === 'tests' ? <>
         {!tests.data ? tests.isError ? <div className="history-state" role="alert"><p>Không tải được lịch sử trắc nghiệm.</p><Button disabled={tests.isFetching} onClick={() => { void tests.refetch(); }}>Tải lại lịch sử</Button></div> : <p className="history-state" role="status">Đang tải lịch sử trắc nghiệm…</p> : <>
           <p className="history-count" role="status">Đã tải {items.length} lần làm · Hiển thị {filteredTests.length} mục</p>
-          {!items.length ? <div className="history-state"><p>Làm một bài trắc nghiệm để bắt đầu.</p><Link className="btn btn-secondary" to={paths.assessment}>Làm trắc nghiệm</Link></div> : !filteredTests.length ? <p className="history-state">Chưa có lần làm khớp bộ lọc trong các mục đã tải.</p> : filteredTests.map(item => <article data-ce-enter="" className="history-card" key={item.attemptId} aria-label={`Lần làm #${item.attemptId}`}>
-            <div className="history-card-main"><span className="history-icon test"><Icon name="history" /></span><div><h2>Hoàn thành Trắc nghiệm Holland · Lần làm #{item.attemptId}</h2><p>{item.primaryAnalyze?.title || 'Chưa có phần diễn giải kết quả.'}</p>{item.primaryAnalyze?.code && <p className="history-meta">Mã phân tích: {item.primaryAnalyze.code}</p>}<p className="history-meta">{analysisLabels[item.analyzeType]}</p></div></div>
+          {!items.length ? <div className="history-state"><p>Làm một bài trắc nghiệm để bắt đầu.</p><Link className="btn btn-secondary" to={paths.assessment}>Làm trắc nghiệm</Link></div> : !filteredTests.length ? <p className="history-state">Chưa có lần làm khớp bộ lọc trong các mục đã tải.</p> : filteredTests.map(item => { const attemptLabel = formatAttemptLabel(item.attemptId, item.attemptNumber); return <article data-ce-enter="" className="history-card" key={item.attemptId} aria-label={attemptLabel}>
+            <div className="history-card-main"><span className="history-icon test"><Icon name="history" /></span><div><h2>Hoàn thành Trắc nghiệm Holland · {attemptLabel}</h2><p>{item.primaryAnalyze?.title || 'Chưa có phần diễn giải kết quả.'}</p>{item.primaryAnalyze?.code && <p className="history-meta">Mã phân tích: {item.primaryAnalyze.code}</p>}<p className="history-meta">{analysisLabels[item.analyzeType]}</p></div></div>
             <div className="history-card-side"><p className="history-meta">Hoàn thành: {formatVietnamDateTime(item.finishAt)}</p><Link className="history-result" to={paths.assessmentResult(item.attemptId)}>Xem kết quả<span aria-hidden="true">→</span></Link></div>
-          </article>)}
+          </article>; })}
           {tests.isError && <div className="history-state" role="alert"><p>{tests.isFetchNextPageError ? 'Chưa tải được trang tiếp. Các lần làm đã tải vẫn còn.' : 'Chưa cập nhật được lịch sử. Các lần làm đã tải vẫn còn.'}</p><Button disabled={tests.isFetching} onClick={() => { if (tests.isFetchNextPageError) void loadMore(); else void tests.refetch(); }}>{tests.isFetchNextPageError ? 'Tải lại trang tiếp' : 'Tải lại lịch sử'}</Button></div>}
           {tests.hasNextPage && !tests.isFetchNextPageError && <Button className="history-more" disabled={tests.isFetching} onClick={() => { void loadMore(); }}>{tests.isFetchingNextPage ? 'Đang tải thêm…' : 'Xem thêm'}</Button>}
           {tests.isFetching && !tests.isFetchingNextPage && <p role="status">Đang cập nhật lịch sử…</p>}

@@ -6,9 +6,9 @@ import team from '@/assets/aihn/brainstorming-sticky-notes.jpg';
 import styles from './HollandShowcase.module.css';
 
 const slides = [
-  { tag: 'AIHN CAREER · TOPCODE', title: 'Bắt đầu từ điều bạn thích.', image: student, alt: 'Sinh viên tìm hiểu sở thích và nghề', items: ['Nhìn lại sở thích qua 6 nhóm RIASEC', 'Xem mã nhóm nổi bật (TopCode)', 'Hiểu lý do gợi ý nghề'] },
-  { tag: 'HIỂU MÌNH · HIỂU NGHỀ', title: 'Cứ chọn theo cảm nhận của bạn.', image: team, alt: 'Nhóm sinh viên cùng học tập', items: ['Chọn điều gần với bạn', 'Không có đáp án đúng hoặc sai', 'Kết quả là một góc nhìn để tham khảo'] },
-  { tag: 'CHỌN BƯỚC TIẾP THEO', title: 'Thử một bước nhỏ về phía mình muốn đến.', image: laptop, alt: 'Sinh viên tìm hiểu lộ trình học tập trên máy tính', items: ['Bổ sung kỹ năng và sở thích', 'Chọn nghề mục tiêu', 'Theo dõi nhiệm vụ đã hoàn thành'] },
+  { tag: 'AIHN CAREER · TOPCODE', title: 'Bắt đầu từ điều bạn thích.', image: student, alt: 'Học sinh tìm hiểu sở thích và nghề', items: ['Nhìn lại sở thích qua 6 nhóm RIASEC', 'Xem mã nhóm nổi bật (TopCode)', 'Hiểu lý do gợi ý nghề'] },
+  { tag: 'HIỂU MÌNH · HIỂU NGHỀ', title: 'Cứ chọn theo cảm nhận của bạn.', image: team, alt: 'Nhóm học sinh cùng học tập', items: ['Chọn điều gần với bạn', 'Không có đáp án đúng hoặc sai', 'Kết quả là một góc nhìn để tham khảo'] },
+  { tag: 'CHỌN BƯỚC TIẾP THEO', title: 'Thử một bước nhỏ về phía mình muốn đến.', image: laptop, alt: 'Học sinh tìm hiểu lộ trình học tập trên máy tính', items: ['Bổ sung kỹ năng và sở thích', 'Chọn nghề mục tiêu', 'Theo dõi nhiệm vụ đã hoàn thành'] },
 ];
 
 function ChevronIcon({ direction }: { direction: 'left' | 'right' }) {

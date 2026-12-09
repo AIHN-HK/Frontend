@@ -21,6 +21,8 @@ export type AuthController = {
   subscribeNotice(listener: () => void): () => void;
   login(input: LoginInput, options: LoginOptions): Promise<void>;
   logout(): Promise<void>;
+  clearLocalSession(): void;
+  applyTokens(revision: number, tokens: SessionTokens): boolean;
   hydrate(): Promise<void>;
   refresh(revision: number): Promise<boolean>;
   unauthorized(revision: number): void;

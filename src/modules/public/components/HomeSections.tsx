@@ -80,7 +80,7 @@ export function HomeHero() {
             </a>
           </div>
           <p className={styles['hero-trust']}>
-            Dựa trên mô hình Holland RIASEC · 108 câu (~10 phút) · Miễn phí, không cần tài khoản
+            Dựa trên mô hình Holland RIASEC · 36 câu (~3–5 phút) · Miễn phí, không cần tài khoản
           </p>
         </div>
         <div className={styles['hero-img']}>
@@ -96,7 +96,7 @@ export function HomeHero() {
       <div className={styles['ed-strip']}>
         <div>
           <strong>HOLLAND / RIASEC</strong>
-          <span>108 câu Có / Không (~10 phút)</span>
+          <span>36 câu Có / Không (~3–5 phút)</span>
         </div>
         <div>
           <strong>KHÁM PHÁ NGHỀ</strong>

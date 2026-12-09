@@ -86,7 +86,7 @@ export function ForgotPasswordPage(): React.JSX.Element {
     }}>
       <fieldset disabled={isSubmitting || leaving}>
         <legend className="recovery-legend">Email khôi phục</legend>
-        <Field id="recovery-email" label="Email tài khoản" type="email" inputMode="email" autoComplete="email" placeholder="name@email.com" error={errors.email?.message} control={control} name="email" />
+        <Field id="recovery-email" label="Email tài khoản" type="email" inputMode="email" autoComplete="email" placeholder="ban@example.com" error={errors.email?.message} control={control} name="email" />
       </fieldset>
       <p className="recovery-hint">💡 <strong>Lưu ý:</strong> Nếu chưa thấy mã, kiểm tra cả thư mục thư rác.</p>
       {error && <p className="recovery-error" role="alert">{error}</p>}

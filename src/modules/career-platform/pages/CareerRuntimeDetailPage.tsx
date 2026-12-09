@@ -3,8 +3,9 @@ import { Link, useParams } from "react-router";
 import { paths } from "@/routes/paths";
 import { ApiError } from "@/shared/api/api-error";
 import { RiasecBar } from "@/shared/ui/ce/RiasecBar";
+import { useSession } from "@/shared/session/session";
 import { usePlatformQuery } from "../api/platform.api";
-import { careerIdPattern, careerSchema, codes, hasOnetSource } from "../model/contracts";
+import { careerIdPattern, careerSchema, codes, hasOnetSource, profileSchema } from "../model/contracts";
 import { PlatformFrame, SourceNote } from "../components/PlatformUI";
 import { CareerCover } from '../components/CareerCover';
 import styles from "./CareerRuntimeDetailPage.module.css";
@@ -15,10 +16,20 @@ const unavailable = ["Thu nhập tại Việt Nam", "Nhu cầu thị trường",
 export function CareerRuntimeDetailPage() {
   const { careerId = "" } = useParams();
   const valid = careerIdPattern.test(careerId);
+  const current = useSession();
   const result = usePlatformQuery(
     "career", `/api/v1/careers/${encodeURIComponent(careerId)}`, careerSchema, false, valid,
   );
+  const profile = usePlatformQuery(
+    "profile", "/api/v1/career/profile", profileSchema, true, valid,
+  );
   const career = !result.isError && result.data?.id === careerId ? result.data : undefined;
+  const isCurrentTarget = Boolean(
+    career &&
+      profile.data &&
+      profile.data.userId === current.user?.id &&
+      profile.data.targetCareerId === career.id,
+  );
   const fromOnet = career && hasOnetSource(career);
   const mismatched = result.isSuccess && !career;
   const status = result.error instanceof ApiError ? result.error.status : undefined;
@@ -45,7 +56,11 @@ export function CareerRuntimeDetailPage() {
             <p className={styles.subtitle}>Mã nghề {fromOnet ? 'O*NET ' : ''}{career.id}</p>
             <div className={styles.sourceBadge}>{fromOnet ? 'Thông tin tham khảo nghề tại Mỹ' : career.sourceKind === 'internal' ? 'Nội dung biên tập nội bộ' : 'Nội dung từ nguồn tham khảo'}</div>
             <div className={styles.actions}>
-              <Link className={styles.primaryLink} to={`${paths.careerProfile}?target=${encodeURIComponent(career.id)}`}>Chọn làm mục tiêu</Link>
+              {isCurrentTarget ? (
+                <button type="button" className={styles.disabledTarget} disabled>Đã chọn làm mục tiêu</button>
+              ) : (
+                <Link className={styles.primaryLink} to={`${paths.careerProfile}?target=${encodeURIComponent(career.id)}`}>Chọn làm mục tiêu</Link>
+              )}
               {career.sourceUrl && <a href={career.sourceUrl} target="_blank" rel="noreferrer">Xem nguồn gốc</a>}
             </div>
           </div>

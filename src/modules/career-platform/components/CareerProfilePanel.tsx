@@ -5,7 +5,7 @@ import { useSession } from "@/shared/session/session";
 import { Button } from "antd";
 import { paths } from "@/routes/paths";
 import { usePlatformCommand, usePlatformQuery } from "../api/platform.api";
-import { careerIdPattern, careerSchema, catalogSchema, profileSchema, skillSchema, codes } from "../model/contracts";
+import { careerIdPattern, careerSchema, catalogSchema, profileSchema, skillSchema } from "../model/contracts";
 import type { CareerProfile } from "../model/contracts";
 import { CommandState, ReadState } from "./PlatformUI";
 
@@ -61,7 +61,7 @@ export function CareerProfilePanel() {
       />
       {profile.data && skills.data && (
         <ProfileForm
-          key={`${profile.data.userId}:${profile.data.revision}`}
+          key={profile.data.userId}
           saved={profile.data}
           skills={skills.data}
         />
@@ -77,8 +77,9 @@ function ProfileForm({
   skills: { id: string; name: string }[];
 }) {
   const current = useSession(),
-    [params] = useSearchParams(),
-    command = usePlatformCommand();
+    [params, setParams] = useSearchParams(),
+    command = usePlatformCommand<CareerProfile>();
+  const formRef = useRef<HTMLFormElement>(null);
   const storageKey = `aihn.career.profile.v1.${saved.userId}`;
   const [draft, setDraft] = useState(() => {
     try {
@@ -104,12 +105,17 @@ function ProfileForm({
           : saved.targetCareerId,
     };
   });
-  const [enabled, setEnabled] = useState(draft.interests !== null);
+  const [showOthers, setShowOthers] = useState(false);
   const [careerSearch, setCareerSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [comboOpen, setComboOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const comboWrapRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(careerSearch), 250);
+    return () => window.clearTimeout(timer);
+  }, [careerSearch]);
   const targetValid = Boolean(draft.targetCareerId && careerIdPattern.test(draft.targetCareerId));
   const selectedCareer = usePlatformQuery(
     "career-target-detail",
@@ -120,10 +126,10 @@ function ProfileForm({
   );
   const careerOptionsQuery = usePlatformQuery(
     "career-target-options",
-    `/api/v1/careers?q=${encodeURIComponent(careerSearch)}&limit=50`,
+    `/api/v1/careers?q=${encodeURIComponent(debouncedSearch)}&limit=50`,
     catalogSchema,
     false,
-    true,
+    comboOpen,
   );
   const filteredOptions = useMemo(() => {
     const items = careerOptionsQuery.data?.items ?? [];
@@ -146,19 +152,78 @@ function ProfileForm({
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, [comboOpen]);
 
+  const requestedTarget = params.get("target");
+  const hasRequestedTarget = Boolean(requestedTarget && careerIdPattern.test(requestedTarget));
+  useEffect(() => {
+    if (!hasRequestedTarget) return;
+    const node = formRef.current;
+    if (!node || typeof node.scrollIntoView !== "function") return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    node.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [hasRequestedTarget, requestedTarget]);
+
   const inputValue = comboOpen
     ? careerSearch
     : selectedCareer.data?.title ?? draft.targetCareerId ?? "";
   useEffect(() => {
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify(draft));
+      if (JSON.stringify(draft) !== JSON.stringify(saved)) {
+        sessionStorage.setItem(storageKey, JSON.stringify(draft));
+      } else {
+        sessionStorage.removeItem(storageKey);
+      }
     } catch {
       /* Saving to the server remains explicit. */
     }
-  }, [draft, storageKey]);
+  }, [draft, saved, storageKey]);
   const stale = draft.revision !== saved.revision;
+  const hasUnsavedTarget = (draft.targetCareerId ?? null) !== (saved.targetCareerId ?? null);
+  const hasUnsavedChanges =
+    hasUnsavedTarget || JSON.stringify(draft.skills) !== JSON.stringify(saved.skills);
+  const clearTargetParam = () => {
+    if (!params.has("target")) return;
+    const next = new URLSearchParams(params);
+    next.delete("target");
+    setParams(next, { replace: true });
+  };
+  const nameById = new Map(skills.map((s) => [s.id, s.name]));
+  const focusSkills =
+    targetValid && selectedCareer.data
+      ? [...selectedCareer.data.skills]
+          .sort((a, b) => b.importance - a.importance || a.skillId.localeCompare(b.skillId))
+          .map((s) => ({ id: s.skillId, name: nameById.get(s.skillId) ?? s.skill.name }))
+      : [];
+  const focusIds = new Set(focusSkills.map((s) => s.id));
+  const otherSkills = skills.filter((s) => !focusIds.has(s.id));
+  const hiddenRated = draft.skills.filter((s) => !focusIds.has(s.skillId)).length;
+  const hasFocus = focusSkills.length > 0;
+  const renderSkill = (skill: { id: string; name: string }) => (
+    <label key={skill.id}>
+      {skill.name}
+      <select
+        aria-label={`Mức ${skill.name}`}
+        value={draft.skills.find((s) => s.skillId === skill.id)?.level ?? ""}
+        onChange={(e) => {
+          const remaining = draft.skills.filter((s) => s.skillId !== skill.id);
+          setDraft({
+            ...draft,
+            skills:
+              e.target.value === ""
+                ? remaining
+                : [...remaining, { skillId: skill.id, level: Number(e.target.value) }],
+          });
+        }}
+      >
+        <option value="">Chưa tự đánh giá</option>
+        {[0, 1, 2, 3, 4, 5].map((n) => (
+          <option key={n}>{n}</option>
+        ))}
+      </select>
+    </label>
+  );
   return (
     <form
+      ref={formRef}
       className="platform-card"
       onSubmit={(event) => {
         event.preventDefault();
@@ -170,17 +235,19 @@ function ProfileForm({
             body: {
               revision: draft.revision,
               skills: draft.skills,
-              interests: enabled ? draft.interests : null,
+              interests: draft.interests,
               targetCareerId: draft.targetCareerId || null,
             },
             schema: profileSchema,
           })
-          .then(() => {
+          .then((updated) => {
+            setDraft(updated);
             try {
               sessionStorage.removeItem(storageKey);
             } catch {
               /* No automatic replay. */
             }
+            clearTargetParam();
           })
           .catch(() => {});
       }}
@@ -193,6 +260,36 @@ function ProfileForm({
           <Button  onClick={() => setDraft(saved)}>
             Dùng hồ sơ đã lưu
           </Button>
+        </div>
+      )}
+      {!stale && hasUnsavedChanges && (
+        <div className="target-unsaved-banner" role="status">
+          <p>
+            {hasUnsavedTarget
+              ? draft.targetCareerId
+                ? `Bạn đang chọn thử “${selectedCareer.data?.title ?? draft.targetCareerId}” (mới là bản nháp tạm trên trình duyệt, chưa lưu vào hệ thống).`
+                : "Bạn đang bỏ chọn nghề mục tiêu (chưa lưu vào hệ thống)."
+              : "Bạn có thay đổi tự đánh giá kỹ năng chưa lưu vào hệ thống."}
+          </p>
+          <div className="target-unsaved-actions">
+            <Button type="primary" htmlType="submit" disabled={command.isPending}>
+              {hasUnsavedTarget ? "Lưu mục tiêu" : "Lưu thay đổi"}
+            </Button>
+            <Button
+              disabled={command.isPending}
+              onClick={() => {
+                setDraft(saved);
+                try {
+                  sessionStorage.removeItem(storageKey);
+                } catch {
+                  /* Ignore storage errors. */
+                }
+                clearTargetParam();
+              }}
+            >
+              Hủy thay đổi
+            </Button>
+          </div>
         </div>
       )}
       {params.get('target') && careerIdPattern.test(params.get('target')!) && params.get('target') !== draft.targetCareerId && <div><p>Bạn vừa chọn nghề {params.get('target')}. Bản nháp hiện tại vẫn được giữ.</p><Button  onClick={()=>setDraft({...draft,targetCareerId:params.get('target')})}>Dùng nghề vừa chọn</Button></div>}
@@ -322,87 +419,41 @@ function ProfileForm({
           </div>
         )}
       </div>
-      <div className="platform-profile-grid">
-        {skills.map((skill) => (
-          <label key={skill.id}>
-            {skill.name}
-            <select
-              aria-label={`Mức ${skill.name}`}
-              value={
-                draft.skills.find((s) => s.skillId === skill.id)?.level ?? ""
-              }
-              onChange={(e) => {
-                const remaining = draft.skills.filter(
-                  (s) => s.skillId !== skill.id,
-                );
-                setDraft({
-                  ...draft,
-                  skills:
-                    e.target.value === ""
-                      ? remaining
-                      : [
-                          ...remaining,
-                          { skillId: skill.id, level: Number(e.target.value) },
-                        ],
-                });
-              }}
-            >
-              <option value="">Chưa tự đánh giá</option>
-              {[0, 1, 2, 3, 4, 5].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </div>
-      <label className="platform-checkbox-row">
-        <input
-          type="checkbox"
-          checked={enabled}
-          onChange={(e) => {
-            setEnabled(e.target.checked);
-            setDraft({
-              ...draft,
-              interests: e.target.checked
-                ? (draft.interests ?? { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 })
-                : null,
-            });
-          }}
-        />
-        <span>Tự nhập mức quan tâm RIASEC (0–5)</span>
-      </label>
-      {enabled && (
-        <div className="platform-profile-grid">
-          {codes.map((c) => (
-            <label key={c}>
-              Quan tâm {c}
-              <input
-                type="number"
-                min="0"
-                max="5"
-                step="1"
-                required
-                value={draft.interests?.[c] ?? 0}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    interests: {
-                      ...(draft.interests ?? {
-                        R: 0,
-                        I: 0,
-                        A: 0,
-                        S: 0,
-                        E: 0,
-                        C: 0,
-                      }),
-                      [c]: e.target.valueAsNumber,
-                    },
-                  })
-                }
-              />
-            </label>
-          ))}
-        </div>
+      {targetValid && selectedCareer.isPending ? (
+        <p role="status">Đang tải kỹ năng của nghề mục tiêu…</p>
+      ) : hasFocus ? (
+        <>
+          <h3>
+            Kỹ năng quan trọng của nghề {selectedCareer.data?.title} ({focusSkills.length})
+          </h3>
+          <p className="platform-evidence">
+            Chỉ cần tự đánh giá các kỹ năng này để xem mức sẵn sàng và tạo lộ trình. Kỹ năng quan trọng nhất ở trước.
+          </p>
+          <div className="platform-profile-grid">{focusSkills.map(renderSkill)}</div>
+        </>
+      ) : (
+        <p className="platform-evidence">
+          Chọn nghề mục tiêu ở trên để chỉ cần tự đánh giá khoảng 8 kỹ năng quan trọng nhất của nghề đó.
+        </p>
+      )}
+      {otherSkills.length > 0 && (
+        <>
+          <Button onClick={() => setShowOthers((v) => !v)} aria-expanded={showOthers}>
+            {showOthers
+              ? hasFocus
+                ? "Ẩn kỹ năng khác"
+                : "Ẩn danh sách kỹ năng"
+              : hasFocus
+                ? `Đánh giá thêm kỹ năng khác (${otherSkills.length})`
+                : `Tự đánh giá tất cả kỹ năng (${otherSkills.length})`}
+          </Button>
+          {!showOthers && hiddenRated > 0 && (
+            <p className="platform-evidence">
+              Bạn đã tự đánh giá {hiddenRated} kỹ năng khác; các mức này vẫn được giữ khi lưu.
+            </p>
+          )}
+          {showOthers && <div className="platform-profile-grid">{otherSkills.map(renderSkill)}</div>}
+        </>
       )}
       <p className="platform-evidence">
         Phiên bản đã lưu: {saved.revision}. Tuổi, giới tính và địa chỉ không được dùng để xếp hạng nghề.

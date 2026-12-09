@@ -21,5 +21,5 @@ export const adminNavigation: NavigationItem[] = [
   { label: 'Cấu hình chấm điểm', path: paths.adminScoring, icon: 'compass', group: 'Trắc nghiệm Holland' },
   { label: 'Nội dung Holland', path: paths.adminHollandContent, icon: 'library', group: 'Trắc nghiệm Holland' },
   { label: 'Dữ liệu nghề nghiệp', path: paths.adminCareers, icon: 'search', group: 'Dữ liệu & Người dùng' },
-  { label: 'Quản lý sinh viên', path: paths.adminStudents, icon: 'user', group: 'Dữ liệu & Người dùng' },
+  { label: 'Quản lý học sinh', path: paths.adminStudents, icon: 'user', group: 'Dữ liệu & Người dùng' },
 ];

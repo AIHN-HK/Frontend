@@ -1,5 +1,6 @@
 export type HistoryResult = {
   attemptId: number;
+  attemptNumber?: number;
   finishAt: string;
   analyzeType: 'NORMAL' | 'ALL_HIGH' | 'ALL_LOW' | 'OPPOSITE';
   primaryAnalyze: { code: string; title: string; description: string | null } | null;
@@ -26,6 +27,7 @@ export type AssessmentDraft = {
 
 export type AssessmentResult = {
   attemptId: number;
+  attemptNumber?: number;
   scores: AssessmentScores;
   topCode: string;
   ranked: { type: RiasecCode; score: number; rank: number }[];

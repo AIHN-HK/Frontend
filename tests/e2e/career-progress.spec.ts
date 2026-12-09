@@ -142,3 +142,62 @@ test('roadmap timeline uses confirmed tasks and fits responsive source layouts',
   await reviewResponsive(page, 'P09', '.career-platform');
   expect(fixture.calls.filter(c => c.method === 'POST')).toHaveLength(1);
 });
+
+test('roadmap lets users rate skill level inline, warns when profile is newer, and saves on task completion', async ({ page }) => {
+  const fixture = await careerPlatformFixture(page, { seedProfile: true });
+  await page.goto('/roadmap');
+  await page.getByRole('button', { name: 'Tạo lộ trình', exact: true }).click();
+  await expect(page.getByText('0/4 nhiệm vụ hoàn thành · phiên bản 1', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Cập nhật điểm kỹ năng trong hồ sơ/ })).toHaveCount(0);
+
+  await page.getByLabel('Tự đánh giá Programming (0–5)').selectOption('4');
+  await page.getByRole('button', { name: 'Lưu điểm', exact: true }).click();
+  await expect.poll(() => fixture.profile().revision).toBe(2);
+  expect(fixture.profile().skills).toEqual([{ skillId: '2.B.3.e', level: 4 }]);
+  await expect(page.getByRole('cell', { name: '4', exact: true })).toBeVisible();
+  await expect(page.getByText('Mức tham khảo: 3.5 / 5 · Đạt mức tham khảo')).toBeVisible();
+  await expect(page.getByText(/Điểm kỹ năng trong hồ sơ \(phiên bản 2\) mới hơn bản lộ trình này \(phiên bản 1\)/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Cập nhật lộ trình', exact: true }).click();
+  await expect(page.getByText('0/4 nhiệm vụ hoàn thành · phiên bản 2', { exact: true })).toBeVisible();
+  await expect(page.getByText(/mới hơn bản lộ trình này/)).toHaveCount(0);
+
+  await page.getByRole('textbox', { name: 'Minh chứng cho Fixture roadmap explore', exact: true }).fill('Đã tìm hiểu đầu việc thực tế.');
+  await page.getByRole('button', { name: 'Xác nhận hoàn thành', exact: true }).first().click();
+  await expect(page.getByText('1/4 nhiệm vụ hoàn thành · phiên bản 3', { exact: true })).toBeVisible();
+
+  await page.getByLabel('Tự đánh giá Programming (0–5)').selectOption('5');
+  await page.getByRole('textbox', { name: 'Minh chứng cho Fixture roadmap practice', exact: true }).fill('Hoàn thành bài tập lập trình thực tế.');
+  await page.getByRole('button', { name: 'Xác nhận hoàn thành', exact: true }).first().click();
+  await expect(page.getByText('2/4 nhiệm vụ hoàn thành · phiên bản 4', { exact: true })).toBeVisible();
+  await expect.poll(() => fixture.profile().revision).toBe(3);
+  expect(fixture.profile().skills).toEqual([{ skillId: '2.B.3.e', level: 5 }]);
+});
+
+test('roadmap triggers one-shot fireworks and completion summary card on finishing the final task', async ({ page }) => {
+  await careerPlatformFixture(page, { seedProfile: true });
+  await page.goto('/roadmap');
+  await page.getByRole('button', { name: 'Tạo lộ trình', exact: true }).click();
+  await expect(page.getByText('0/4 nhiệm vụ hoàn thành · phiên bản 1', { exact: true })).toBeVisible();
+
+  for (const kind of ['explore', 'practice', 'project', 'review']) {
+    await page.getByRole('textbox', { name: `Minh chứng cho Fixture roadmap ${kind}`, exact: true }).fill(`Đã hoàn thành ${kind}`);
+    await page.getByRole('button', { name: 'Xác nhận hoàn thành', exact: true }).first().click();
+  }
+
+  await expect(page.getByText('4/4 nhiệm vụ hoàn thành · phiên bản 5')).toBeVisible();
+  await expect(page.locator('[data-roadmap-fireworks="1"]')).toHaveCount(1);
+
+  const summary = page.getByRole('status', { name: 'Hoàn thành lộ trình Software Developers', exact: true });
+  await expect(summary).toBeVisible();
+  const advisorCta = summary.getByRole('link', { name: 'Nhờ Hỏi AIHN nhận xét', exact: true });
+  await expect(advisorCta).toHaveAttribute('href', '/advisor');
+  await expect(advisorCta).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(summary.getByRole('link', { name: 'Khám phá nghề khác', exact: true })).toHaveAttribute('href', '/recommendations');
+  await expect(summary.getByRole('link', { name: 'Làm lại trắc nghiệm', exact: true })).toHaveAttribute('href', '/assessment');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await page.reload();
+  await expect(summary).toBeVisible();
+  await expect(page.locator('[data-roadmap-fireworks]')).toHaveCount(0);
+});

@@ -29,6 +29,7 @@ export type AdvisorControllerOptions = {
   ownerId: number; revision: number; session: SessionStore; transport: AdvisorTransportFactory;
   onConnected: (value: AdvisorConnection) => void;
   onOutcome: (phase: AdvisorPhase, sessionId: number, question: string) => void;
+  onPendingAskAbandoned?: (question: string) => void;
 };
 const retainedQuestion = 'Câu hỏi vẫn được giữ để kiểm tra.';
 export function createAdvisorController(options: AdvisorControllerOptions) {
@@ -48,9 +49,16 @@ export function createAdvisorController(options: AdvisorControllerOptions) {
     publish({ phase, notice }); if (owned()) options.onOutcome(phase, current.turn.sessionId, current.turn.question);
   }
   function turnTimeout(message: string, duration: number) { clearTimeout(deadline); deadline = setTimeout(() => { if (owned()) finish('unknown', `${message} ${retainedQuestion}`); }, duration); }
+  function abandonPendingAsk() {
+    if (!pendingAsk) return;
+    const abandoned = pendingAsk;
+    pendingAsk = null;
+    if (owned()) options.onPendingAskAbandoned?.(abandoned.question);
+  }
   function closeSocket(stop: boolean) {
     if (socket && stop && owned() && socket.connected && !current.authPending && current.turn?.turnId && isBusy(current.phase) && current.phase !== 'stopping') socket.emit('stop_generation', { sessionId: current.turn.sessionId });
     generation++; clearTurnTimers(); clearTimeout(authDeadline); clearTimeout(connectedDeadline);
+    abandonPendingAsk();
     if (isBusy(current.phase)) finish('unknown', `Chưa xác nhận câu trả lời đã lưu khi rời hội thoại. ${retainedQuestion}`);
     socket?.close(); socket = null;
   }
@@ -154,7 +162,11 @@ export function createAdvisorController(options: AdvisorControllerOptions) {
       if (current.connection === 'ready' && !current.authPending && current.connected && !isBusy(current.phase)) return doAsk(question, savedIds);
       if (current.connection !== 'idle' && current.connection !== 'disconnected') return false;
       pendingAsk = { question, savedIds };
-      return begin();
+      if (!begin()) {
+        pendingAsk = null;
+        return false;
+      }
+      return true;
     },
     stop: () => {
       if (!owned() || !socket?.connected || current.authPending || !current.turn?.turnId || !['queued', 'streaming'].includes(current.phase)) return;

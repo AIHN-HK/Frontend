@@ -10,6 +10,11 @@ import { AdminDataState } from '../../components/AdminDataState';
 import { studentSchema, readStudentId, readListParams, writeListParams } from '../model/student.types';
 import { Pagination } from '../components/Pagination';
 import '../../components/admin-pages.css';
+const genderLabels: Record<string, string> = {
+  MALE: 'Nam',
+  FEMALE: 'Nữ',
+  OTHER: 'Khác',
+};
 const attemptsSchema = z.object({
   items: z.array(
     z.object({
@@ -80,7 +85,7 @@ export function StudentDetailPage() {
                   ['Điện thoại', data.student.phone],
                   ['Địa chỉ', data.student.address],
                   ['Lớp', data.student.class],
-                  ['Giới tính', data.student.gender],
+                  ['Giới tính', data.student.gender ? (genderLabels[data.student.gender] ?? data.student.gender) : null],
                   [
                     'Ngày sinh',
                     new Date(data.student.yob).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }),

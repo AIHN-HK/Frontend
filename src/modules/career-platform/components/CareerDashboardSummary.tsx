@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { formatAttemptLabel } from '@/modules/assessment';
 import { paths } from '@/routes/paths';
 import { Button } from '@/shared/ui/Button';
 import { CountUp } from '@/shared/ui/CountUp';
@@ -29,7 +30,7 @@ export function CareerDashboardSummary({ resultPath, hasResult }: { resultPath: 
         <div className={styles.actions}>{goal && <Link to={paths.roadmap}>Tiếp tục</Link>}<Link className={styles.profile} to={paths.careerProfile}>Cập nhật hồ sơ</Link></div>
       </div>
       <div className={styles.result}>
-        {latest ? <><p>TopCode · Lần làm #{latest.attemptId}</p><div className={styles.codes}>{[...latest.topCode].map((code, index) => <span key={`${code}:${index}`} style={{ color: `var(--ce-${code.toLowerCase()})` }}>{code}</span>)}</div><Link to={paths.assessmentResult(latest.attemptId)}>Xem kết quả</Link></> : <p>{query.isPending ? 'Đang tải…' : query.isError ? 'Chưa tải được TopCode.' : 'Làm trắc nghiệm để xem nhóm sở thích nổi bật.'}</p>}
+        {latest ? <><p>TopCode · {formatAttemptLabel(latest.attemptId, latest.attemptNumber)}</p><div className={styles.codes}>{[...latest.topCode].map((code, index) => <span key={`${code}:${index}`} style={{ color: `var(--ce-${code.toLowerCase()})` }}>{code}</span>)}</div><Link to={paths.assessmentResult(latest.attemptId)}>Xem kết quả</Link></> : <p>{query.isPending ? 'Đang tải…' : query.isError ? 'Chưa tải được TopCode.' : 'Làm trắc nghiệm để xem nhóm sở thích nổi bật.'}</p>}
       </div>
     </section>
     <div className={styles.metrics}>{metrics.map(metric => <SpotlightCard as="section" key={metric.title} className={styles.metric} aria-label={metric.title} data-journey-metric=""><h2>{metric.title}</h2><strong>{typeof metric.value === 'number' ? <CountUp value={metric.value} /> : metric.value ?? '—'}</strong><p>{metric.detail}{!data && (query.isPending ? ' · Đang tải…' : ' · Chưa tải được')}</p><Link to={metric.path}>{metric.action}</Link></SpotlightCard>)}</div>

@@ -53,6 +53,10 @@ function AdvisorWorkspace({ ownerId, revision }: { ownerId: number; revision: nu
       }
       if (phase !== 'awaiting') void queryClient.invalidateQueries({ queryKey: ['history', 'chats', ownerId, revision] });
     },
+    onPendingAskAbandoned: question => {
+      const draft = createAdvisorDraftStore(ownerId, null, browserDraftStorage());
+      if (!draft.read().content && !draft.read().blocked) draft.write(question, false);
+    },
   }), [ownerId, revision, navigate, queryClient]);
   const view = useSyncExternalStore(controller.subscribe, controller.read, controller.read), live = selectedId !== null && view.connected?.sessionId === selectedId && (view.connection === 'ready' || view.connection === 'auth');
   useEffect(() => controller.mount(), [controller]);
@@ -75,8 +79,11 @@ function AdvisorWorkspace({ ownerId, revision }: { ownerId: number; revision: nu
     setDeleting(true);
     setDeleteError(null);
     try {
+      if (controller.read().connected?.sessionId === selectedId) {
+        controller.disconnect();
+      }
       await deleteAdvisorSession(http, selectedId);
-      controller.disconnect();
+      createAdvisorDraftStore(ownerId, selectedId, browserDraftStorage()).write('', false);
       setConfirmDelete(false);
       await queryClient.invalidateQueries({ queryKey: ['history', 'chats', ownerId, revision] });
       queryClient.removeQueries({ queryKey: advisorMessagesKey(ownerId, revision, selectedId) });

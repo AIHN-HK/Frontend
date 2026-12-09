@@ -59,7 +59,7 @@ export function CareerAnalyticsPanel() {
                     <tr key={t.attemptId}>
                       <td>
                         <Link to={paths.assessmentResult(t.attemptId)}>
-                          #{t.attemptId}
+                          {t.attemptNumber ? `Lần ${t.attemptNumber}` : `#${t.attemptId}`}
                         </Link>
                         <br />
                         {formatVietnamDateTime(t.finishAt)}

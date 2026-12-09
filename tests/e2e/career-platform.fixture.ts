@@ -187,6 +187,7 @@ export async function careerPlatformFixture(
               title: career.title,
               revision: 1,
               createdAt: "2026-10-19T08:00:00Z",
+              evidence: { profileRevision: profile.revision },
               tasks: ["explore", "practice", "project", "review"].map(
                 (kind, phase) => ({
                   id: `task-${phase}`,
@@ -224,9 +225,12 @@ export async function careerPlatformFixture(
         data = goal;
       } else if (path.endsWith("/regenerate")) {
         goals[0]!.revision++;
+        goals[0]!.evidence = { profileRevision: profile.revision };
         data = goals[0];
         status = 201;
-      } else if (path.startsWith("/api/v1/career/gaps/"))
+      } else if (path.startsWith("/api/v1/career/gaps/")) {
+        const current =
+          profile.skills.find((s) => s.skillId === "2.B.3.e")?.level ?? null;
         data = {
           careerId: career.id,
           profileRevision: profile.revision,
@@ -238,13 +242,16 @@ export async function careerPlatformFixture(
               name: "Programming",
               importance: 4,
               level: 3.5,
-              current: 0,
-              gap: 3.5,
-              priority: 14,
+              current,
+              gap: current === null ? null : Number((3.5 - current).toFixed(2)),
+              priority:
+                current === null
+                  ? null
+                  : Number((4 * Math.max(0, 3.5 - current)).toFixed(2)),
             },
           ],
         };
-      else if (path === "/api/v1/career/analytics")
+      } else if (path === "/api/v1/career/analytics")
         data = {
           counts: { assessments: 2, chats: 1, runs: run ? 1 : 0 },
           timeline: [

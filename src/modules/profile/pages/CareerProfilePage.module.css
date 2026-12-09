@@ -38,7 +38,10 @@
 .page :global(.target-career-option.is-active) { background:var(--accent-soft); }
 .page :global(.target-career-option-code) { font-family:var(--font-family-mono); font-size:11px; color:var(--ink-soft); flex-shrink:0; }
 .page :global(.target-career-empty) { padding:12px 14px; color:var(--ink-soft); font-size:var(--text-sm); }
-.page :global(.platform-card) { background:var(--paper-alt); border-color:var(--line); }
+.page :global(.platform-card) { background:var(--paper-alt); border-color:var(--line); scroll-margin-top:88px; }
+.page :global(.target-unsaved-banner) { display:grid; gap:10px; padding:14px 16px; border:1px solid var(--accent); background:var(--accent-soft, #eef2ff); color:var(--ink); font-size:var(--text-sm); }
+.page :global(.target-unsaved-banner) p { margin:0; }
+.page :global(.target-unsaved-actions) { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 .page :global(.career-profile-card-footer) { gap:16px; }
 .page button,.page a { min-height:44px; font-size: var(--text-base); }
 .page a { color:var(--accent); }

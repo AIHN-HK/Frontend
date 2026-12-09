@@ -8,14 +8,31 @@ import { paths } from '@/routes/paths';
 import { Icon } from '@/shared/ui/Icon';
 import { Button } from '@/shared/ui/ce/Button';
 import { ShinyText } from '@/shared/ui/ShinyText';
+import { useSession } from '@/shared/session/session';
 import advisorMascot from '@/assets/dashboard/aihn-advisor-mascot.svg';
 import { useDashboardQueries } from '../queries/dashboard.queries';
 import styles from './DashboardPage.module.css';
 
 const tabs = ['Nghề phù hợp', 'Lộ trình', 'Khoảng cách kỹ năng'];
+const tabTargets = [
+  { to: paths.recommendations, label: 'Mở nghề phù hợp' },
+  { to: paths.roadmap, label: 'Mở lộ trình' },
+  { to: paths.careerProfile, label: 'Cập nhật hồ sơ kỹ năng' },
+] as const;
+
+function hasInProgressDraft(userId: number | undefined): boolean {
+  if (userId === undefined) return false;
+  try {
+    return Boolean(window.localStorage.getItem(`aihn.assessment.boolean.v1.${userId}`));
+  } catch {
+    return false;
+  }
+}
 
 export function DashboardPage() {
   const { profile, history, latest } = useDashboardQueries();
+  const current = useSession();
+  const hasDraft = hasInProgressDraft(current.user?.id);
   const [tab, setTab] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const resultPath = latest ? paths.assessmentResult(latest.attemptId) : paths.assessment;
@@ -168,7 +185,18 @@ export function DashboardPage() {
                 </Link>
               </div>
             </div>
-            <p className={[styles['dashboard-source']].join(' ')}>Chưa tìm được bài đang làm.</p>
+            <p className={[styles['dashboard-source']].join(' ')}>
+              {hasDraft ? (
+                <>
+                  Bạn đang có bài trắc nghiệm Holland làm dở.{' '}
+                  <Link className={['btn', 'btn-ghost'].join(' ')} to={paths.assessment}>
+                    Tiếp tục làm bài
+                  </Link>
+                </>
+              ) : (
+                'Chưa tìm được bài đang làm.'
+              )}
+            </p>
           </section>
           <section className={[styles['dashboard-opportunities']].join(' ')} aria-labelledby="opportunities-title">
             <h2 id="opportunities-title">Nghề và những bước chuẩn bị</h2>
@@ -225,6 +253,9 @@ export function DashboardPage() {
                     ? 'Chọn mục tiêu và theo dõi từng việc cần làm.'
                     : 'Xem kỹ năng cần rèn thêm cho nghề bạn chọn.'}
               </p>
+              <Link className={['btn', 'btn-secondary'].join(' ')} to={tabTargets[tab]!.to}>
+                {tabTargets[tab]!.label}
+              </Link>
             </div>
           </section>
         </div>

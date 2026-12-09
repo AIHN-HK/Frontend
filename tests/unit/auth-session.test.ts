@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import type { Server, RequestListener } from 'node:http';
 import { createSessionStore } from '@/shared/session/session';
 import { createHttpClient } from '@/shared/api/http-client';
-import { createAuthApi } from '@/modules/auth/api/auth.api';
+import { changePassword, createAuthApi } from '@/modules/auth/api/auth.api';
 import { createAuthController } from '@/modules/auth/model/auth-controller';
 import { AUTH_STORAGE_KEY, createAuthPersistence } from '@/modules/auth/model/session-persistence';
 import { postLoginPath } from '@/modules/auth/model/post-login-path';
@@ -273,4 +273,66 @@ it('refresh cannot re-save a session another tab removed while its request was p
   persistence.clear(); pending.resolve({ accessToken: 'new', refreshToken: 'new' });
   expect(await result).toBe(false); expect(persistence.read()).toBeNull();
   expect(session.read().status).toBe('anonymous');
+});
+
+it('changePassword rotates session tokens on success and keeps session alive on wrong current password', async () => {
+  const origin = await serve((request, response) => {
+    let raw = '';
+    request.on('data', chunk => { raw += chunk; });
+    request.on('end', () => {
+      const body = JSON.parse(raw || '{}') as { currentPassword?: string };
+      response.setHeader('Content-Type', 'application/json');
+      if (request.url === '/api/v1/auth/change-password' && request.method === 'POST') {
+        if (body.currentPassword !== 'OldPass!123') {
+          response.statusCode = 401;
+          response.end(JSON.stringify({ status: 401, message: 'Mật khẩu hiện tại không đúng.' }));
+          return;
+        }
+        response.statusCode = 200;
+        response.end(JSON.stringify({
+          status: 200,
+          data: { changed: true, accessToken: 'fresh-access', refreshToken: 'fresh-refresh' },
+        }));
+        return;
+      }
+      response.statusCode = 404;
+      response.end('{}');
+    });
+  });
+
+  const session = createSessionStore();
+  const persistence = createAuthPersistence(memoryPort(), memoryPort());
+  session.establish(user, tokens);
+  persistence.save({ version: 1, ownerId: 1, tokens, rememberMe: true });
+  const raw = createHttpClient({ origin, session, credentials: 'explicit', onUnauthorized: () => {} });
+  const auth = createAuthController({ api: createAuthApi(raw), session, persistence });
+  const http = createHttpClient({
+    origin,
+    session,
+    onUnauthorized: revision => auth.unauthorized(revision),
+    refresh: revision => auth.refresh(revision),
+  });
+
+  await expect(changePassword(http, {
+    currentPassword: 'WrongPass!1',
+    newPassword: 'NewPass!123',
+    confirmPassword: 'NewPass!123',
+  })).rejects.toMatchObject({ status: 401, message: 'Mật khẩu hiện tại không đúng.' });
+  expect(session.read().status).toBe('authenticated');
+
+  const rev = session.read().revision;
+  const rotated = await changePassword(http, {
+    currentPassword: 'OldPass!123',
+    newPassword: 'NewPass!123',
+    confirmPassword: 'NewPass!123',
+  });
+  expect(rotated).toEqual({ accessToken: 'fresh-access', refreshToken: 'fresh-refresh' });
+  expect(auth.applyTokens(rev, rotated!)).toBe(true);
+  expect(session.read().tokens).toEqual({ accessToken: 'fresh-access', refreshToken: 'fresh-refresh' });
+  expect(persistence.read()).toEqual({
+    version: 1,
+    ownerId: 1,
+    tokens: { accessToken: 'fresh-access', refreshToken: 'fresh-refresh' },
+    rememberMe: true,
+  });
 });
