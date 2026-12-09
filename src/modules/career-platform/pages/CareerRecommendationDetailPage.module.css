@@ -6,10 +6,12 @@
 
 .page .score { color:var(--ce-emerald); font-size: var(--text-lg); }
 .page p,.page li { line-height:1.6; }
-.page .primaryLink { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:12px 20px; margin-top:20px; background:var(--ink); color:var(--paper); border-radius:0; font-size: var(--text-base); font-weight:500; }
+.page a.primaryLink { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:12px 20px; margin-top:20px; background:var(--ink); color:#ffffff; border-radius:0; font-size: var(--text-base); font-weight:500; text-decoration:none; }
+.page a.primaryLink:hover { background:var(--accent); color:#ffffff; }
+.disabledTarget { min-height:44px; padding:12px 20px; margin-top:20px; border:1px solid var(--line); background:var(--secondary); color:var(--ink-soft); border-radius:0; font-size: var(--text-base); font-weight:500; cursor:not-allowed; }
 .page .heroTitle { font-size: var(--text-page-title); overflow-wrap:anywhere; font-weight:400; margin-bottom:8px; }
 .section,.chooser { display:grid; gap:16px; padding:24px; background:var(--surface); border:1px solid var(--line); border-radius:0; min-width:0; }
-.section a,.chooser a { color:var(--ce-violet); display:inline-flex; align-items:center; min-height:44px; font-size: var(--text-sm); }
+.section a:not(.primaryLink),.chooser a:not(.primaryLink) { color:var(--ce-violet); display:inline-flex; align-items:center; min-height:44px; font-size: var(--text-sm); }
 .chooser article { padding:16px 0; display:grid; gap:10px; border-top:1px solid var(--ce-border); }
 .section ul { padding-left:18px; margin:0; color:var(--ce-text-secondary); }
 .tableWrap { width:100%; overflow:auto; }

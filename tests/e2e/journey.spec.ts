@@ -103,7 +103,7 @@ test('fixture admin journey: overview questions priorities students and logout',
   await expect(page.getByRole('heading', { name: 'Ngân hàng câu hỏi Holland' })).toBeVisible();
   await page.getByRole('link', { name: 'Cấu hình chấm điểm', exact: true }).click();
   await expect(page.getByLabel('Ưu tiên R', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Quản lý sinh viên', exact: true }).click();
+  await page.getByRole('link', { name: 'Quản lý học sinh', exact: true }).click();
   await page.getByRole('link', { name: 'Học sinh 100', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Học sinh 100', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();

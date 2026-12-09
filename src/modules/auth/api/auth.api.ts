@@ -1,5 +1,6 @@
 import type { AxiosInstance } from 'axios';
 import { ApiError } from '@/shared/api/api-error';
+import type { SessionTokens } from '@/shared/session/session.types';
 import type { AuthApi } from '../model/auth.types';
 import { object, parseTokens, parseUser, unwrap } from '../model/auth-response';
 import type { RegistrationFields } from '../model/registration-draft';
@@ -37,6 +38,57 @@ export async function resetPassword(http: AxiosInstance, input: { email: string;
     if (error instanceof ApiError && error.status === 401) throw new ApiError('http', 'Mã chưa đúng hoặc đã hết hạn. Xác thực lại để tiếp tục.', 401);
     if (error instanceof ApiError && error.status === 409) throw new ApiError('http', 'Chưa đặt lại được mật khẩu. Bắt đầu lại bước khôi phục.', 409);
     if (error instanceof ApiError && error.status === 429) throw new ApiError('http', 'Bạn đã thử nhiều lần. Chờ một chút rồi thử lại.', 429);
+    throw error;
+  }
+}
+
+export async function changePassword(
+  http: AxiosInstance,
+  input: { currentPassword: string; newPassword: string; confirmPassword: string },
+  signal?: AbortSignal,
+): Promise<SessionTokens | null> {
+  if (!input.currentPassword) {
+    throw new ApiError('configuration', 'Vui lòng nhập mật khẩu hiện tại.');
+  }
+  if (input.newPassword.length < 8 || input.newPassword.length > 72) {
+    throw new ApiError('configuration', 'Mật khẩu mới cần từ 8 đến 72 ký tự.');
+  }
+  if (input.newPassword !== input.confirmPassword) {
+    throw new ApiError('configuration', 'Hai mật khẩu mới chưa khớp.');
+  }
+  if (input.currentPassword === input.newPassword) {
+    throw new ApiError('configuration', 'Mật khẩu mới phải khác mật khẩu hiện tại.');
+  }
+  try {
+    const response = await http.post(
+      '/api/v1/auth/change-password',
+      {
+        currentPassword: input.currentPassword,
+        newPassword: input.newPassword,
+        confirmPassword: input.confirmPassword,
+      },
+      { signal },
+    );
+    const envelope = response.data as {
+      status?: unknown;
+      data?: { changed?: unknown; accessToken?: unknown; refreshToken?: unknown };
+    } | null;
+    if (response.status !== 200 || envelope?.status !== 200 || envelope.data?.changed !== true) {
+      throw new ApiError('configuration', 'Chưa xác nhận đã đổi mật khẩu.', undefined, true);
+    }
+    if (
+      typeof envelope.data.accessToken === 'string' &&
+      envelope.data.accessToken.length > 0 &&
+      typeof envelope.data.refreshToken === 'string' &&
+      envelope.data.refreshToken.length > 0
+    ) {
+      return parseTokens(envelope.data as Record<string, unknown>);
+    }
+    return null;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 429) {
+      throw new ApiError('http', 'Bạn đã thử nhiều lần. Chờ một chút rồi thử lại.', 429);
+    }
     throw error;
   }
 }

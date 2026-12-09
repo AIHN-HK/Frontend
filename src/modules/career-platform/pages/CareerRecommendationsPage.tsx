@@ -1,11 +1,10 @@
 import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
-import { OwnedRiasecSummary } from '@/modules/assessment';
+import { formatAttemptLabel, OwnedRiasecSummary, useAssessmentHistoryQuery } from '@/modules/assessment';
 import { useSession } from '@/shared/session/session';
 import { useState } from 'react';
 import { TimelineSidebar } from '@/shared/ui/ce/TimelineSidebar';
 import styles from './CareerRecommendationsPage.module.css';
-import { Link, useParams } from "react-router";
-import { useAssessmentHistoryQuery } from "@/modules/assessment";
+import { Link, useParams, useSearchParams } from "react-router";
 import { paths } from "@/routes/paths";
 import { Button } from "@/shared/ui/ce/Button";
 import { CountUp } from '@/shared/ui/CountUp';
@@ -24,8 +23,10 @@ import {
 export function CareerRecommendationsPage() {
   const [filter,setFilter] = useState<'all'|'scored'|'missing'>('all');
   const { recommendationId } = useParams(),
+    [searchParams] = useSearchParams(),
     history = useAssessmentHistoryQuery(),
     command = usePlatformCommand<RecommendationRun>();
+  const requestedCareerId = searchParams.get('career');
   const result = usePlatformQuery(
     "recommendations",
     recommendationId
@@ -47,12 +48,13 @@ export function CareerRecommendationsPage() {
   const scores = Object.values(run?.input.normalized ?? {});
   const flatResult = run?.algorithmVersion === hollandRecommendationVersion &&
     run.items.length === 0 && scores.length === 6 && scores.every(score => score === scores[0]);
+  const alreadyGeneratedForLatest = Boolean(latest && run && run.attemptId === latest.attemptId);
   return (
     <PlatformFrame title="Những nghề nên tìm hiểu thêm" className={styles.page} animationKey={run?.id} sidebar={<TimelineSidebar steps={[
-        {id:'result',title:'Holland',description:'Kết quả đầu vào',status:run?'completed':'pending'},
+        {id:'result',title:'Holland',description:'Kết quả đầu vào',status:run?'completed':'pending',to:run?paths.assessmentResult(run.attemptId):paths.assessment},
         {id:'recommendations',title:'Gợi ý nghề',description:'Tìm hiểu và so sánh',status:'active'},
-        {id:'target',title:'Chọn mục tiêu',description:'Chọn và lưu trong hồ sơ',status:'pending'},
-        {id:'roadmap',title:'Lộ trình',description:'Phát triển kỹ năng',status:'pending'},
+        {id:'target',title:'Chọn mục tiêu',description:'Chọn và lưu trong hồ sơ',status:'pending',to:paths.careerProfile},
+        {id:'roadmap',title:'Lộ trình',description:'Phát triển kỹ năng',status:'pending',to:paths.roadmap},
       ]} radar={run ? <OwnedRiasecSummary attemptId={run.attemptId} compact /> : <p>Xem biểu đồ RIASEC trong kết quả Holland.</p>}/>}>
       <p>
         Kết quả Holland giúp bạn tìm nghề có nhóm sở thích tương đồng. Hồ sơ kỹ năng cho biết bạn đã chuẩn bị đến đâu.
@@ -80,10 +82,10 @@ export function CareerRecommendationsPage() {
           ) : latest ? (
             <>
               <p>
-                Lần làm #{latest.attemptId} · {formatVietnamDateTime(latest.finishAt)}
+                {formatAttemptLabel(latest.attemptId, latest.attemptNumber)} · {formatVietnamDateTime(latest.finishAt)}
               </p>
               {!(flatResult && run?.attemptId === latest.attemptId) && <Button
-                disabled={command.isPending}
+                disabled={command.isPending || result.isPending || alreadyGeneratedForLatest}
                 onClick={() =>
                   command.mutate({
                     method: "post",
@@ -95,6 +97,11 @@ export function CareerRecommendationsPage() {
               >
                 <ShinyText>Xem nghề phù hợp</ShinyText>
               </Button>}
+              {alreadyGeneratedForLatest && !flatResult && (
+                <p className={styles.alreadyGeneratedNote}>
+                  Đã tạo gợi ý cho lần làm gần nhất. Làm bài trắc nghiệm mới để tạo gợi ý mới.
+                </p>
+              )}
             </>
           ) : (
             <>
@@ -106,7 +113,13 @@ export function CareerRecommendationsPage() {
           <CommandState error={command.error} success={Boolean(command.data?.items.length)} />
         </section>
       )}
-      {Boolean(run?.items.length) && <div className={styles.filters} aria-label="Lọc gợi ý">{([['all','Tất cả'],['scored','Có điểm xếp hạng'],['missing','Cần bổ sung dữ liệu']] as const).map(([value,label]) => <Button key={value} variant="secondary" aria-pressed={filter===value} onClick={() => setFilter(value)}>{label}</Button>)}</div>}
+      {Boolean(run?.items.length) && (() => {
+        const hasMissing = run!.items.some(item => item.missing.length > 0);
+        const options = hasMissing
+          ? ([['all','Tất cả'],['scored','Có điểm xếp hạng'],['missing','Cần bổ sung dữ liệu']] as const)
+          : ([['all','Tất cả'],['scored','Có điểm xếp hạng']] as const);
+        return <div className={styles.filters} aria-label="Lọc gợi ý">{options.map(([value,label]) => <Button key={value} variant="secondary" aria-pressed={filter===value} onClick={() => setFilter(value)}>{label}</Button>)}</div>;
+      })()}
       {mismatched && <p role="alert">Bản gợi ý này không thuộc tài khoản hoặc đường dẫn đang mở.</p>}
       {run && run.items.length > 0 && !run.items.some(item => filter==='all'||(filter==='scored'&&item.score!==null)||(filter==='missing'&&item.missing.length>0)) && <p role="status">Thử mở rộng bộ lọc một chút.</p>}
       {result.isSuccess && !run && !mismatched && <p>Chưa có gợi ý nào. Dùng kết quả Holland để bắt đầu.</p>}
@@ -116,6 +129,8 @@ export function CareerRecommendationsPage() {
           currentRevision={profile.data?.revision}
           filter={filter}
           flatResult={flatResult}
+          showPermalink={!recommendationId}
+          requestedCareerId={requestedCareerId}
         />
       )}
       <footer className={styles.sourceFooter}><SourceNote /></footer>
@@ -127,19 +142,26 @@ function ExplainedRun({
   currentRevision,
   filter,
   flatResult,
+  showPermalink,
+  requestedCareerId,
 }: {
   run: RecommendationRun;
   currentRevision: number | undefined;
   filter: 'all'|'scored'|'missing';
   flatResult: boolean;
+  showPermalink: boolean;
+  requestedCareerId: string | null;
 }) {
   const holland = run.algorithmVersion === hollandRecommendationVersion;
+  const matchedRequested = requestedCareerId
+    ? run.items.find((item) => item.careerId === requestedCareerId)
+    : undefined;
   return (
     <>
       <section className={`platform-card ${styles.runSummary}`}>
         <h2>Bản gợi ý đã lưu</h2>
         <p>
-          Lần làm #{run.attemptId} · {run.algorithmVersion} ·{" "}
+          {formatAttemptLabel(run.attemptId, run.attemptNumber)} ·{" "}
           {formatVietnamDateTime(run.createdAt)}
         </p>
         <p>{holland ? 'Xếp hạng theo mức tương đồng của sáu nhóm Holland.' : 'Bản lưu dùng phương pháp xếp hạng kết hợp trước đây.'}</p>
@@ -147,9 +169,23 @@ function ExplainedRun({
           Dựa trên hồ sơ phiên bản {run.input.profileRevision}{" "}
           {currentRevision !== undefined &&
             currentRevision !== run.input.profileRevision &&
-            "· Hồ sơ đã thay đổi. Bạn có thể tạo gợi ý mới."}
+            "· Hồ sơ kỹ năng đã cập nhật sau lượt gợi ý này."}
         </p>
-        <Link to={`/recommendations/${run.id}`}>Liên kết bản gợi ý</Link>
+        {requestedCareerId && (
+          <p role="status">
+            {matchedRequested ? (
+              <>
+                Nghề bạn đang xem (<strong>{matchedRequested.title}</strong>) có trong bản gợi ý này.{" "}
+                <Link to={`${paths.recommendation(run.id)}?careerId=${encodeURIComponent(matchedRequested.careerId)}`}>
+                  Xem lý do gợi ý
+                </Link>
+              </>
+            ) : (
+              <>Nghề mã {requestedCareerId} hiện không nằm trong danh sách gợi ý hàng đầu của lượt này.</>
+            )}
+          </p>
+        )}
+        {showPermalink && <Link to={`/recommendations/${run.id}`}>Liên kết bản gợi ý</Link>}
       </section>
       {run.items.length === 0 ? (
         <section className="platform-card">
@@ -217,7 +253,9 @@ function ExplainedRun({
                     {g.name ?? g.skillId}:{" "}
                     {g.current === null
                       ? "Chưa tự đánh giá"
-                      : `${g.current.toFixed(1)} / mức tham khảo ${g.level.toFixed(1)} · cần rèn thêm ${g.gap?.toFixed(1)}`}
+                      : g.gap !== null && g.gap > 0
+                        ? `${g.current.toFixed(1)} / mức tham khảo ${g.level.toFixed(1)} · cần rèn thêm ${g.gap.toFixed(1)}`
+                        : `${g.current.toFixed(1)} / mức tham khảo ${g.level.toFixed(1)} · đã đạt mức tham khảo`}
                   </li>
                 ))}
               </ul>

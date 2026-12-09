@@ -77,7 +77,7 @@ export function SignupPage(): React.JSX.Element {
       <fieldset disabled={isSubmitting}>
         <legend className="signup-fieldset-label">Thông tin đăng ký</legend>
         <Field label="Họ và tên" id="signup-fullname" autoComplete="name" placeholder="Nguyễn Hoàng Nam" error={errors.fullname?.message} control={control} name="fullname" />
-        <Field label="Email" id="signup-email" type="email" inputMode="email" autoComplete="email" placeholder="name@email.com" error={errors.email?.message} control={control} name="email" />
+        <Field label="Email" id="signup-email" type="email" inputMode="email" autoComplete="email" placeholder="ban@example.com" error={errors.email?.message} control={control} name="email" />
         <Field label="Ngày sinh" id="signup-yob" type="date" autoComplete="bday" error={errors.yob?.message} control={control} name="yob" />
         <Field label="Số điện thoại" id="signup-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0901234567" error={errors.phone?.message} control={control} name="phone" />
         <div className="field">

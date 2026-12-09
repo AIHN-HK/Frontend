@@ -10,6 +10,12 @@ export function parseAttemptId(value: string | undefined): number | null {
   if (!value || !/^[1-9]\d*$/.test(value)) return null;
   const id = Number(value); return Number.isSafeInteger(id) ? id : null;
 }
+export function formatAttemptLabel(attemptId: number, attemptNumber?: number | null, lowercase = false): string {
+  if (typeof attemptNumber === 'number' && Number.isSafeInteger(attemptNumber) && attemptNumber > 0) {
+    return `${lowercase ? 'lần' : 'Lần'} ${attemptNumber}`;
+  }
+  return `${lowercase ? 'lần làm' : 'Lần làm'} #${attemptId}`;
+}
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Snapshot không hợp lệ');
   return value as Record<string, unknown>;

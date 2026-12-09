@@ -1,19 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useHttpClient } from '@/shared/api/api-context';
-import { session, useSession } from '@/shared/session/session';
+import { currentUserAvatarKey, useCurrentUserAvatarQuery } from '@/shared/session/avatar';
+import { session } from '@/shared/session/session';
 import { ApiError } from '@/shared/api/api-error';
 import { readAvatar, uploadAvatar } from '../api/avatar.api';
 import type { ProfileScope } from '../model/profile.types';
 
-const avatarKey = (scope: ProfileScope) => ['profile-avatar', scope.ownerId, scope.revision] as const;
+const avatarKey = (scope: ProfileScope) => currentUserAvatarKey(scope.ownerId, scope.revision);
 export function useAvatarQuery() {
-  const http = useHttpClient(), current = useSession();
-  return useQuery({
-    queryKey: avatarKey({ ownerId: current.user?.id ?? 0, revision: current.revision }),
-    queryFn: ({ signal }) => readAvatar(http, signal),
-    enabled: current.status === 'authenticated',
-    retry: false,
-  });
+  return useCurrentUserAvatarQuery();
 }
 
 export function useAvatarMutation() {

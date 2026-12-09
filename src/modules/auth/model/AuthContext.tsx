@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { registerLogoutHandler } from '@/shared/session/auth-actions';
+import { registerAuthNoticeSource, registerLogoutHandler } from '@/shared/session/auth-actions';
 import type { AuthController } from './auth.types';
 import { AUTH_STORAGE_KEY } from './session-persistence';
 import { AuthContext } from './auth-context';
@@ -8,7 +8,14 @@ import { AuthContext } from './auth-context';
 export function AuthProvider({ controller, children }: { controller: AuthController; children: ReactNode }) {
   useEffect(() => {
     registerLogoutHandler(() => controller.logout());
-    return () => registerLogoutHandler(null);
+    registerAuthNoticeSource({
+      read: controller.notice,
+      subscribe: controller.subscribeNotice,
+    });
+    return () => {
+      registerLogoutHandler(null);
+      registerAuthNoticeSource(null);
+    };
   }, [controller]);
   useEffect(() => {
     const update = (event: StorageEvent) => {

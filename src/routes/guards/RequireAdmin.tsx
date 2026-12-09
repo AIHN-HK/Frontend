@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from 'react-router';
+import { Link, Navigate, Outlet, useLocation } from 'react-router';
 import { AccountControls } from '@/modules/auth';
 import { useSession } from '@/shared/session/session';
 import { useAdminIdentity } from '@/modules/admin';
@@ -19,7 +19,17 @@ export function RequireAdmin() {
     );
   if (identity.isPending) return <AsyncState state="loading" title="Đang xác minh quyền quản trị…" />;
   if (identity.data === null || (identity.error instanceof ApiError && identity.error.status === 403))
-    return <AsyncState state="unavailable" title="Bạn không có quyền quản trị" />;
+    return (
+      <AsyncState
+        state="unavailable"
+        title="Bạn không có quyền quản trị"
+        action={
+          <Link className="btn btn-secondary" to={paths.dashboard}>
+            Về trang của tôi
+          </Link>
+        }
+      />
+    );
   if (identity.isError || identity.data?.id !== current.user?.id)
     return (
       <AsyncState

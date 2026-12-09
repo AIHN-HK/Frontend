@@ -4,13 +4,16 @@ import react from '@vitejs/plugin-react';
 import { server } from './tooling/server.ts';
 import { deploymentHeaders, pagesHeaders } from './tooling/deployment.ts';
 
-export default defineConfig(({ command, mode }) => ({
-  plugins: [
-    react(),
-    command === 'build' && (mode === 'deploy' || process.env.CF_PAGES === '1')
-      ? pagesHeaders(deploymentHeaders(loadEnv(mode, process.cwd())))
-      : null,
-  ],
+export default defineConfig(({ command, mode }) => {
+  const isDeploy = command === 'build' && (mode === 'deploy' || process.env.CF_PAGES === '1');
+  return {
+    define: isDeploy
+      ? { 'import.meta.env.VITE_DISABLE_PREVIEW': JSON.stringify('true') }
+      : undefined,
+    plugins: [
+      react(),
+      isDeploy ? pagesHeaders(deploymentHeaders(loadEnv(mode, process.cwd()))) : null,
+    ],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: {
     host: server.host,
@@ -37,4 +40,5 @@ export default defineConfig(({ command, mode }) => ({
       },
     },
   },
-}));
+  };
+});

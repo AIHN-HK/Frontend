@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
-import { performRegisteredLogout } from '@/shared/session/auth-actions';
+import { performRegisteredLogout, useAuthNotice } from '@/shared/session/auth-actions';
+import { useCurrentUserAvatarQuery } from '@/shared/session/avatar';
 import { session, useSession } from '@/shared/session/session';
 import styles from './SiteHeader.module.css';
 
@@ -13,6 +14,9 @@ const SITE_PATHS = {
   login: '/login',
   dashboard: '/dashboard',
   careerProfile: '/career-profile',
+  roadmap: '/roadmap',
+  history: '/history',
+  settings: '/settings',
   assessment: '/assessment',
   recommendations: '/recommendations',
   careers: '/careers',
@@ -27,6 +31,39 @@ function getInitials(fullname?: string | null): string {
   return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
 }
 
+function HeaderAvatarImage({ image }: { image: Blob }) {
+  const node = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const element = node.current;
+    if (!element) return;
+    const url = URL.createObjectURL(image);
+    element.src = url;
+    return () => {
+      element.removeAttribute('src');
+      URL.revokeObjectURL(url);
+    };
+  }, [image]);
+
+  return <img ref={node} alt="" />;
+}
+
+function HeaderAvatar({ image, initials }: { image?: Blob | null; initials: string }) {
+  if (image) {
+    return (
+      <span className={`${styles.avatar} ${styles.avatarPhoto}`} aria-hidden="true">
+        <HeaderAvatarImage image={image} />
+      </span>
+    );
+  }
+
+  return (
+    <span className={styles.avatar} aria-hidden="true">
+      {initials}
+    </span>
+  );
+}
+
 export function SiteHeader({
   variant = 'public',
   brandTo,
@@ -38,6 +75,8 @@ export function SiteHeader({
   onLogout?: () => Promise<void> | void;
 }) {
   const { status, user } = useSession();
+  const avatarQuery = useCurrentUserAvatarQuery();
+  const authNotice = useAuthNotice();
   const isAuthenticated = status === 'authenticated';
   const isAdmin = isAuthenticated && user?.role === 'ADMIN';
   const [open, setOpen] = useState(false);
@@ -100,14 +139,28 @@ export function SiteHeader({
   const workspacePath = isAdmin ? SITE_PATHS.admin : SITE_PATHS.dashboard;
   const workspaceLabel = isAdmin ? 'Quản trị' : 'Trang của tôi';
 
-  const navItems =
-    variant === 'workspace'
+  const journeyNavItems = [
+    { to: SITE_PATHS.assessment, label: 'Trắc nghiệm' },
+    { to: SITE_PATHS.recommendations, label: 'Nghề phù hợp' },
+    { to: SITE_PATHS.careerProfile, label: 'Chọn mục tiêu' },
+    { to: SITE_PATHS.roadmap, label: 'Lộ trình' },
+  ];
+
+  const supportNavItems = [
+    { to: SITE_PATHS.careers, label: 'Nghề nghiệp' },
+    { to: SITE_PATHS.advisor, label: 'Hỏi AIHN' },
+    ...(variant === 'public' ? [{ to: SITE_PATHS.about, label: 'Về AIHN' }] : []),
+    ...(isAdmin ? [{ to: SITE_PATHS.admin, label: 'Quản trị' }] : []),
+  ];
+
+  const navItems = isAuthenticated
+    ? [...journeyNavItems, ...supportNavItems]
+    : variant === 'workspace'
       ? [
           { to: SITE_PATHS.assessment, label: 'Trắc nghiệm' },
           { to: SITE_PATHS.recommendations, label: 'Nghề phù hợp' },
           { to: SITE_PATHS.careers, label: 'Nghề nghiệp' },
           { to: SITE_PATHS.advisor, label: 'Hỏi AIHN' },
-          ...(isAdmin ? [{ to: SITE_PATHS.admin, label: 'Quản trị' }] : []),
         ]
       : [
           { to: SITE_PATHS.careers, label: 'Nghề nghiệp' },
@@ -157,15 +210,39 @@ export function SiteHeader({
         </Link>
 
         <nav className={styles.primary} aria-label="Điều hướng chính">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) => (isActive ? styles.active : undefined)}
-            >
-              {item.label}
-            </NavLink>
-          ))}
+          {isAuthenticated ? (
+            <>
+              {journeyNavItems.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) => (isActive ? styles.active : undefined)}
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+              <span className={styles.navDivider} aria-hidden="true" />
+              {supportNavItems.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) => (isActive ? styles.active : undefined)}
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+            </>
+          ) : (
+            navItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) => (isActive ? styles.active : undefined)}
+              >
+                {item.label}
+              </NavLink>
+            ))
+          )}
         </nav>
 
         <div className={styles.actions}>
@@ -180,9 +257,7 @@ export function SiteHeader({
                 aria-controls="site-account-menu"
                 onClick={() => setAccountOpen((prev) => !prev)}
               >
-                <span className={styles.avatar} aria-hidden="true">
-                  {getInitials(user?.fullname)}
-                </span>
+                <HeaderAvatar image={avatarQuery.data} initials={getInitials(user?.fullname)} />
                 <span className={styles.accountName}>{user?.fullname || 'Tài khoản'}</span>
                 <span className={styles.chevron} aria-hidden="true">
                   ▾
@@ -211,6 +286,30 @@ export function SiteHeader({
                     onClick={close}
                   >
                     Hồ sơ
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    to={SITE_PATHS.roadmap}
+                    aria-current={pathname === SITE_PATHS.roadmap ? 'page' : undefined}
+                    onClick={close}
+                  >
+                    Lộ trình
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    to={SITE_PATHS.history}
+                    aria-current={pathname === SITE_PATHS.history ? 'page' : undefined}
+                    onClick={close}
+                  >
+                    Lịch sử
+                  </Link>
+                  <Link
+                    role="menuitem"
+                    to={SITE_PATHS.settings}
+                    aria-current={pathname === SITE_PATHS.settings ? 'page' : undefined}
+                    onClick={close}
+                  >
+                    Cài đặt
                   </Link>
                   <button
                     role="menuitem"
@@ -269,9 +368,7 @@ export function SiteHeader({
           {isAuthenticated ? (
             <>
               <div className={styles.mobileAccountHeader}>
-                <span className={styles.avatar} aria-hidden="true">
-                  {getInitials(user?.fullname)}
-                </span>
+                <HeaderAvatar image={avatarQuery.data} initials={getInitials(user?.fullname)} />
                 <span>{user?.fullname || 'Tài khoản'}</span>
               </div>
               {!navItems.some((item) => item.to === workspacePath) && (
@@ -289,6 +386,29 @@ export function SiteHeader({
                 onClick={close}
               >
                 Hồ sơ
+              </Link>
+              {!navItems.some((item) => item.to === SITE_PATHS.roadmap) && (
+                <Link
+                  to={SITE_PATHS.roadmap}
+                  aria-current={pathname === SITE_PATHS.roadmap ? 'page' : undefined}
+                  onClick={close}
+                >
+                  Lộ trình
+                </Link>
+              )}
+              <Link
+                to={SITE_PATHS.history}
+                aria-current={pathname === SITE_PATHS.history ? 'page' : undefined}
+                onClick={close}
+              >
+                Lịch sử
+              </Link>
+              <Link
+                to={SITE_PATHS.settings}
+                aria-current={pathname === SITE_PATHS.settings ? 'page' : undefined}
+                onClick={close}
+              >
+                Cài đặt
               </Link>
               <button
                 type="button"
@@ -311,6 +431,11 @@ export function SiteHeader({
             </>
           )}
         </nav>
+      )}
+      {authNotice && (
+        <p className={styles.authNotice} role="alert">
+          {authNotice}
+        </p>
       )}
     </header>
   );

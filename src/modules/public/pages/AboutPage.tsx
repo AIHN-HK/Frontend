@@ -24,7 +24,7 @@ export function AboutPage() {
             Giúp học sinh THPT <em>hiểu mình</em> trước khi chọn đường.
           </h1>
           <p className={styles.lead}>
-            AIHN Career kết hợp trắc nghiệm sở thích Holland RIASEC (108 câu), danh mục nghề nghiệp
+            AIHN Career kết hợp trắc nghiệm sở thích Holland RIASEC (36 câu), danh mục nghề nghiệp
             và cố vấn AI để học sinh tự khám phá bản thân mà không chịu áp lực chọn ngay.
           </p>
         </section>
@@ -69,7 +69,7 @@ export function AboutPage() {
             <div className={styles.infoCard}>
               <h3>Không cần tài khoản (lưu 24 giờ)</h3>
               <p>
-                Bài làm ở chế độ khách được giữ tạm trên trình duyệt (sessionStorage 24 giờ); chỉ lưu
+                Bài làm ở chế độ khách được giữ tạm trên trình duyệt tối đa 24 giờ; chỉ lưu
                 lâu dài khi bạn chủ động đăng ký tài khoản.
               </p>
             </div>
@@ -90,7 +90,7 @@ export function AboutPage() {
                 Bắt đầu khám phá sở thích của bạn
               </h2>
               <p className={styles.sectionBody}>
-                108 câu Có / Không (~10 phút) · Miễn phí, không cần tài khoản.
+                36 câu Có / Không (~3–5 phút) · Miễn phí, không cần tài khoản.
               </p>
             </div>
             <div className={styles.ctaActions}>
