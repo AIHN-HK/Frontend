@@ -5,7 +5,7 @@ import { useSession } from "@/shared/session/session";
 import { Button } from "antd";
 import { paths } from "@/routes/paths";
 import { usePlatformCommand, usePlatformQuery } from "../api/platform.api";
-import { careerIdPattern, careerSchema, catalogSchema, profileSchema, skillSchema, codes } from "../model/contracts";
+import { careerIdPattern, careerSchema, catalogSchema, profileSchema, skillSchema } from "../model/contracts";
 import type { CareerProfile } from "../model/contracts";
 import { CommandState, ReadState } from "./PlatformUI";
 
@@ -104,7 +104,7 @@ function ProfileForm({
           : saved.targetCareerId,
     };
   });
-  const [enabled, setEnabled] = useState(draft.interests !== null);
+  const [showOthers, setShowOthers] = useState(false);
   const [careerSearch, setCareerSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [comboOpen, setComboOpen] = useState(false);
@@ -162,6 +162,41 @@ function ProfileForm({
     }
   }, [draft, storageKey]);
   const stale = draft.revision !== saved.revision;
+  const nameById = new Map(skills.map((s) => [s.id, s.name]));
+  const focusSkills =
+    targetValid && selectedCareer.data
+      ? [...selectedCareer.data.skills]
+          .sort((a, b) => b.importance - a.importance || a.skillId.localeCompare(b.skillId))
+          .map((s) => ({ id: s.skillId, name: nameById.get(s.skillId) ?? s.skill.name }))
+      : [];
+  const focusIds = new Set(focusSkills.map((s) => s.id));
+  const otherSkills = skills.filter((s) => !focusIds.has(s.id));
+  const hiddenRated = draft.skills.filter((s) => !focusIds.has(s.skillId)).length;
+  const hasFocus = focusSkills.length > 0;
+  const renderSkill = (skill: { id: string; name: string }) => (
+    <label key={skill.id}>
+      {skill.name}
+      <select
+        aria-label={`Mức ${skill.name}`}
+        value={draft.skills.find((s) => s.skillId === skill.id)?.level ?? ""}
+        onChange={(e) => {
+          const remaining = draft.skills.filter((s) => s.skillId !== skill.id);
+          setDraft({
+            ...draft,
+            skills:
+              e.target.value === ""
+                ? remaining
+                : [...remaining, { skillId: skill.id, level: Number(e.target.value) }],
+          });
+        }}
+      >
+        <option value="">Chưa tự đánh giá</option>
+        {[0, 1, 2, 3, 4, 5].map((n) => (
+          <option key={n}>{n}</option>
+        ))}
+      </select>
+    </label>
+  );
   return (
     <form
       className="platform-card"
@@ -175,14 +210,13 @@ function ProfileForm({
             body: {
               revision: draft.revision,
               skills: draft.skills,
-              interests: enabled ? draft.interests : null,
+              interests: draft.interests,
               targetCareerId: draft.targetCareerId || null,
             },
             schema: profileSchema,
           })
           .then((updated) => {
             setDraft(updated);
-            setEnabled(updated.interests !== null);
             try {
               sessionStorage.removeItem(storageKey);
             } catch {
@@ -329,90 +363,41 @@ function ProfileForm({
           </div>
         )}
       </div>
-      <div className="platform-profile-grid">
-        {skills.map((skill) => (
-          <label key={skill.id}>
-            {skill.name}
-            <select
-              aria-label={`Mức ${skill.name}`}
-              value={
-                draft.skills.find((s) => s.skillId === skill.id)?.level ?? ""
-              }
-              onChange={(e) => {
-                const remaining = draft.skills.filter(
-                  (s) => s.skillId !== skill.id,
-                );
-                setDraft({
-                  ...draft,
-                  skills:
-                    e.target.value === ""
-                      ? remaining
-                      : [
-                          ...remaining,
-                          { skillId: skill.id, level: Number(e.target.value) },
-                        ],
-                });
-              }}
-            >
-              <option value="">Chưa tự đánh giá</option>
-              {[0, 1, 2, 3, 4, 5].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </div>
-      <label className="platform-checkbox-row">
-        <input
-          type="checkbox"
-          checked={enabled}
-          onChange={(e) => {
-            setEnabled(e.target.checked);
-            setDraft({
-              ...draft,
-              interests: e.target.checked
-                ? (draft.interests ?? { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 })
-                : null,
-            });
-          }}
-        />
-        <span>Tự nhập mức quan tâm RIASEC (0–5)</span>
-      </label>
-      {enabled && (
-        <div className="platform-profile-grid">
-          {codes.map((c) => (
-            <label key={c}>
-              Quan tâm {c}
-              <input
-                type="number"
-                min="0"
-                max="5"
-                step="1"
-                required
-                value={draft.interests?.[c] ?? 0}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  const parsed = raw === "" ? 0 : Math.min(5, Math.max(0, Math.round(Number(raw))));
-                  if (Number.isNaN(parsed)) return;
-                  setDraft({
-                    ...draft,
-                    interests: {
-                      ...(draft.interests ?? {
-                        R: 0,
-                        I: 0,
-                        A: 0,
-                        S: 0,
-                        E: 0,
-                        C: 0,
-                      }),
-                      [c]: parsed,
-                    },
-                  });
-                }}
-              />
-            </label>
-          ))}
-        </div>
+      {targetValid && selectedCareer.isPending ? (
+        <p role="status">Đang tải kỹ năng của nghề mục tiêu…</p>
+      ) : hasFocus ? (
+        <>
+          <h3>
+            Kỹ năng quan trọng của nghề {selectedCareer.data?.title} ({focusSkills.length})
+          </h3>
+          <p className="platform-evidence">
+            Chỉ cần tự đánh giá các kỹ năng này để xem mức sẵn sàng và tạo lộ trình. Kỹ năng quan trọng nhất ở trước.
+          </p>
+          <div className="platform-profile-grid">{focusSkills.map(renderSkill)}</div>
+        </>
+      ) : (
+        <p className="platform-evidence">
+          Chọn nghề mục tiêu ở trên để chỉ cần tự đánh giá khoảng 8 kỹ năng quan trọng nhất của nghề đó.
+        </p>
+      )}
+      {otherSkills.length > 0 && (
+        <>
+          <Button onClick={() => setShowOthers((v) => !v)} aria-expanded={showOthers}>
+            {showOthers
+              ? hasFocus
+                ? "Ẩn kỹ năng khác"
+                : "Ẩn danh sách kỹ năng"
+              : hasFocus
+                ? `Đánh giá thêm kỹ năng khác (${otherSkills.length})`
+                : `Tự đánh giá tất cả kỹ năng (${otherSkills.length})`}
+          </Button>
+          {!showOthers && hiddenRated > 0 && (
+            <p className="platform-evidence">
+              Bạn đã tự đánh giá {hiddenRated} kỹ năng khác; các mức này vẫn được giữ khi lưu.
+            </p>
+          )}
+          {showOthers && <div className="platform-profile-grid">{otherSkills.map(renderSkill)}</div>}
+        </>
       )}
       <p className="platform-evidence">
         Phiên bản đã lưu: {saved.revision}. Tuổi, giới tính và địa chỉ không được dùng để xếp hạng nghề.

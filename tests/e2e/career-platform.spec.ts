@@ -102,10 +102,12 @@ test("failed profile save retains owner draft across reload without replay", asy
 }) => {
   const fixture = await careerPlatformFixture(page, { failSave: true });
   await page.goto("/career-profile");
+  await page.getByRole("button", { name: /Tự đánh giá tất cả kỹ năng/ }).click();
   await page.getByLabel("Mức Programming").selectOption("2");
   await page.getByRole("button", { name: "Lưu kỹ năng và mục tiêu" }).click();
   await expect(page.getByText(/Chưa xác nhận lưu:/)).toBeVisible();
   await page.reload();
+  await page.getByRole("button", { name: /Tự đánh giá tất cả kỹ năng/ }).click();
   await expect(page.getByLabel("Mức Programming")).toHaveValue("2");
   expect(fixture.calls.filter((c) => c.method === "PUT")).toHaveLength(1);
 });
@@ -120,9 +122,11 @@ test('choosing a career after viewing an unchanged profile fills the new target'
 test('choosing a career preserves edited skills and asks before replacing a draft target', async ({ page }) => {
   await careerPlatformFixture(page);
   await page.goto('/career-profile');
+  await page.getByRole('button', { name: /Tự đánh giá tất cả kỹ năng/ }).click();
   await page.getByLabel('Mức Programming').selectOption('2');
   await page.goto('/careers/15-1252.00');
   await page.getByRole('link', { name: 'Chọn làm mục tiêu' }).click();
+  await page.getByRole('button', { name: /Tự đánh giá tất cả kỹ năng/ }).click();
   await expect(page.getByLabel('Mức Programming')).toHaveValue('2');
   await expect(page.getByRole('combobox', { name: 'Nghề mục tiêu' })).toHaveValue('');
   await page.getByRole('button', { name: 'Dùng nghề vừa chọn' }).click();

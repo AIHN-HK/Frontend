@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button, Input } from 'antd';
-import { useAuth } from '@/modules/auth';
+import { changePassword, useAuth } from '@/modules/auth';
 import { useHttpClient } from '@/shared/api/api-context';
 import { ApiError } from '@/shared/api/api-error';
 import { usePageEntrance } from '@/shared/ui/ce/usePageEntrance';
@@ -47,7 +47,59 @@ export function SettingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [resettingPassword, setResettingPassword] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [changePasswordError, setChangePasswordError] = useState<string | null>(null);
+  const [changePasswordSuccess, setChangePasswordSuccess] = useState<string | null>(null);
   const root = usePageEntrance(profile.data ? profile.data.email : 'loading');
+
+  const submitChangePassword = async () => {
+    if (changingPassword) return;
+    setChangePasswordError(null);
+    setChangePasswordSuccess(null);
+    if (!currentPassword) {
+      setChangePasswordError('Vui lòng nhập mật khẩu hiện tại.');
+      return;
+    }
+    if (newPassword.length < 8 || newPassword.length > 72) {
+      setChangePasswordError('Mật khẩu mới cần từ 8 đến 72 ký tự.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setChangePasswordError('Hai mật khẩu mới chưa khớp.');
+      return;
+    }
+    if (currentPassword === newPassword) {
+      setChangePasswordError('Mật khẩu mới phải khác mật khẩu hiện tại.');
+      return;
+    }
+    setChangingPassword(true);
+    const revisionBefore = auth.revision;
+    try {
+      const rotated = await changePassword(http, {
+        currentPassword,
+        newPassword,
+        confirmPassword: confirmNewPassword,
+      });
+      if (rotated) {
+        auth.applyTokens(revisionBefore, rotated);
+      }
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setChangePasswordSuccess('Đổi mật khẩu thành công.');
+    } catch (error) {
+      setChangePasswordError(
+        error instanceof ApiError
+          ? error.message
+          : 'Chưa đổi được mật khẩu. Kiểm tra lại thông tin và thử lại.',
+      );
+    } finally {
+      setChangingPassword(false);
+    }
+  };
 
   const removeAccount = async () => {
     if (!password.trim() || deleting) return;
@@ -165,12 +217,73 @@ export function SettingsPage() {
         </p>
       </section>}
       <section data-ce-enter="">
+        <h2>Đổi mật khẩu</h2>
+        <p>Nhập mật khẩu hiện tại và hai lần mật khẩu mới (từ 8 đến 72 ký tự).</p>
+        <form
+          className={styles.passwordForm}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submitChangePassword();
+          }}
+        >
+          <label>
+            Mật khẩu hiện tại
+            <Input.Password
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              autoComplete="current-password"
+              disabled={changingPassword || deleting}
+            />
+          </label>
+          <label>
+            Mật khẩu mới
+            <Input.Password
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              autoComplete="new-password"
+              placeholder="Từ 8 đến 72 ký tự"
+              disabled={changingPassword || deleting}
+            />
+          </label>
+          <label>
+            Nhập lại mật khẩu mới
+            <Input.Password
+              value={confirmNewPassword}
+              onChange={(event) => setConfirmNewPassword(event.target.value)}
+              autoComplete="new-password"
+              disabled={changingPassword || deleting}
+            />
+          </label>
+          {changePasswordError && <p role="alert">{changePasswordError}</p>}
+          {changePasswordSuccess && (
+            <p role="status" className={styles.passwordSuccess}>
+              {changePasswordSuccess}
+            </p>
+          )}
+          <div className={styles.passwordActions}>
+            <Button
+              type="primary"
+              htmlType="submit"
+              disabled={
+                changingPassword ||
+                deleting ||
+                !currentPassword ||
+                !newPassword ||
+                !confirmNewPassword
+              }
+            >
+              {changingPassword ? 'Đang đổi mật khẩu…' : 'Cập nhật mật khẩu'}
+            </Button>
+          </div>
+        </form>
+      </section>
+      <section data-ce-enter="">
         <h2>Bảo mật và dữ liệu</h2>
         <p>
           Hồ sơ cá nhân, kết quả Holland và lộ trình học tập được lưu trong suốt thời gian bạn sử dụng tài khoản. Lịch sử hội thoại AI không hoạt động tự động xóa sau 180 ngày; hệ thống không gửi họ tên, email, ngày sinh, số điện thoại hay địa chỉ tới dịch vụ AI.
         </p>
         <p>
-          Để đặt lại mật khẩu qua mã OTP, bạn cần đăng xuất trước khi mở trang Quên mật khẩu. Tính năng xuất báo cáo PDF và cài đặt thông báo chưa hỗ trợ trực tiếp tại đây.
+          Nếu bạn quên mật khẩu hiện tại, bạn có thể đăng xuất để đặt lại mật khẩu qua mã OTP tại trang Quên mật khẩu. Tính năng xuất báo cáo PDF và cài đặt thông báo chưa hỗ trợ trực tiếp tại đây.
         </p>
         <p>
           <Button

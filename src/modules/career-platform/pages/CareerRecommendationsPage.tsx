@@ -1,11 +1,10 @@
 import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
-import { OwnedRiasecSummary } from '@/modules/assessment';
+import { formatAttemptLabel, OwnedRiasecSummary, useAssessmentHistoryQuery } from '@/modules/assessment';
 import { useSession } from '@/shared/session/session';
 import { useState } from 'react';
 import { TimelineSidebar } from '@/shared/ui/ce/TimelineSidebar';
 import styles from './CareerRecommendationsPage.module.css';
 import { Link, useParams, useSearchParams } from "react-router";
-import { useAssessmentHistoryQuery } from "@/modules/assessment";
 import { paths } from "@/routes/paths";
 import { Button } from "@/shared/ui/ce/Button";
 import { CountUp } from '@/shared/ui/CountUp';
@@ -82,7 +81,7 @@ export function CareerRecommendationsPage() {
           ) : latest ? (
             <>
               <p>
-                Lần làm #{latest.attemptId} · {formatVietnamDateTime(latest.finishAt)}
+                {formatAttemptLabel(latest.attemptId, latest.attemptNumber)} · {formatVietnamDateTime(latest.finishAt)}
               </p>
               {!(flatResult && run?.attemptId === latest.attemptId) && <Button
                 disabled={command.isPending}
@@ -156,7 +155,7 @@ function ExplainedRun({
       <section className={`platform-card ${styles.runSummary}`}>
         <h2>Bản gợi ý đã lưu</h2>
         <p>
-          Lần làm #{run.attemptId} ·{" "}
+          {formatAttemptLabel(run.attemptId, run.attemptNumber)} ·{" "}
           {formatVietnamDateTime(run.createdAt)}
         </p>
         <p>{holland ? 'Xếp hạng theo mức tương đồng của sáu nhóm Holland.' : 'Bản lưu dùng phương pháp xếp hạng kết hợp trước đây.'}</p>

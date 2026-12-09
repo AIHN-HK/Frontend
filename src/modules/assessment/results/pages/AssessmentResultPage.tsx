@@ -17,7 +17,7 @@ import student from '@/assets/aihn/notebook-open-book.jpg';
 import { useAssessmentAnalysisQuery, useAssessmentNormalizationQuery, useAssessmentResultQuery } from '../../queries/assessment.queries';
 import { riasecCodes } from '../../model/assessment.types';
 import type { AssessmentAnalysisItem, RiasecCode } from '../../model/assessment.types';
-import { parseAttemptId, riasecGroups } from '../model/result.model';
+import { formatAttemptLabel, parseAttemptId, riasecGroups } from '../model/result.model';
 import { useResultEntrance } from '../components/useResultEntrance';
 import styles from './AssessmentResultPage.module.css';
 
@@ -60,7 +60,7 @@ export function AssessmentResultPage() {
           <p className={styles['ar-topcode-label']}>Kết quả Holland</p>
           <div className={styles['ar-topcode-trio']}>{dominant.map(code => <span data-result-item="" key={code} className={styles['ar-topcode-badge']} style={trait(code)}><strong>{code}</strong><small>{riasecGroups[code].name}</small></span>)}</div>
           <h1 className={styles['ar-archetype-title']}>TopCode: {ready.topCode}</h1>
-          <p className={styles['ar-archetype-desc']}>Kết quả đã lưu của lần làm #{ready.attemptId}. Điểm số phản ánh các lựa chọn Có trong từng nhóm.</p>
+          <p className={styles['ar-archetype-desc']}>Kết quả đã lưu của {formatAttemptLabel(ready.attemptId, ready.attemptNumber, true)}. Điểm số phản ánh các lựa chọn Có trong từng nhóm.</p>
           <div className={styles.metadata}>{normalization && <span>{normalization.totalQuestions} câu hỏi trong bản ghi lần làm</span>}{analysis.isSuccess && <span>Hoàn thành ngày {formatVietnamDateTime(analysis.data.finishAt)}</span>}</div>
         </ShowcaseCard></div>
         <section className={styles['ar-scores-section']} aria-label="Sáu nhóm sở thích" data-result-enter="">

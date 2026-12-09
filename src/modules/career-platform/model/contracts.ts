@@ -124,6 +124,7 @@ export const runSchema = z.object({
   id: z.string(),
   userId: z.number().int().positive(),
   attemptId: z.number().int().positive(),
+  attemptNumber: z.number().int().positive().optional(),
   algorithmVersion: z.string(),
   createdAt: z.string(),
   input: z.object({
@@ -165,6 +166,7 @@ export const analyticsSchema = z.object({
   timeline: z.array(
     z.object({
       attemptId: z.number(),
+      attemptNumber: z.number().int().positive().optional(),
       finishAt: z.string(),
       topCode: z.string(),
       scores: vectorSchema,

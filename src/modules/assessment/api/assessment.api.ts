@@ -96,7 +96,8 @@ export async function readAssessmentResult(http: AxiosInstance, attemptId: numbe
     return { type: code as RiasecCode, score: lastScore, rank };
   });
   if (data.top3.length !== 3 || data.top3.some((code: unknown, index: number) => code !== ranked[index]?.type)) throw new ApiError('configuration', 'Thứ hạng Holland không hợp lệ.');
-  return { attemptId, scores: parsedScores, topCode: topCode(data.top_code), ranked };
+  const attemptNumber = positive(data.attemptNumber) ? data.attemptNumber : undefined;
+  return { attemptId, ...(attemptNumber ? { attemptNumber } : {}), scores: parsedScores, topCode: topCode(data.top_code), ranked };
 }
 
 export async function readAssessmentSnapshot(http: AxiosInstance, result: AssessmentResult, signal: AbortSignal): Promise<AssessmentNormalization> {

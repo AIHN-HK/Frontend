@@ -116,6 +116,21 @@ export function createAuthController(options: { api: AuthApi; session: SessionSt
       refreshTask = null;
       notice(null);
     },
+    applyTokens: (revision, tokens) => {
+      const current = session.read();
+      if (disposed || current.revision !== revision || current.status !== 'authenticated' || !current.user) {
+        return false;
+      }
+      const record = persistence.read();
+      if (record && record.ownerId !== current.user.id) return false;
+      persistence.save({
+        version: 1,
+        ownerId: current.user.id,
+        tokens,
+        rememberMe: record?.rememberMe ?? false,
+      });
+      return session.rotate(tokens, revision);
+    },
     hydrate,
     refresh: revision => {
       if (refreshTask?.revision === revision) return refreshTask.promise;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { performRegisteredLogout, useAuthNotice } from '@/shared/session/auth-actions';
+import { useCurrentUserAvatarQuery } from '@/shared/session/avatar';
 import { session, useSession } from '@/shared/session/session';
 import styles from './SiteHeader.module.css';
 
@@ -30,6 +31,39 @@ function getInitials(fullname?: string | null): string {
   return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
 }
 
+function HeaderAvatarImage({ image }: { image: Blob }) {
+  const node = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const element = node.current;
+    if (!element) return;
+    const url = URL.createObjectURL(image);
+    element.src = url;
+    return () => {
+      element.removeAttribute('src');
+      URL.revokeObjectURL(url);
+    };
+  }, [image]);
+
+  return <img ref={node} alt="" />;
+}
+
+function HeaderAvatar({ image, initials }: { image?: Blob | null; initials: string }) {
+  if (image) {
+    return (
+      <span className={`${styles.avatar} ${styles.avatarPhoto}`} aria-hidden="true">
+        <HeaderAvatarImage image={image} />
+      </span>
+    );
+  }
+
+  return (
+    <span className={styles.avatar} aria-hidden="true">
+      {initials}
+    </span>
+  );
+}
+
 export function SiteHeader({
   variant = 'public',
   brandTo,
@@ -41,6 +75,7 @@ export function SiteHeader({
   onLogout?: () => Promise<void> | void;
 }) {
   const { status, user } = useSession();
+  const avatarQuery = useCurrentUserAvatarQuery();
   const authNotice = useAuthNotice();
   const isAuthenticated = status === 'authenticated';
   const isAdmin = isAuthenticated && user?.role === 'ADMIN';
@@ -184,9 +219,7 @@ export function SiteHeader({
                 aria-controls="site-account-menu"
                 onClick={() => setAccountOpen((prev) => !prev)}
               >
-                <span className={styles.avatar} aria-hidden="true">
-                  {getInitials(user?.fullname)}
-                </span>
+                <HeaderAvatar image={avatarQuery.data} initials={getInitials(user?.fullname)} />
                 <span className={styles.accountName}>{user?.fullname || 'Tài khoản'}</span>
                 <span className={styles.chevron} aria-hidden="true">
                   ▾
@@ -297,9 +330,7 @@ export function SiteHeader({
           {isAuthenticated ? (
             <>
               <div className={styles.mobileAccountHeader}>
-                <span className={styles.avatar} aria-hidden="true">
-                  {getInitials(user?.fullname)}
-                </span>
+                <HeaderAvatar image={avatarQuery.data} initials={getInitials(user?.fullname)} />
                 <span>{user?.fullname || 'Tài khoản'}</span>
               </div>
               {!navItems.some((item) => item.to === workspacePath) && (

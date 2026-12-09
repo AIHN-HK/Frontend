@@ -27,6 +27,11 @@ const gapsSchema = z.object({
   gaps: z.array(gapSchema.extend({ name: z.string() })),
 });
 
+const deletedGoalSchema = z.object({
+  id: z.string(),
+  deleted: z.literal(true),
+});
+
 const phaseLabels = [
   "Tìm hiểu nghề",
   "Tự đánh giá và thực hành",
@@ -244,7 +249,10 @@ export function CareerRoadmapPage() {
 }
 
 function GoalCard({ goal, isPreviousTarget }: { goal: Goal; isPreviousTarget: boolean }) {
-  const command = usePlatformCommand(),
+  const current = useSession(),
+    command = usePlatformCommand(),
+    removal = usePlatformCommand(),
+    [confirmDelete, setConfirmDelete] = useState(false),
     complete = goal.tasks.filter((t) => t.done).length;
   const timeline = useRoadmapMotion();
   return (
@@ -266,7 +274,7 @@ function GoalCard({ goal, isPreviousTarget }: { goal: Goal; isPreviousTarget: bo
       />
       <div className={styles.actionRow}>
         <Button
-          disabled={command.isPending}
+          disabled={command.isPending || removal.isPending}
           onClick={() =>
             command.mutate({
               method: "post",
@@ -281,7 +289,34 @@ function GoalCard({ goal, isPreviousTarget }: { goal: Goal; isPreviousTarget: bo
         <Link className="btn btn-secondary" to={paths.career(goal.careerId)}>
           Xem chi tiết nghề
         </Link>
+        <Button danger disabled={command.isPending || removal.isPending} onClick={() => setConfirmDelete(true)}>
+          Xóa lộ trình
+        </Button>
       </div>
+      {confirmDelete && (
+        <div className={styles.card} role="alertdialog" aria-label={`Xác nhận xóa lộ trình ${goal.title}`}>
+          <p>Xóa lộ trình “{goal.title}”? Toàn bộ nhiệm vụ và minh chứng của lộ trình này sẽ bị xóa và không khôi phục được. Kết quả Holland và gợi ý nghề vẫn được giữ.</p>
+          <div className={styles.actionRow}>
+            <Button disabled={removal.isPending} onClick={() => setConfirmDelete(false)}>Giữ lộ trình</Button>
+            <Button danger type="primary" disabled={removal.isPending} onClick={() => {
+              void removal.mutateAsync({
+                method: "delete",
+                url: `/api/v1/career/goals/${encodeURIComponent(goal.id)}?revision=${goal.revision}`,
+                body: undefined,
+                schema: deletedGoalSchema,
+              }).then(() => {
+                try {
+                  const prefix = `aihn.career.task.v1.${current.user?.id}.${goal.id}.`;
+                  for (const key of Object.keys(sessionStorage)) if (key.startsWith(prefix)) sessionStorage.removeItem(key);
+                } catch { /* ignore storage errors */ }
+              }).catch(() => {});
+            }}>
+              {removal.isPending ? "Đang xóa…" : "Xóa lộ trình"}
+            </Button>
+          </div>
+          <CommandState error={removal.error} success={false} />
+        </div>
+      )}
       <p className="platform-evidence">
         Nhiệm vụ đã hoàn thành và minh chứng vẫn được giữ. Hoàn thành giai đoạn trước để mở giai đoạn sau.
       </p>

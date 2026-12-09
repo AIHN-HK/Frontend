@@ -31,5 +31,9 @@ export function parseAssessmentHistoryItem(value: unknown): HistoryResult {
     }
     primaryAnalyze = { code: analysis.code, title: analysis.title, description: typeof analysis.description === 'string' ? analysis.description : null };
   }
-  return { attemptId: item.attemptId, finishAt: item.finishAt, analyzeType: item.analyzeType, primaryAnalyze };
+  const attemptNumber =
+    typeof item.attemptNumber === 'number' && Number.isSafeInteger(item.attemptNumber) && item.attemptNumber > 0
+      ? item.attemptNumber
+      : undefined;
+  return { attemptId: item.attemptId, ...(attemptNumber ? { attemptNumber } : {}), finishAt: item.finishAt, analyzeType: item.analyzeType, primaryAnalyze };
 }
