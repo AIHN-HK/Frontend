@@ -155,6 +155,12 @@ export const goalSchema = z.object({
   title: z.string(),
   revision: z.number().int().positive(),
   createdAt: z.string(),
+  evidence: z
+    .object({
+      profileRevision: z.number().int().nonnegative().optional(),
+    })
+    .passthrough()
+    .optional(),
   tasks: z.array(taskSchema),
 });
 export const analyticsSchema = z.object({

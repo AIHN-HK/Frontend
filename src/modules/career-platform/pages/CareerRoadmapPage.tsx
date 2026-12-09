@@ -7,11 +7,12 @@ import { Button, Input } from "antd";
 import { TimelineSidebar } from "@/shared/ui/ce/TimelineSidebar";
 import { LottieIllustration } from '@/shared/ui/lottie/LottieIllustration';
 import { useRoadmapMotion } from '../components/useRoadmapMotion';
+import { RoadmapCompletionCard, RoadmapFireworks } from '../components/RoadmapCelebration';
 import styles from "./CareerRoadmapPage.module.css";
 import { paths } from "@/routes/paths";
 import { usePlatformCommand, usePlatformQuery } from "../api/platform.api";
 import { careerSchema, careerSourceUrl, gapSchema, goalSchema, profileSchema } from "../model/contracts";
-import type { Goal } from "../model/contracts";
+import type { CareerProfile, Goal } from "../model/contracts";
 import {
   PlatformFrame,
   SourceNote,
@@ -26,6 +27,8 @@ const gapsSchema = z.object({
   sourceUrl: careerSourceUrl,
   gaps: z.array(gapSchema.extend({ name: z.string() })),
 });
+
+type GapItem = z.infer<typeof gapsSchema>["gaps"][number];
 
 const deletedGoalSchema = z.object({
   id: z.string(),
@@ -103,16 +106,25 @@ export function CareerRoadmapPage() {
         <TimelineSidebar
           steps={[
             {
-              id: "target",
-              title: "Nghề mục tiêu",
-              description: targetCareer.data?.title ?? target ?? "Chọn nghề trong hồ sơ",
-              status: target ? "completed" : "pending",
+              id: "result",
+              title: "Holland",
+              description: "Kết quả sở thích RIASEC",
+              status: "completed",
+              to: paths.assessmentResults,
             },
             {
-              id: "profile",
-              title: "Hồ sơ kỹ năng",
-              description: "Nhìn lại kỹ năng cần rèn",
-              status: profile.data?.skills.length ? "completed" : "pending",
+              id: "recommendations",
+              title: "Gợi ý nghề",
+              description: "Tìm hiểu và so sánh",
+              status: "completed",
+              to: paths.recommendations,
+            },
+            {
+              id: "target",
+              title: "Chọn mục tiêu",
+              description: targetCareer.data?.title ?? target ?? "Chọn và lưu trong hồ sơ",
+              status: target ? "completed" : "pending",
+              to: paths.careerProfile,
             },
             {
               id: "roadmap",
@@ -241,6 +253,9 @@ export function CareerRoadmapPage() {
           key={goal.id}
           goal={goal}
           isPreviousTarget={Boolean(target && goal.careerId !== target)}
+          profile={profile.data}
+          targetCareerId={target ?? null}
+          gaps={goal.careerId === target ? gaps.data?.gaps : undefined}
         />
       ))}
       {goals.isSuccess && !goals.data.length && <p>Chưa có lộ trình. Chọn mục tiêu để bắt đầu.</p>}
@@ -248,15 +263,37 @@ export function CareerRoadmapPage() {
   );
 }
 
-function GoalCard({ goal, isPreviousTarget }: { goal: Goal; isPreviousTarget: boolean }) {
+function GoalCard({
+  goal,
+  isPreviousTarget,
+  profile,
+  targetCareerId,
+  gaps,
+}: {
+  goal: Goal;
+  isPreviousTarget: boolean;
+  profile?: CareerProfile;
+  targetCareerId: string | null;
+  gaps?: GapItem[];
+}) {
   const current = useSession(),
     command = usePlatformCommand(),
     removal = usePlatformCommand(),
     [confirmDelete, setConfirmDelete] = useState(false),
+    [burstKey, setBurstKey] = useState(0),
     complete = goal.tasks.filter((t) => t.done).length;
+  const isCompleted = goal.tasks.length > 0 && complete === goal.tasks.length;
   const timeline = useRoadmapMotion();
+  const goalProfileRevision = goal.evidence?.profileRevision;
+  const profileUpdated = Boolean(
+    profile &&
+      goal.careerId === targetCareerId &&
+      typeof goalProfileRevision === "number" &&
+      profile.revision > goalProfileRevision,
+  );
   return (
     <section className={styles.card}>
+      <RoadmapFireworks burstKey={burstKey} />
       <div className={styles.cardHead}>
         <div>
           {isPreviousTarget && <span className={styles.codeBadge}>Lộ trình mục tiêu trước · {goal.careerId}</span>}
@@ -265,6 +302,7 @@ function GoalCard({ goal, isPreviousTarget }: { goal: Goal; isPreviousTarget: bo
       </div>
       <p>
         {complete}/{goal.tasks.length} nhiệm vụ hoàn thành · phiên bản {goal.revision}
+        {isCompleted && <span className={styles.doneBadge}>✓ Hoàn thành lộ trình</span>}
       </p>
       <progress
         className={styles.progress}
@@ -272,8 +310,16 @@ function GoalCard({ goal, isPreviousTarget }: { goal: Goal; isPreviousTarget: bo
         max={goal.tasks.length || 1}
         aria-label={`Tiến độ ${goal.title}`}
       />
+      {profileUpdated && (
+        <div className={styles.syncNotice} role="status">
+          Điểm kỹ năng trong hồ sơ (phiên bản {profile!.revision}) mới hơn bản lộ trình này (phiên bản{" "}
+          {goalProfileRevision}). Bấm <strong>Cập nhật lộ trình</strong> bên dưới để đồng bộ nhiệm vụ theo
+          điểm mới (các nhiệm vụ đã hoàn thành vẫn được giữ nguyên).
+        </div>
+      )}
       <div className={styles.actionRow}>
         <Button
+          type={profileUpdated ? "primary" : "default"}
           disabled={command.isPending || removal.isPending}
           onClick={() =>
             command.mutate({
@@ -373,12 +419,26 @@ function GoalCard({ goal, isPreviousTarget }: { goal: Goal; isPreviousTarget: bo
                 )}
               </div>
               {phaseTasks.map((task) => (
-                <TaskForm key={task.id} task={task} goal={goal} />
+                <TaskForm
+                  key={task.id}
+                  task={task}
+                  goal={goal}
+                  profile={profile}
+                  gaps={gaps}
+                  onCompleted={() => setBurstKey((n) => n + 1)}
+                />
               ))}
             </section>
           );
         })}
       </div>
+      {isCompleted && (
+        <RoadmapCompletionCard
+          title={goal.title}
+          completed={complete}
+          total={goal.tasks.length}
+        />
+      )}
     </section>
   );
 }
@@ -392,9 +452,22 @@ function RoadmapProcessing() {
   );
 }
 
-function TaskForm({ task, goal }: { task: Goal["tasks"][number]; goal: Goal }) {
+function TaskForm({
+  task,
+  goal,
+  profile,
+  gaps,
+  onCompleted,
+}: {
+  task: Goal["tasks"][number];
+  goal: Goal;
+  profile?: CareerProfile;
+  gaps?: GapItem[];
+  onCompleted?: () => void;
+}) {
   const current = useSession(),
-    command = usePlatformCommand(),
+    command = usePlatformCommand<Goal>(),
+    skillCommand = usePlatformCommand(),
     key = `aihn.career.task.v1.${current.user?.id}.${goal.id}.${task.id}`;
   const [evidence, setEvidence] = useState(() => {
     try {
@@ -411,32 +484,109 @@ function TaskForm({ task, goal }: { task: Goal["tasks"][number]; goal: Goal }) {
       /* Keep local text. */
     }
   }, [key, evidence, task.evidence]);
+  const isSkillTask = Boolean(task.skillId && (task.kind === "assess" || task.kind === "practice"));
+  const savedLevel = isSkillTask
+    ? (profile?.skills.find((s) => s.skillId === task.skillId)?.level ?? null)
+    : null;
+  const gapInfo = isSkillTask ? gaps?.find((g) => g.skillId === task.skillId) : undefined;
+  const savedValue = savedLevel === null ? "" : String(savedLevel);
+  const [draftLevel, setDraftLevel] = useState<string | null>(null);
+  const selectedValue = draftLevel ?? savedValue;
+  const skillDirty = isSkillTask && selectedValue !== savedValue;
+
+  const saveSkillLevel = async () => {
+    if (!profile || !task.skillId || !skillDirty) return;
+    const remaining = profile.skills.filter((s) => s.skillId !== task.skillId);
+    const nextSkills =
+      selectedValue === ""
+        ? remaining
+        : [...remaining, { skillId: task.skillId, level: Number(selectedValue) }];
+    await skillCommand.mutateAsync({
+      method: "put",
+      url: "/api/v1/career/profile",
+      body: {
+        revision: profile.revision,
+        skills: nextSkills,
+        interests: profile.interests,
+        targetCareerId: profile.targetCareerId,
+      },
+      schema: profileSchema,
+    });
+    setDraftLevel(null);
+  };
+
   const blocked = goal.tasks.some((t) => t.phase < task.phase && !t.done);
   return (
     <form
       className={styles.card}
       onSubmit={(e) => {
         e.preventDefault();
-        void command
-          .mutateAsync({
+        void (async () => {
+          if (!task.done && isSkillTask && skillDirty && profile) {
+            await saveSkillLevel();
+          }
+          const updated = await command.mutateAsync({
             method: "patch",
             url: `/api/v1/career/goals/${goal.id}/tasks/${task.id}`,
             body: { revision: goal.revision, done: !task.done, evidence },
             schema: goalSchema,
-          })
-          .then(() => {
-            try {
-              sessionStorage.removeItem(key);
-            } catch {
-              /* No replay. */
-            }
-          })
-          .catch(() => {});
+          });
+          if (!task.done && updated.tasks.length > 0 && updated.tasks.every((t) => t.done)) {
+            onCompleted?.();
+          }
+          try {
+            sessionStorage.removeItem(key);
+          } catch {
+            /* No replay. */
+          }
+        })().catch(() => {});
       }}
     >
       <p>
         {task.done ? "✓ Đã hoàn thành" : "Chưa hoàn thành"} · {task.title}
       </p>
+      {isSkillTask && (
+        <div className={styles.skillBox}>
+          <div className={styles.skillMeta}>
+            <span>
+              Điểm hiện tại: <strong>{savedLevel === null ? "Chưa đánh giá" : `${savedLevel} / 5`}</strong>
+            </span>
+            {gapInfo && (
+              <span>
+                Mức tham khảo: <strong>{gapInfo.level.toFixed(1)} / 5</strong>
+                {gapInfo.gap !== null && gapInfo.gap <= 0 ? " · Đạt mức tham khảo" : ""}
+              </span>
+            )}
+          </div>
+          <div className={styles.skillControls}>
+            <label className={styles.skillLabel}>
+              <span>Tự đánh giá {gapInfo?.name ?? "kỹ năng"} (0–5)</span>
+              <select
+                className={styles.skillSelect}
+                value={selectedValue}
+                disabled={!profile || skillCommand.isPending || command.isPending}
+                onChange={(e) => setDraftLevel(e.target.value)}
+              >
+                <option value="">Chưa tự đánh giá</option>
+                {[0, 1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={String(n)}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Button
+              disabled={!profile || !skillDirty || skillCommand.isPending || command.isPending}
+              onClick={() => {
+                void saveSkillLevel().catch(() => {});
+              }}
+            >
+              {skillCommand.isPending ? "Đang lưu…" : "Lưu điểm"}
+            </Button>
+          </div>
+          <CommandState error={skillCommand.error} success={skillCommand.isSuccess && !skillDirty} />
+        </div>
+      )}
       <label>
         Minh chứng cho {task.title}
         <Input.TextArea
@@ -451,17 +601,16 @@ function TaskForm({ task, goal }: { task: Goal["tasks"][number]; goal: Goal }) {
         <Button
           htmlType="submit"
           type={task.done ? "default" : "primary"}
-          disabled={command.isPending || (!task.done && (blocked || !evidence.trim()))}
+          disabled={
+            command.isPending ||
+            skillCommand.isPending ||
+            (!task.done && (blocked || !evidence.trim()))
+          }
         >
           {task.done ? "Mở lại nhiệm vụ" : "Xác nhận hoàn thành"}
         </Button>
         {task.kind === "explore" && (
           <Link to={paths.career(goal.careerId)}>Xem chi tiết nghề →</Link>
-        )}
-        {(task.kind === "assess" || task.kind === "practice") && (
-          <Link to={`${paths.careerProfile}?target=${encodeURIComponent(goal.careerId)}`}>
-            Cập nhật điểm kỹ năng trong hồ sơ →
-          </Link>
         )}
         {task.kind === "review" && <Link to={paths.advisor}>Nhờ Hỏi AIHN góp ý →</Link>}
       </div>

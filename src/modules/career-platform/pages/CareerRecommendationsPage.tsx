@@ -48,12 +48,13 @@ export function CareerRecommendationsPage() {
   const scores = Object.values(run?.input.normalized ?? {});
   const flatResult = run?.algorithmVersion === hollandRecommendationVersion &&
     run.items.length === 0 && scores.length === 6 && scores.every(score => score === scores[0]);
+  const alreadyGeneratedForLatest = Boolean(latest && run && run.attemptId === latest.attemptId);
   return (
     <PlatformFrame title="Những nghề nên tìm hiểu thêm" className={styles.page} animationKey={run?.id} sidebar={<TimelineSidebar steps={[
-        {id:'result',title:'Holland',description:'Kết quả đầu vào',status:run?'completed':'pending'},
+        {id:'result',title:'Holland',description:'Kết quả đầu vào',status:run?'completed':'pending',to:run?paths.assessmentResult(run.attemptId):paths.assessment},
         {id:'recommendations',title:'Gợi ý nghề',description:'Tìm hiểu và so sánh',status:'active'},
-        {id:'target',title:'Chọn mục tiêu',description:'Chọn và lưu trong hồ sơ',status:'pending'},
-        {id:'roadmap',title:'Lộ trình',description:'Phát triển kỹ năng',status:'pending'},
+        {id:'target',title:'Chọn mục tiêu',description:'Chọn và lưu trong hồ sơ',status:'pending',to:paths.careerProfile},
+        {id:'roadmap',title:'Lộ trình',description:'Phát triển kỹ năng',status:'pending',to:paths.roadmap},
       ]} radar={run ? <OwnedRiasecSummary attemptId={run.attemptId} compact /> : <p>Xem biểu đồ RIASEC trong kết quả Holland.</p>}/>}>
       <p>
         Kết quả Holland giúp bạn tìm nghề có nhóm sở thích tương đồng. Hồ sơ kỹ năng cho biết bạn đã chuẩn bị đến đâu.
@@ -84,7 +85,7 @@ export function CareerRecommendationsPage() {
                 {formatAttemptLabel(latest.attemptId, latest.attemptNumber)} · {formatVietnamDateTime(latest.finishAt)}
               </p>
               {!(flatResult && run?.attemptId === latest.attemptId) && <Button
-                disabled={command.isPending}
+                disabled={command.isPending || result.isPending || alreadyGeneratedForLatest}
                 onClick={() =>
                   command.mutate({
                     method: "post",
@@ -96,6 +97,11 @@ export function CareerRecommendationsPage() {
               >
                 <ShinyText>Xem nghề phù hợp</ShinyText>
               </Button>}
+              {alreadyGeneratedForLatest && !flatResult && (
+                <p className={styles.alreadyGeneratedNote}>
+                  Đã tạo gợi ý cho lần làm gần nhất. Làm bài trắc nghiệm mới để tạo gợi ý mới.
+                </p>
+              )}
             </>
           ) : (
             <>
@@ -163,7 +169,7 @@ function ExplainedRun({
           Dựa trên hồ sơ phiên bản {run.input.profileRevision}{" "}
           {currentRevision !== undefined &&
             currentRevision !== run.input.profileRevision &&
-            "· Hồ sơ đã thay đổi. Bạn có thể tạo gợi ý mới."}
+            "· Hồ sơ kỹ năng đã cập nhật sau lượt gợi ý này."}
         </p>
         {requestedCareerId && (
           <p role="status">

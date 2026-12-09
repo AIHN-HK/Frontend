@@ -158,6 +158,7 @@ test('runtime career detail shows source scales and honest unavailable local con
   await expect(page.getByText('Thu nhập tại Việt Nam', { exact: true })).toBeVisible();
   await expect(page.getByText('Chưa có thông tin được xác minh.')).toHaveCount(4);
   await expect(page.getByRole('link', { name: 'Chọn làm mục tiêu', exact: true })).toHaveAttribute('href', '/career-profile?target=15-1252.00');
+  await expect(page.getByRole('link', { name: 'Chọn làm mục tiêu', exact: true })).toHaveCSS('color', 'rgb(255, 255, 255)');
   await expect(page.getByText(/94%|24tr|4 năm|Remote OK/)).toHaveCount(0);
 });
 
@@ -344,3 +345,124 @@ for (const [role, options] of [
     }
   });
 }
+
+test("authenticated navigation exposes full web journey on top nav and timeline steps", async ({ page }) => {
+  await careerPlatformFixture(page, { seedProfile: true });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/recommendations");
+
+  const desktopNav = page.getByRole("navigation", { name: "Điều hướng chính", exact: true });
+  for (const label of [
+    "Trắc nghiệm",
+    "Nghề phù hợp",
+    "Chọn mục tiêu",
+    "Lộ trình",
+    "Nghề nghiệp",
+    "Hỏi AIHN",
+  ]) {
+    await expect(desktopNav.getByRole("link", { name: label, exact: true })).toBeVisible();
+  }
+  await expect(desktopNav.getByRole("link", { name: "Trang của tôi", exact: true })).toHaveCount(0);
+  await expect(desktopNav.getByRole("link", { name: "Lịch sử", exact: true })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  const sidebar = page.getByRole("complementary", { name: "Tiến trình", exact: true });
+  await sidebar.getByRole("link", { name: /Chọn mục tiêu/ }).click();
+  await expect(page).toHaveURL(/\/career-profile$/);
+
+  await page.goto("/roadmap");
+  const roadmapSidebar = page.getByRole("complementary", { name: "Tiến trình", exact: true });
+  for (const title of ["Holland", "Gợi ý nghề", "Chọn mục tiêu", "Lộ trình"]) {
+    await expect(roadmapSidebar).toContainText(title);
+  }
+  await roadmapSidebar.getByRole("link", { name: /Gợi ý nghề/ }).click();
+  await expect(page).toHaveURL(/\/recommendations$/);
+});
+
+test("recommendations generate button stays disabled for same attempt until a new test attempt is completed", async ({ page }) => {
+  await careerPlatformFixture(page, { seedProfile: true });
+  await page.goto("/recommendations");
+
+  const generateBtn = page.getByRole("button", { name: "Xem nghề phù hợp", exact: true });
+  await expect(generateBtn).toBeEnabled();
+  await generateBtn.click();
+
+  await expect(page.getByRole("heading", { name: "1. Software Developers", exact: true })).toBeVisible();
+  await expect(generateBtn).toBeDisabled();
+  await expect(page.getByText(/Đã tạo gợi ý cho lần làm gần nhất/)).toBeVisible();
+
+  await page.reload();
+  await expect(generateBtn).toBeDisabled();
+
+  await page.route("**/api/v1/test-session/history-by-user*", async (route) => {
+    const headers = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "*",
+      "Access-Control-Allow-Methods": "*",
+    };
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers,
+      json: {
+        status: 200,
+        data: {
+          formattedHistory: [
+            {
+              attemptId: 813,
+              attemptNumber: 2,
+              finishAt: "15/10/2026",
+              analyzeType: "NORMAL",
+              primaryAnalyze: { code: "ISC", title: "Phân tích", description: "Mô tả từ lịch sử" },
+            },
+            {
+              attemptId: 812,
+              attemptNumber: 1,
+              finishAt: "14/10/2026",
+              analyzeType: "NORMAL",
+              primaryAnalyze: { code: "ISC", title: "Phân tích", description: "Mô tả từ lịch sử" },
+            },
+          ],
+        },
+      },
+    });
+  });
+  await page.reload();
+  await expect(generateBtn).toBeEnabled();
+  await expect(page.getByText(/Đã tạo gợi ý cho lần làm gần nhất/)).toHaveCount(0);
+});
+
+test("career detail disables target selection button when career is already the saved target", async ({ page }) => {
+  await careerPlatformFixture(page, { seedProfile: true });
+  await page.goto("/careers/15-1252.00");
+  const selectedBtn = page.getByRole("button", { name: "Đã chọn làm mục tiêu", exact: true });
+  await expect(selectedBtn).toBeVisible();
+  await expect(selectedBtn).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Chọn làm mục tiêu", exact: true })).toHaveCount(0);
+});
+
+test("target draft banner distinguishes browser draft from saved DB target and supports discard or quick save", async ({ page }) => {
+  const fixture = await careerPlatformFixture(page);
+  await page.goto("/careers/15-1252.00");
+  await page.getByRole("link", { name: "Chọn làm mục tiêu", exact: true }).click();
+  await expect(page).toHaveURL(/\/career-profile\?target=15-1252\.00$/);
+
+  await expect(page.getByText(/mới là bản nháp tạm trên trình duyệt, chưa lưu vào hệ thống/)).toBeVisible();
+  await page.getByRole("button", { name: "Hủy thay đổi", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "Nghề mục tiêu" })).toHaveValue("");
+  await expect(page).toHaveURL(/\/career-profile$/);
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "Nghề mục tiêu" })).toHaveValue("");
+
+  await page.goto("/careers/15-1252.00");
+  await page.getByRole("link", { name: "Chọn làm mục tiêu", exact: true }).click();
+  await page.getByRole("button", { name: "Lưu mục tiêu", exact: true }).click();
+  await expect.poll(() => fixture.profile().targetCareerId).toBe("15-1252.00");
+  await expect(page.getByText(/mới là bản nháp tạm trên trình duyệt/)).toHaveCount(0);
+
+  await page.goto("/careers/15-1252.00");
+  await expect(page.getByRole("button", { name: "Đã chọn làm mục tiêu", exact: true })).toBeDisabled();
+});

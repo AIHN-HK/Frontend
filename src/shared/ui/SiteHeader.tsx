@@ -139,14 +139,28 @@ export function SiteHeader({
   const workspacePath = isAdmin ? SITE_PATHS.admin : SITE_PATHS.dashboard;
   const workspaceLabel = isAdmin ? 'Quản trị' : 'Trang của tôi';
 
-  const navItems =
-    variant === 'workspace'
+  const journeyNavItems = [
+    { to: SITE_PATHS.assessment, label: 'Trắc nghiệm' },
+    { to: SITE_PATHS.recommendations, label: 'Nghề phù hợp' },
+    { to: SITE_PATHS.careerProfile, label: 'Chọn mục tiêu' },
+    { to: SITE_PATHS.roadmap, label: 'Lộ trình' },
+  ];
+
+  const supportNavItems = [
+    { to: SITE_PATHS.careers, label: 'Nghề nghiệp' },
+    { to: SITE_PATHS.advisor, label: 'Hỏi AIHN' },
+    ...(variant === 'public' ? [{ to: SITE_PATHS.about, label: 'Về AIHN' }] : []),
+    ...(isAdmin ? [{ to: SITE_PATHS.admin, label: 'Quản trị' }] : []),
+  ];
+
+  const navItems = isAuthenticated
+    ? [...journeyNavItems, ...supportNavItems]
+    : variant === 'workspace'
       ? [
           { to: SITE_PATHS.assessment, label: 'Trắc nghiệm' },
           { to: SITE_PATHS.recommendations, label: 'Nghề phù hợp' },
           { to: SITE_PATHS.careers, label: 'Nghề nghiệp' },
           { to: SITE_PATHS.advisor, label: 'Hỏi AIHN' },
-          ...(isAdmin ? [{ to: SITE_PATHS.admin, label: 'Quản trị' }] : []),
         ]
       : [
           { to: SITE_PATHS.careers, label: 'Nghề nghiệp' },
@@ -196,15 +210,39 @@ export function SiteHeader({
         </Link>
 
         <nav className={styles.primary} aria-label="Điều hướng chính">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) => (isActive ? styles.active : undefined)}
-            >
-              {item.label}
-            </NavLink>
-          ))}
+          {isAuthenticated ? (
+            <>
+              {journeyNavItems.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) => (isActive ? styles.active : undefined)}
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+              <span className={styles.navDivider} aria-hidden="true" />
+              {supportNavItems.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) => (isActive ? styles.active : undefined)}
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+            </>
+          ) : (
+            navItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) => (isActive ? styles.active : undefined)}
+              >
+                {item.label}
+              </NavLink>
+            ))
+          )}
         </nav>
 
         <div className={styles.actions}>
@@ -349,13 +387,15 @@ export function SiteHeader({
               >
                 Hồ sơ
               </Link>
-              <Link
-                to={SITE_PATHS.roadmap}
-                aria-current={pathname === SITE_PATHS.roadmap ? 'page' : undefined}
-                onClick={close}
-              >
-                Lộ trình
-              </Link>
+              {!navItems.some((item) => item.to === SITE_PATHS.roadmap) && (
+                <Link
+                  to={SITE_PATHS.roadmap}
+                  aria-current={pathname === SITE_PATHS.roadmap ? 'page' : undefined}
+                  onClick={close}
+                >
+                  Lộ trình
+                </Link>
+              )}
               <Link
                 to={SITE_PATHS.history}
                 aria-current={pathname === SITE_PATHS.history ? 'page' : undefined}

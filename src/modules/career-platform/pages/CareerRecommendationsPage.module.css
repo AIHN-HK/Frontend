@@ -24,6 +24,7 @@
 
 .page .createPanel a { font-size: var(--text-sm); }
 .page .createPanel button { margin-left:auto; }
+.alreadyGeneratedNote { flex-basis: 100%; margin: 0; font-size: var(--text-xs); color: var(--ink-soft); }
 .page .runSummary { display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px; border:0; border-bottom:1px solid var(--ce-border); border-radius:0; padding:0 0 16px; background:transparent; }
 
 .page .runSummary p,.page .runSummary a { font-size: var(--text-xs); }

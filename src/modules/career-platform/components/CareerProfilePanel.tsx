@@ -77,8 +77,9 @@ function ProfileForm({
   skills: { id: string; name: string }[];
 }) {
   const current = useSession(),
-    [params] = useSearchParams(),
+    [params, setParams] = useSearchParams(),
     command = usePlatformCommand<CareerProfile>();
+  const formRef = useRef<HTMLFormElement>(null);
   const storageKey = `aihn.career.profile.v1.${saved.userId}`;
   const [draft, setDraft] = useState(() => {
     try {
@@ -151,17 +152,40 @@ function ProfileForm({
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, [comboOpen]);
 
+  const requestedTarget = params.get("target");
+  const hasRequestedTarget = Boolean(requestedTarget && careerIdPattern.test(requestedTarget));
+  useEffect(() => {
+    if (!hasRequestedTarget) return;
+    const node = formRef.current;
+    if (!node || typeof node.scrollIntoView !== "function") return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    node.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [hasRequestedTarget, requestedTarget]);
+
   const inputValue = comboOpen
     ? careerSearch
     : selectedCareer.data?.title ?? draft.targetCareerId ?? "";
   useEffect(() => {
     try {
-      sessionStorage.setItem(storageKey, JSON.stringify(draft));
+      if (JSON.stringify(draft) !== JSON.stringify(saved)) {
+        sessionStorage.setItem(storageKey, JSON.stringify(draft));
+      } else {
+        sessionStorage.removeItem(storageKey);
+      }
     } catch {
       /* Saving to the server remains explicit. */
     }
-  }, [draft, storageKey]);
+  }, [draft, saved, storageKey]);
   const stale = draft.revision !== saved.revision;
+  const hasUnsavedTarget = (draft.targetCareerId ?? null) !== (saved.targetCareerId ?? null);
+  const hasUnsavedChanges =
+    hasUnsavedTarget || JSON.stringify(draft.skills) !== JSON.stringify(saved.skills);
+  const clearTargetParam = () => {
+    if (!params.has("target")) return;
+    const next = new URLSearchParams(params);
+    next.delete("target");
+    setParams(next, { replace: true });
+  };
   const nameById = new Map(skills.map((s) => [s.id, s.name]));
   const focusSkills =
     targetValid && selectedCareer.data
@@ -199,6 +223,7 @@ function ProfileForm({
   );
   return (
     <form
+      ref={formRef}
       className="platform-card"
       onSubmit={(event) => {
         event.preventDefault();
@@ -222,6 +247,7 @@ function ProfileForm({
             } catch {
               /* No automatic replay. */
             }
+            clearTargetParam();
           })
           .catch(() => {});
       }}
@@ -234,6 +260,36 @@ function ProfileForm({
           <Button  onClick={() => setDraft(saved)}>
             Dùng hồ sơ đã lưu
           </Button>
+        </div>
+      )}
+      {!stale && hasUnsavedChanges && (
+        <div className="target-unsaved-banner" role="status">
+          <p>
+            {hasUnsavedTarget
+              ? draft.targetCareerId
+                ? `Bạn đang chọn thử “${selectedCareer.data?.title ?? draft.targetCareerId}” (mới là bản nháp tạm trên trình duyệt, chưa lưu vào hệ thống).`
+                : "Bạn đang bỏ chọn nghề mục tiêu (chưa lưu vào hệ thống)."
+              : "Bạn có thay đổi tự đánh giá kỹ năng chưa lưu vào hệ thống."}
+          </p>
+          <div className="target-unsaved-actions">
+            <Button type="primary" htmlType="submit" disabled={command.isPending}>
+              {hasUnsavedTarget ? "Lưu mục tiêu" : "Lưu thay đổi"}
+            </Button>
+            <Button
+              disabled={command.isPending}
+              onClick={() => {
+                setDraft(saved);
+                try {
+                  sessionStorage.removeItem(storageKey);
+                } catch {
+                  /* Ignore storage errors. */
+                }
+                clearTargetParam();
+              }}
+            >
+              Hủy thay đổi
+            </Button>
+          </div>
         </div>
       )}
       {params.get('target') && careerIdPattern.test(params.get('target')!) && params.get('target') !== draft.targetCareerId && <div><p>Bạn vừa chọn nghề {params.get('target')}. Bản nháp hiện tại vẫn được giữ.</p><Button  onClick={()=>setDraft({...draft,targetCareerId:params.get('target')})}>Dùng nghề vừa chọn</Button></div>}

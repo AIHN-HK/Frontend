@@ -48,11 +48,10 @@ export function AssessmentResultPage() {
   const chart = normalization ? <RadarChart values={normalization.percentages}/> : undefined;
   return <div className={`assessment-result-page ${styles.page}`} data-ce-page="result" ref={root}>
     <CareerScreenFrame sidebar={<TimelineSidebar steps={[
-      {id:'start',title:'Bắt đầu',description:'Trước khi làm bài',status:'completed'},
-      {id:'assessment',title:'Holland',description:'Câu trả lời đã lưu',status:'completed'},
-      {id:'result',title:'Kết quả',description:'Sở thích RIASEC',status:'active'},
-      {id:'career',title:'Tìm hiểu nghề',description:'Bước tiếp theo',status:'pending'},
-      {id:'roadmap',title:'Lộ trình',description:'Mục tiêu phát triển',status:'pending'},
+      {id:'result',title:'Holland',description:'Kết quả sở thích RIASEC',status:'active'},
+      {id:'recommendations',title:'Gợi ý nghề',description:'Tìm hiểu và so sánh',status:'pending',to:paths.recommendations},
+      {id:'target',title:'Chọn mục tiêu',description:'Chọn và lưu trong hồ sơ',status:'pending',to:paths.careerProfile},
+      {id:'roadmap',title:'Lộ trình',description:'Phát triển kỹ năng',status:'pending',to:paths.roadmap},
     ]} radar={chart}/> }>
       <div className={styles.content}>
         <div data-result-enter=""><ShowcaseCard media={<img src={student} alt="Học sinh AIHN Career · ảnh minh họa"/>} badge={dominant.join(' · ')}>
