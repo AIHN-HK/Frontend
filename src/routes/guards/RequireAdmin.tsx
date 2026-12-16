@@ -24,8 +24,8 @@ export function RequireAdmin() {
         state="unavailable"
         title="Bạn không có quyền quản trị"
         action={
-          <Link className="btn btn-secondary" to={paths.dashboard}>
-            Về trang của tôi
+          <Link className="btn btn-secondary" to={paths.home}>
+            Về trang chủ
           </Link>
         }
       />

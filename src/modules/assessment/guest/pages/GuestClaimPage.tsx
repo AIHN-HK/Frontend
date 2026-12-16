@@ -14,7 +14,8 @@ import styles from '../../testing/pages/HollandTestPage.module.css';
 export function GuestClaimPage() {
   const current = useSession(), http = useHttpClient(), navigate = useNavigate(), queries = useQueryClient();
   const [params] = useSearchParams();
-  const target = params.get('target') === 'roadmap' ? paths.roadmap : paths.advisor;
+  void params;
+  const target = paths.advisor;
   const draft = useSyncExternalStore(guestAssessmentStore.subscribe, guestAssessmentStore.read);
   const id = draft?.result?.id, ownerId = current.user?.id, revision = current.revision;
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [reviewed, setReviewed] = useState(false);

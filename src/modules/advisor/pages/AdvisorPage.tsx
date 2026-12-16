@@ -103,7 +103,7 @@ function AdvisorWorkspace({ ownerId, revision }: { ownerId: number; revision: nu
       <div className="advisor-session-controls"><label htmlFor="advisor-session" className="text-sm">Phiên tư vấn</label><select id="advisor-session" className="text-sm" value={selectedId === null ? '' : String(selectedId)} onChange={event => { controller.disconnect(); setConfirmDelete(false); setDeleteError(null); navigate(event.target.value ? paths.advisorSession(event.target.value) : paths.advisor); }}><option value="">Hội thoại mới</option>{selectedId !== null && !selected && <option value={selectedId}>Phiên #{selectedId}</option>}{sessions.data?.map(item => <option key={item.id} value={item.id}>{item.title?.trim() || `Phiên #${item.id}`} · {item.status === 'ACTIVE' ? 'Đang mở' : 'Đã đóng'}</option>)}</select>
         {sessions.isPending ? <p role="status" className="text-sm">Đang tải danh sách phiên…</p> : sessions.isError && <div role="alert"><p className="text-sm">Không tải được danh sách phiên tư vấn.</p><Button className="text-sm" disabled={sessions.isFetching} onClick={() => { void sessions.refetch(); }}>Tải lại danh sách</Button></div>}
         {sessions.isSuccess && !sessions.data.length && <p className="advisor-caption text-xs">Chưa có hội thoại nào được lưu.</p>}
-        <Button className="text-sm" onClick={startNew}>Hội thoại mới</Button><Link className="btn btn-ghost text-sm" to={`${paths.history}?kind=chats`}>Xem lịch sử</Link>
+        <Button className="text-sm" onClick={startNew}>Hội thoại mới</Button>
         {selectedId !== null && !invalidId && (
           confirmDelete ? (
             <div className="advisor-delete-confirm" role="group" aria-label="Xác nhận xóa hội thoại">

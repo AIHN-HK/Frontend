@@ -34,7 +34,7 @@ export function AssessmentResultPage() {
   const result = useAssessmentResultQuery(attemptId), ready = result.isSuccess ? result.data : undefined;
   const snapshot = useAssessmentNormalizationQuery(ready), analysis = useAssessmentAnalysisQuery(ready?.attemptId ?? null);
   const root = useResultEntrance(ready?.attemptId);
-  const back = <Link className={styles.link} to={paths.dashboard}>Về Trang của tôi</Link>;
+  const back = <Link className={styles.link} to={paths.home}>Về trang chủ</Link>;
   if (attemptId === null) return <div className={styles.state}><AsyncState state="error" title="Đường dẫn kết quả chưa đúng" description="Kiểm tra đường dẫn hoặc mở kết quả từ lịch sử." action={back}/></div>;
   if (result.isPending) return <div className={styles.state}><AsyncState state="loading" title="Đang tải kết quả…"/></div>;
   if (result.isError || !ready) {
@@ -49,9 +49,7 @@ export function AssessmentResultPage() {
   return <div className={`assessment-result-page ${styles.page}`} data-ce-page="result" ref={root}>
     <CareerScreenFrame sidebar={<TimelineSidebar steps={[
       {id:'result',title:'Holland',description:'Kết quả sở thích RIASEC',status:'active'},
-      {id:'recommendations',title:'Gợi ý nghề',description:'Tìm hiểu và so sánh',status:'pending',to:paths.recommendations},
-      {id:'target',title:'Chọn mục tiêu',description:'Chọn và lưu trong hồ sơ',status:'pending',to:paths.careerProfile},
-      {id:'roadmap',title:'Lộ trình',description:'Phát triển kỹ năng',status:'pending',to:paths.roadmap},
+      {id:'advisor',title:'Hỏi AIHN',description:'Trò chuyện từ kết quả này',status:'pending',to:paths.advisor},
     ]} radar={chart}/> }>
       <div className={styles.content}>
         <div data-result-enter=""><ShowcaseCard media={<img src={student} alt="Học sinh AIHN Career · ảnh minh họa"/>} badge={dominant.join(' · ')}>
@@ -77,7 +75,7 @@ export function AssessmentResultPage() {
           {items.length > 0 && <p className={styles.meta}>Phần diễn giải dùng nội dung hướng dẫn hiện hành.</p>}
           {analysis.isPending ? <p role="status">Đang tải phần diễn giải…</p> : analysis.isError ? <div className={styles.inlineState}><p>Chưa tải được phần diễn giải.</p><Button onClick={() => void analysis.refetch()}>Tải lại phần diễn giải</Button></div> : items.length === 0 ? <div className={styles.inlineState}><p>Chưa có phần diễn giải cho bài này.</p><Button onClick={() => void analysis.refetch()}>Tải lại phần diễn giải</Button></div> : <div className={styles.analysisGrid}>{cases.length ? cases.map(item => <AnalysisCard key={item.code} item={item}/>) : dominant.map(code => { const item=items.find(item => item.code === code); return item ? <AnalysisCard key={code} item={item} code={code}/> : <article key={code} className={styles.analysisCard}><h3>{riasecGroups[code].name} ({code})</h3><p>Chưa có nội dung phân tích cho nhóm {code}.</p></article>; })}</div>}
         </section>
-        <section className={styles.bridge} data-result-enter=""><h2>Bạn muốn tìm hiểu gì tiếp?</h2><p>Xem nghề được gợi ý hoặc cùng AIHN trao đổi từ kết quả này.</p><div className={styles.actions}><Link className={styles.primaryLink} to={paths.recommendations}>Xem nghề phù hợp</Link><Link className={styles.link} to={paths.careerProfile}>Cập nhật hồ sơ</Link><Link className={styles.link} to={paths.advisor}>Hỏi AIHN</Link></div></section>
+        <section className={styles.bridge} data-result-enter=""><h2>Bạn muốn tìm hiểu gì tiếp?</h2><p>Cùng AIHN trò chuyện và khám phá sâu hơn từ kết quả Holland này.</p><div className={styles.actions}><Link className={styles.primaryLink} to={paths.advisor}>Trò chuyện với AIHN</Link><Link className={styles.link} to={paths.careers}>Tra cứu nghề</Link></div></section>
         <section className={styles.analysis} aria-label="Gợi ý bước tiếp theo"><HollandShowcase /></section>
         <div className={styles.actions}><Button onClick={() => window.print()}>In / lưu PDF</Button>{back}<Link className={styles.link} to={paths.assessment}>Làm trắc nghiệm</Link></div>
       </div>

@@ -4,14 +4,10 @@ import type { IconName } from '@/shared/ui/Icon';
 export type NavigationItem = { label: string; mobileLabel?: string; path: string; icon: IconName; group: string; bottom?: boolean };
 
 export const studentNavigation: NavigationItem[] = [
-  { label: 'Trang của tôi', mobileLabel: 'Trang chủ', path: paths.dashboard, icon: 'home', group: 'Không gian học tập', bottom: true },
-  { label: 'Hồ sơ của tôi', mobileLabel: 'Hồ sơ', path: paths.careerProfile, icon: 'user', group: 'Không gian học tập', bottom: true },
-  { label: 'Trắc nghiệm Holland', mobileLabel: 'Holland', path: paths.assessment, icon: 'compass', group: 'Không gian học tập', bottom: true },
-  { label: 'Nghề phù hợp', path: paths.recommendations, icon: 'check', group: 'Không gian học tập' },
-  { label: 'Tìm hiểu nghề', mobileLabel: 'Nghề', path: paths.careers, icon: 'search', group: 'Nghề và kỹ năng', bottom: true },
-  { label: 'Lộ trình', path: paths.roadmap, icon: 'roadmap', group: 'Nghề và kỹ năng' },
-  { label: 'Hỏi AIHN', mobileLabel: 'Hỏi AIHN', path: paths.advisor, icon: 'chat', group: 'Nghề và kỹ năng', bottom: true },
-  { label: 'Lịch sử', path: paths.history, icon: 'history', group: 'Tài khoản' },
+  { label: 'Trang chủ', mobileLabel: 'Trang chủ', path: paths.home, icon: 'home', group: 'Điều hướng chính', bottom: true },
+  { label: 'Trắc nghiệm Holland', mobileLabel: 'Holland', path: paths.assessment, icon: 'compass', group: 'Điều hướng chính', bottom: true },
+  { label: 'Trò chuyện AIHN', mobileLabel: 'AIHN', path: paths.advisor, icon: 'chat', group: 'Điều hướng chính', bottom: true },
+  { label: 'Tra cứu nghề', mobileLabel: 'Nghề', path: paths.careers, icon: 'search', group: 'Tài nguyên', bottom: true },
   { label: 'Cài đặt', path: paths.settings, icon: 'settings', group: 'Tài khoản' },
 ];
 

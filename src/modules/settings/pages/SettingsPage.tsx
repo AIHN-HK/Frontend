@@ -178,8 +178,8 @@ export function SettingsPage() {
               Email
               <Input type="email" value={profile.data.email} readOnly />
             </label>
-            <Link className="btn btn-secondary" to={paths.careerProfile}>
-              Chỉnh sửa hồ sơ
+            <Link className="btn btn-secondary" to={paths.advisor}>
+              Trò chuyện với AIHN
             </Link>
           </>
         )}
