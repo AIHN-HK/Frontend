@@ -9,11 +9,11 @@ export function HeroCalligraphy() {
         style={{
           margin: 0,
           textAlign: 'center',
-          fontFamily: "'Gabarito', 'Be Vietnam Pro', sans-serif",
-          fontSize: 'clamp(2.45rem, 4.7vw, 3.85rem)',
+          fontFamily: "'Playpen Sans', 'Caveat', 'Gabarito', cursive",
+          fontSize: 'clamp(2.35rem, 4.4vw, 3.65rem)',
           fontWeight: 700,
-          lineHeight: 1.04,
-          letterSpacing: '-0.03em',
+          lineHeight: 1.12,
+          letterSpacing: '-0.02em',
           color: '#111622',
         }}
       >

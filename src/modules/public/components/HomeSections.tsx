@@ -1,566 +1,542 @@
-import { useEffect, useState, useRef } from 'react';
-import { Link } from 'react-router';
+import { useState, useSyncExternalStore } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { paths } from '@/routes/paths';
 import { useSession } from '@/shared/session/session';
-import heroImg from '@/assets/aihn/hero-students-study.jpg';
-import studyImg from '@/assets/aihn/method-career-choices.jpg';
-import codeImg from '@/assets/aihn/career-software-code.jpg';
-import designImg from '@/assets/aihn/career-ux-whiteboard.jpg';
-import dataImg from '@/assets/aihn/technical-blueprint-design.jpg';
+import { guestAssessmentStore, useHasCompletedAssessment } from '@/modules/assessment';
+import { HeroCalligraphy } from '@/shared/ui/craft/HeroCalligraphy';
+import { IsometricCompassArt } from '@/shared/ui/craft/IsometricCompassArt';
+import { RiasecSpinnerEmblem } from '@/shared/ui/craft/AiBadgeMark';
+
+import compassImg from '@/assets/craft/hero-compass.jpg';
+import notebookRollImg from '@/assets/craft/hero-notebook-roll.jpg';
+import aihnCharmImg from '@/assets/craft/hero-aihn-charm.jpg';
+import sketchSpreadImg from '@/assets/craft/sketch-collage.jpg';
+import sketchCompassImg from '@/assets/craft/sketch-compass.jpg';
+import sketchNotebookImg from '@/assets/craft/sketch-notebook.jpg';
+import sketchPouchImg from '@/assets/craft/sketch-pouch.jpg';
+import sketchHexagonImg from '@/assets/craft/sketch-hexagon.jpg';
+import swatchR from '@/assets/craft/swatch-r.jpg';
+import swatchI from '@/assets/craft/swatch-i.jpg';
+import swatchA from '@/assets/craft/swatch-a.jpg';
+import swatchS from '@/assets/craft/swatch-s.jpg';
+import swatchE from '@/assets/craft/swatch-e.jpg';
+import swatchC from '@/assets/craft/swatch-c.jpg';
+import workbenchImg from '@/assets/craft/studio-workbench.jpg';
+import chatMomentImg from '@/assets/craft/studio-chat-moment.jpg';
+import studyDeskImg from '@/assets/craft/studio-study-desk.jpg';
+
+import polaroidLibImg from '@/assets/aihn/study-group-library.jpg';
+import polaroidDesignImg from '@/assets/aihn/career-ux-whiteboard.jpg';
+import polaroidCodeImg from '@/assets/aihn/career-software-code.jpg';
+
 import styles from '../pages/HomePage.module.css';
 
-const RIASEC_GROUPS = [
-  { key: 'R', name: 'Thực tế', color: 'var(--r)', score: 42 },
-  { key: 'I', name: 'Nghiên cứu', color: 'var(--i)', score: 92 },
-  { key: 'A', name: 'Nghệ thuật', color: 'var(--a)', score: 84 },
-  { key: 'S', name: 'Xã hội', color: 'var(--s)', score: 73 },
-  { key: 'E', name: 'Quản lý', color: 'var(--e)', score: 56 },
-  { key: 'C', name: 'Nghiệp vụ', color: 'var(--c)', score: 31 },
-];
-
-const GALLERY_CAREERS = [
+const RIASEC_SWATCHES = [
   {
-    id: 'software-engineer',
-    dim: 'I',
-    group: 'I · NGHIÊN CỨU',
-    title: 'Kỹ sư phần mềm',
-    desc: 'Xây dựng phần mềm và giải quyết vấn đề bằng công nghệ.',
-    img: codeImg,
+    code: 'R',
+    name: 'Thực tế',
+    arcLabel: 'R · THỰC TẾ',
+    img: swatchR,
+    desc: 'Thích thao tác với vật thật, công cụ, máy móc, kỹ thuật hoặc hoạt động vận động ngoài trời.',
+    sample: 'Bạn thích tự tay lắp ráp hoặc sửa chữa đồ dùng?',
   },
   {
-    id: 'ux-designer',
-    dim: 'A',
-    group: 'A · NGHỆ THUẬT',
-    title: 'Thiết kế trải nghiệm',
-    desc: 'Tìm hiểu người dùng và tạo trải nghiệm dễ sử dụng.',
-    img: designImg,
+    code: 'I',
+    name: 'Nghiên cứu',
+    arcLabel: 'I · NGHIÊN CỨU',
+    img: swatchI,
+    desc: 'Tò mò trước quy luật tự nhiên, thích phân tích dữ liệu, lập luận khoa học và tìm lời giải.',
+    sample: 'Bạn thích tìm hiểu nguyên lý đằng sau một hiện tượng?',
   },
   {
-    id: 'data-analyst',
-    dim: 'C',
-    group: 'I / C · DỮ LIỆU',
-    title: 'Phân tích dữ liệu',
-    desc: 'Khám phá quy luật và hỗ trợ quyết định từ dữ liệu.',
-    img: dataImg,
+    code: 'A',
+    name: 'Nghệ thuật',
+    arcLabel: 'A · NGHỆ THUẬT',
+    img: swatchA,
+    desc: 'Giàu trí tưởng tượng, thích sáng tạo nội dung, thiết kế, âm nhạc hoặc thể hiện góc nhìn riêng.',
+    sample: 'Bạn thích vẽ, viết hoặc tạo ra sản phẩm mang dấu ấn cá nhân?',
+  },
+  {
+    code: 'S',
+    name: 'Xã hội',
+    arcLabel: 'S · XÃ HỘI',
+    img: swatchS,
+    desc: 'Nhạy cảm với cảm xúc người khác, thích lắng nghe, giảng giải, kết nối và hỗ trợ cộng đồng.',
+    sample: 'Bạn thấy vui khi giảng bài hoặc giúp bạn bè gỡ rối?',
+  },
+  {
+    code: 'E',
+    name: 'Quản lý',
+    arcLabel: 'E · QUẢN LÝ',
+    img: swatchE,
+    desc: 'Chủ động dẫn dắt, thích thuyết phục, tổ chức dự án, khởi xướng ý tưởng và tạo ảnh hưởng.',
+    sample: 'Bạn hay xung phong làm nhóm trưởng khi làm việc nhóm?',
+  },
+  {
+    code: 'C',
+    name: 'Nghiệp vụ',
+    arcLabel: 'C · NGHIỆP VỤ',
+    img: swatchC,
+    desc: 'Ưa sự ngăn nắp, chính xác, thích hệ thống hóa thông tin, số liệu và quy trình rõ ràng.',
+    sample: 'Bạn thích sắp xếp kế hoạch và ghi chép mọi thứ gọn gàng?',
   },
 ] as const;
 
-const RADAR_DEFAULT = 'M150 90L225 91L207 168L150 209L112 157L112 113Z';
-const RADAR_YES = 'M150 90L237 85L207 168L150 209L112 157L112 113Z';
-const RADAR_NO = 'M150 90L173 122L207 168L150 209L112 157L112 113Z';
+const POLAROID_MOMENTS = [
+  { img: chatMomentImg, caption: '01 · Hỏi AIHN điều còn băn khoăn', to: paths.advisor },
+  { img: studyDeskImg, caption: '02 · Thảo luận ngành cùng bạn', to: paths.careers },
+  { img: workbenchImg, caption: '03 · Đọc bản đồ Holland của mình', to: paths.assessment },
+  { img: polaroidLibImg, caption: '04 · Tìm hiểu tài liệu đại học', to: paths.careers },
+  { img: polaroidDesignImg, caption: '05 · Thiết kế & sáng tạo', to: `${paths.careers}?code=A` },
+  { img: polaroidCodeImg, caption: '06 · Công nghệ & nghiên cứu', to: `${paths.careers}?code=I` },
+] as const;
+
+function useHomeDestination() {
+  const { status } = useSession();
+  const { hasCompleted, latestAttempt } = useHasCompletedAssessment();
+  const guestDraft = useSyncExternalStore(guestAssessmentStore.subscribe, guestAssessmentStore.read);
+  const guestResult = guestDraft?.result ?? null;
+
+  if (status === 'authenticated') {
+    if (hasCompleted) {
+      return {
+        primaryTo: paths.advisor,
+        primaryLabel: 'Trò chuyện với AIHN',
+        secondaryTo: latestAttempt ? paths.assessmentResult(latestAttempt.attemptId) : paths.assessment,
+        secondaryLabel: latestAttempt ? `Xem kết quả Holland gần nhất` : 'Xem trắc nghiệm',
+        advisorTarget: paths.advisor,
+      };
+    }
+    return {
+      primaryTo: paths.assessment,
+      primaryLabel: 'Làm trắc nghiệm Holland',
+      secondaryTo: paths.careers,
+      secondaryLabel: 'Tra cứu 923 nghề',
+      advisorTarget: paths.assessment,
+    };
+  }
+
+  if (guestResult) {
+    const claimRedirect = `${paths.login}?returnTo=${encodeURIComponent(`${paths.guestAssessmentClaim}?target=advisor`)}`;
+    return {
+      primaryTo: claimRedirect,
+      primaryLabel: `Hỏi AIHN về mã ${guestResult.topCode}`,
+      secondaryTo: paths.guestAssessmentResult,
+      secondaryLabel: 'Xem lại kết quả tạm',
+      advisorTarget: claimRedirect,
+    };
+  }
+
+  return {
+    primaryTo: paths.assessment,
+    primaryLabel: 'Làm trắc nghiệm Holland',
+    secondaryTo: `${paths.login}?returnTo=${encodeURIComponent(paths.advisor)}`,
+    secondaryLabel: 'Đã có tài khoản? Hỏi AIHN',
+    advisorTarget: paths.assessment,
+  };
+}
 
 export function HomeHero() {
-  const { status } = useSession();
-  const isAuthenticated = status === 'authenticated';
-  const primaryTo = isAuthenticated ? paths.dashboard : paths.assessment;
-  const primaryLabel = isAuthenticated ? 'Về trang của tôi →' : 'Bắt đầu trắc nghiệm ↗';
+  const dest = useHomeDestination();
 
   return (
-    <section className={styles['editorial-hero']} data-travel="0">
-      <div className={styles['ed-split']}>
-        <div>
-          <div className={styles.eyebrow}>01 — Sổ tay hướng nghiệp / THPT</div>
-          <h1>
-            Hiểu mình trước,
-            <br />
-            <em className={styles['ink-emphasis']}>
-              khi chọn đường.
-              <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
-                <path id="hero-ink" className={styles['ed-line']} d="M2 8 Q118 1 238 7" />
-              </svg>
-            </em>
-          </h1>
-          <p>Nhìn lại điều bạn thích, khám phá thế giới nghề nghiệp và tìm một bước để bắt đầu.</p>
-          <div className={styles['ed-actions']}>
-            <Link className={`${styles.btn} ${styles['btn-hero']}`} to={primaryTo}>
-              {primaryLabel}
-            </Link>
-            <a className={styles.textlink} href="#method">
-              AIHN hoạt động thế nào? ↓
-            </a>
-          </div>
-          <p className={styles['hero-trust']}>
-            Dựa trên mô hình Holland RIASEC · 36 câu (~3–5 phút) · Miễn phí, không cần tài khoản
-          </p>
+    <section className={styles.hero} data-hero-stage="">
+      <div className={styles.heroStage}>
+        <div className={styles.objTop} data-hero-float="" data-hero-parallax="-8">
+          <img src={compassImg} alt="La bàn Holland thủ công bằng da kem và đồng thau" />
         </div>
-        <div className={styles['hero-img']}>
-          <div className={styles.photo}>
-            <img src={heroImg} alt="Học sinh THPT cùng học tập và tìm hiểu định hướng nghề nghiệp" />
-          </div>
-          <div className={styles['photo-caption']}>
-            <span>FIG. 01 — HỌC HỎI &amp; KHÁM PHÁ</span>
-            <span>ẢNH MINH HỌA</span>
-          </div>
+
+        <div className={styles.objLeft} data-hero-float="" data-hero-parallax="12">
+          <img src={notebookRollImg} alt="Cuộn sổ tay giấy thủ công và bút chì gỗ" />
+        </div>
+
+        <div className={styles.objRight} data-hero-float="" data-hero-parallax="10">
+          <img src={aihnCharmImg} alt="Móc khóa hộp trò chuyện cố vấn AIHN bằng da khâu tay" />
+        </div>
+
+        <div className={styles.heroTitleLockup}>
+          <HeroCalligraphy />
         </div>
       </div>
-      <div className={styles['ed-strip']}>
-        <div>
-          <strong>HOLLAND / RIASEC</strong>
-          <span>36 câu Có / Không (~3–5 phút)</span>
+
+      <div className={styles.narrativeCol}>
+        <p>
+          Chọn ngành ở tuổi 17 không cần phải là một canh bạc. Với AIHN, bạn bắt đầu từ hai việc vừa sức nhất: làm{' '}
+          <Link to={paths.assessment} className={styles.inlineLink}>
+            trắc nghiệm Holland 36 câu
+          </Link>{' '}
+          để gọi tên điều mình thích, rồi{' '}
+          <Link to={dest.advisorTarget} className={styles.inlineLink}>
+            trò chuyện cùng cố vấn AIHN
+          </Link>{' '}
+          để tháo gỡ từng câu hỏi thật của riêng bạn.
+        </p>
+
+        <p>
+          Khách ghé thăm có thể làm bài ngay không cần tài khoản, giữ kết quả tạm và đăng nhập bất cứ lúc nào để mang kết quả đó vào trò chuyện cùng AIHN.
+        </p>
+
+        <div className={styles.heroActions}>
+          <Link to={dest.primaryTo} className={styles.pillBtn}>
+            <span>{dest.primaryLabel}</span>
+            <span className={styles.pillBtnArrow} aria-hidden="true">→</span>
+          </Link>
+          <Link to={dest.secondaryTo} className={styles.secondaryTextLink}>
+            {dest.secondaryLabel}
+          </Link>
         </div>
-        <div>
-          <strong>KHÁM PHÁ NGHỀ</strong>
-          <span>Đối chiếu sở thích &amp; kỹ năng</span>
-        </div>
-        <div>
-          <strong>LỘ TRÌNH CÁ NHÂN</strong>
-          <span>Chia bước học vừa sức cho THPT</span>
-        </div>
+
+        <span className={styles.heroMeta}>
+          36 câu Holland RIASEC · 923 nghề nghiệp đối chiếu · Dành cho học sinh THPT Việt Nam
+        </span>
       </div>
     </section>
   );
 }
 
-export function HomeMethod() {
-  const rows = [
-    { num: '01', title: 'Hiểu mình', desc: 'Nhận ra những hoạt động và cách làm việc bạn yêu thích.', to: paths.assessment },
-    { num: '02', title: 'Hiểu nghề', desc: 'Tìm hiểu những nghề gần với sở thích và kỹ năng của bạn.', to: paths.careers },
-    { num: '03', title: 'Thử từng bước', desc: 'Chọn điều cần học và xây dựng lộ trình vừa sức.', to: paths.roadmap },
+export function HomeChatPreview() {
+  const { status } = useSession();
+  const { hasCompleted } = useHasCompletedAssessment();
+
+  const promptTarget = (prompt: string) => {
+    const advisorUrl = `${paths.advisor}?prompt=${encodeURIComponent(prompt)}`;
+    if (status === 'authenticated') {
+      return hasCompleted ? advisorUrl : paths.assessment;
+    }
+    return `${paths.login}?returnTo=${encodeURIComponent(advisorUrl)}`;
+  };
+
+  const quickPrompts = [
+    'Giải thích kết quả Holland giúp mình',
+    'Mình phân vân giữa 2 ngành học',
+    'Chọn tổ hợp môn nào cho hợp?',
   ];
 
   return (
-    <section className={styles['ed-section']} id="method" data-travel="1">
-      <div className={styles['ed-split']}>
-        <div>
-          <div className={styles.eyebrow}>02 / PHƯƠNG PHÁP</div>
-          <h2>
-            Chọn nghề cũng
-            <br />
-            cần{' '}
-            <em className={styles['ink-emphasis']}>
-              hiểu lý do.
-              <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
-                <path id="method-ink" className={styles['ed-line']} d="M2 8 Q115 1 238 7" />
-              </svg>
-            </em>
-          </h2>
-          <div className={styles['ed-photo']}>
-            <div className={styles.photo}>
-              <img src={studyImg} alt="Học sinh học tập cùng nhau" loading="lazy" decoding="async" />
+    <section className={styles.chatFrameSection} aria-label="Xem trước trò chuyện với AIHN" data-reveal="">
+      <div className={styles.chatFrameCard}>
+        <div className={styles.chatFrameTop}>
+          <div className={styles.chatFrameIdentity}>
+            <span className={styles.chatFrameAvatar} aria-hidden="true">
+              <img src={aihnCharmImg} alt="" />
+            </span>
+            <div>
+              <strong>AIHN Cố vấn hướng nghiệp</strong>
+              <span>● Sẵn sàng trò chuyện từ kết quả Holland</span>
             </div>
           </div>
+          <span className={styles.chatFrameTag}>I · A · R</span>
         </div>
-        <div className={styles['ed-rows']}>
-          {rows.map(row => (
-            <Link key={row.num} to={row.to} className={styles['ed-row']}>
-              <span className={styles.num}>{row.num}</span>
-              <div>
-                <h3>{row.title}</h3>
-                <p>{row.desc}</p>
-              </div>
-              <span>↗</span>
-            </Link>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
 
-export function HomeDemoQuiz() {
-  const [choice, setChoice] = useState<boolean | null>(null);
-  const radarRef = useRef<SVGPathElement>(null);
-
-  const handleSelect = (yes: boolean, buttonEl: HTMLButtonElement) => {
-    setChoice(yes);
-    const path = radarRef.current;
-    if (path) {
-      path.setAttribute('d', yes ? RADAR_YES : RADAR_NO);
-      path.dataset.interacted = 'true';
-      const len = path.getTotalLength();
-      path.getAnimations().forEach(a => a.cancel());
-      path.style.strokeDasharray = String(len);
-      path.style.strokeDashoffset = '0';
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        path.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 700, easing: 'ease-out' });
-      }
-    }
-    const inkPath = buttonEl.querySelector<SVGPathElement>(`.${styles['answer-ink']}`);
-    if (inkPath) {
-      const len = inkPath.getTotalLength();
-      inkPath.getAnimations().forEach(a => a.cancel());
-      inkPath.style.strokeDasharray = String(len);
-      inkPath.style.strokeDashoffset = '0';
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        inkPath.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 600, easing: 'ease-out' });
-      }
-      window.dispatchEvent(new CustomEvent('aihn:answer-ink', { detail: { path: inkPath } }));
-    }
-  };
-
-  return (
-    <section className={`${styles['ed-section']} ${styles.alt} ${styles['ed-warm-quiz']}`} data-travel="2">
-      <div className={styles['ed-inner']}>
-        <div className={styles.eyebrow}>03 / THỬ TRẢI NGHIỆM</div>
-        <h2>
-          Một câu hỏi nhỏ.
-          <br />
-          <em className={styles['ink-emphasis']}>
-            Một bước hiểu mình hơn.
-            <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
-              <path id="quiz-ink" className={styles['ed-line']} d="M2 9 Q125 2 238 6" />
-            </svg>
-          </em>
-        </h2>
-        <div className={styles['ed-split']}>
-          <div className={styles['ed-quiz']}>
-            <div className={styles.num}>HOLLAND / CÂU HỎI MINH HỌA</div>
-            <h3>Bạn thích phân tích dữ liệu để tìm quy luật?</h3>
-            <button
-              type="button"
-              className={styles['ed-answer']}
-              aria-pressed={choice === true}
-              onClick={e => handleSelect(true, e.currentTarget)}
-            >
-              <span>Có, mình thích.</span>
-              <span className={styles['answer-marker']}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path className={`${styles['ed-line']} ${styles['answer-ink']}`} d="M4 12 L9 17 L20 6" />
-                </svg>
-                <span>01</span>
-              </span>
-            </button>
-            <button
-              type="button"
-              className={styles['ed-answer']}
-              aria-pressed={choice === false}
-              onClick={e => handleSelect(false, e.currentTarget)}
-            >
-              <span>Không, mình không thích.</span>
-              <span className={styles['answer-marker']}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path className={`${styles['ed-line']} ${styles['answer-ink']}`} d="M4 12 L9 17 L20 6" />
-                </svg>
-                <span>02</span>
-              </span>
-            </button>
-            <div className={styles.note}>Câu trả lời minh họa · Không được lưu.</div>
+        <div className={styles.chatMessages}>
+          <div className={styles.bubbleStudent}>
+            Em thích vẽ với giải Toán nhưng sợ học Kiến trúc vất vả quá, ngoài ra còn hướng nào hợp không ạ?
           </div>
-          <div>
-            <svg className={styles['ed-radar']} viewBox="0 0 300 270" role="img" aria-label="Biểu đồ radar RIASEC minh họa">
-              <g fill="none" stroke="var(--line)">
-                {[1, 0.75, 0.5, 0.25].map(f => {
-                  const pts = Array.from({ length: 6 }, (_, i) => {
-                    const a = -Math.PI / 2 + (i * Math.PI) / 3;
-                    return `${150 + f * 100 * Math.cos(a)},${135 + f * 100 * Math.sin(a)}`;
-                  }).join(' ');
-                  return <polygon key={f} points={pts} />;
-                })}
-                {Array.from({ length: 6 }, (_, i) => {
-                  const a = -Math.PI / 2 + (i * Math.PI) / 3;
-                  return <path key={i} d={`M150 135L${150 + 100 * Math.cos(a)} ${135 + 100 * Math.sin(a)}`} />;
-                })}
-              </g>
-              <path
-                ref={radarRef}
-                id="demo-radar"
-                className={`${styles['ed-line']} ${styles['ed-drawing']}`}
-                style={{ stroke: 'var(--highlight)', fill: 'var(--highlight-soft)' }}
-                d={RADAR_DEFAULT}
-              />
-              <g fontFamily="var(--font-family-mono)" fontSize="13" fill="var(--ink)" textAnchor="middle">
-                <text x="150" y="22">R</text>
-                <text x="250" y="80">I</text>
-                <text x="250" y="192">A</text>
-                <text x="150" y="257">S</text>
-                <text x="50" y="192">E</text>
-                <text x="50" y="80">C</text>
-              </g>
-            </svg>
-            <p className={styles['demo-note']}>
-              {choice === true
-                ? 'Nhóm Nghiên cứu (I) tăng trong ví dụ minh họa.'
-                : choice === false
-                  ? 'Biểu đồ đã cập nhật lựa chọn minh họa.'
-                  : 'Sáu nhóm sở thích — dữ liệu minh họa'}
+          <div className={styles.bubbleAi}>
+            <p>
+              Với nhóm <strong>Nghiên cứu (I)</strong> và <strong>Nghệ thuật (A)</strong> nổi trội, bạn hợp những công việc vừa có tư duy cấu trúc vừa tạo ra sản phẩm trực quan.
+            </p>
+            <p>
+              Ngoài Kiến trúc, bạn có thể hỏi mình sâu hơn về <em>Thiết kế trải nghiệm (UX)</em>, <em>Thiết kế công nghiệp</em> hoặc <em>Công nghệ truyền thông</em> — bạn ngại điều gì nhất ở việc học đồ án?
             </p>
           </div>
         </div>
+
+        <div className={styles.chatPromptRow}>
+          {quickPrompts.map((prompt) => (
+            <Link key={prompt} to={promptTarget(prompt)} className={styles.chatPromptPill}>
+              {prompt} ↗
+            </Link>
+          ))}
+        </div>
       </div>
     </section>
   );
 }
 
-export function HomeRiasec() {
+export function HomeNarrativeAndSketch() {
   return (
-    <section className={styles['ed-section']} data-travel="3" aria-label="Ví dụ kết quả RIASEC">
-      <div className={styles['ed-split']}>
-        <div>
-          <div className={styles.eyebrow}>04 / KẾT QUẢ RIASEC</div>
-          <h2>
-            Một góc nhìn
-            <br />
-            để{' '}
-            <em className={styles['ink-emphasis']}>
-              hiểu mình hơn.
-              <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
-                <path id="riasec-ink" className={styles['ed-line']} d="M2 7 Q105 2 238 8" />
-              </svg>
-            </em>
-          </h2>
+    <>
+      <section className={styles.narrativeSection} data-reveal="">
+        <div className={styles.narrativeLead}>
           <p>
-            RIASEC giúp bạn gọi tên những điều mình thích. Đây là điểm bắt đầu để tìm hiểu, không phải giới hạn lựa chọn nghề.
+            Thay vì bày ra hàng tá bảng biểu phức tạp, AIHN giữ đúng <strong>hai hoạt động cốt lõi</strong>: đầu tiên là bài trắc nghiệm 36 câu nhẹ nhàng, tiếp theo là cuộc trò chuyện 1–1 cùng AIHN dựa trên chính câu chuyện và kết quả của bạn.
           </p>
-          <div className={styles['ed-actions']}>
-            <Link className={styles.textlink} to={paths.assessment}>
-              Làm bài trắc nghiệm ↗
-            </Link>
-          </div>
         </div>
-        <div className={styles['ed-rules']}>
-          {RIASEC_GROUPS.map(g => (
-            <div key={g.key} className={styles.barrow}>
-              <span>
-                <i
-                  aria-hidden="true"
-                  style={{
-                    display: 'inline-block',
-                    width: 8,
-                    height: 8,
-                    background: g.color,
-                    marginRight: 6,
-                    verticalAlign: 'middle',
-                  }}
-                />
-                <b style={{ color: 'var(--ink)' }}>{g.key}</b> · {g.name}
-              </span>
-              <div className={styles.progress}>
-                <i style={{ width: `${g.score}%`, background: g.color }} />
-              </div>
-              <b>{g.score}</b>
+      </section>
+
+      <div className={styles.sketchSpread} data-reveal="">
+        <img
+          src={sketchSpreadImg}
+          alt="Bản phác thảo tay la bàn Holland, sổ tay, túi trò chuyện AIHN và lục giác RIASEC"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+
+      <section className={styles.narrativeSection} data-reveal="">
+        <div className={styles.narrativeLead}>
+          <p>
+            Kết quả Holland không phải một bản án đóng khung tương lai. Nó giống như tấm bản đồ phác nét đầu tiên — để khi bước vào phòng trò chuyện với AIHN, bạn có sẵn ngôn ngữ để nói về điều mình tò mò, điều mình ngại và ngành học muốn thử sức.
+          </p>
+        </div>
+      </section>
+    </>
+  );
+}
+
+export function HomeHollandChapter() {
+  const [selectedCode, setSelectedCode] = useState<(typeof RIASEC_SWATCHES)[number]['code']>('I');
+  const [sampleReply, setSampleReply] = useState<Record<string, boolean>>({});
+  const currentSwatch = RIASEC_SWATCHES.find((item) => item.code === selectedCode) ?? RIASEC_SWATCHES[1];
+
+  return (
+    <section className={styles.chapterSection} aria-labelledby="holland-chapter-title">
+      <div className={styles.cutoutRow} data-reveal="">
+        <img src={sketchCompassImg} alt="" aria-hidden="true" className={styles.cutoutSketch} loading="lazy" />
+        <img src={sketchNotebookImg} alt="" aria-hidden="true" className={styles.cutoutSketch} loading="lazy" />
+        <img src={sketchPouchImg} alt="" aria-hidden="true" className={styles.cutoutSketch} loading="lazy" />
+        <img src={sketchHexagonImg} alt="" aria-hidden="true" className={styles.cutoutSketch} loading="lazy" />
+      </div>
+
+      <div className={styles.blueprintGrid} data-reveal="">
+        <div className={styles.lineArtCol}>
+          <IsometricCompassArt data-line-art="" />
+        </div>
+
+        <div className={styles.swatchesCol}>
+          <h2 id="holland-chapter-title" className={styles.handHeading}>
+            Sáu nhóm sở thích Holland
+          </h2>
+
+          <div className={styles.swatchGrid} role="group" aria-label="Chọn một nhóm RIASEC để xem">
+            {RIASEC_SWATCHES.map((swatch) => {
+              const pathId = `swatch-arc-${swatch.code}`;
+              return (
+                <button
+                  key={swatch.code}
+                  type="button"
+                  className={styles.swatchBtn}
+                  aria-pressed={selectedCode === swatch.code}
+                  onClick={() => setSelectedCode(swatch.code)}
+                >
+                  <span className={styles.swatchDisc}>
+                    <img src={swatch.img} alt={swatch.name} loading="lazy" />
+                  </span>
+                  <svg viewBox="0 0 118 118" className={styles.swatchArc} aria-hidden="true">
+                    <defs>
+                      <path
+                        id={pathId}
+                        d="M 13,56 A 46,46 0 0,0 105,56"
+                      />
+                    </defs>
+                    <text className={styles.swatchArcText}>
+                      <textPath href={`#${pathId}`} startOffset="50%" textAnchor="middle">
+                        {swatch.arcLabel}
+                      </textPath>
+                    </text>
+                  </svg>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className={styles.swatchDetail}>
+            <div className={styles.swatchDetailHead}>
+              <strong>
+                {currentSwatch.code} · {currentSwatch.name}
+              </strong>
+              <span>Bấm vòng tròn màu để xem</span>
             </div>
-          ))}
-          <p className={styles.notice}>Dữ liệu minh họa · Không phải kết quả của bạn.</p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function HomeMatches() {
-  return (
-    <section className={styles['ed-section']} data-travel="4" aria-label="Thế giới nghề nghiệp">
-      <div className={styles['ed-inner']}>
-        <div className={styles.sectionhead}>
-          <div>
-            <div className={styles.eyebrow}>05 / THẾ GIỚI NGHỀ NGHIỆP</div>
-            <h2>
-              Có nhiều hướng{' '}
-              <em className={styles['ink-emphasis']}>
-                đáng để thử.
-                <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
-                  <path id="careers-ink" className={styles['ed-line']} d="M2 8 Q120 1 238 7" />
-                </svg>
-              </em>
-            </h2>
-          </div>
-          <Link to={paths.careers} className={styles.textlink}>
-            Khám phá danh mục ↗
-          </Link>
-        </div>
-        <div className={styles['ed-gallery']}>
-          {GALLERY_CAREERS.map(career => (
-            <article key={career.id}>
-              <Link to={paths.careers} className={styles['gallery-card']}>
-                <div className={styles.photo}>
-                  <img src={career.img} alt={career.title} loading="lazy" decoding="async" />
-                </div>
-                <span className={styles['gallery-chip']} data-dim={career.dim}>
-                  {career.group}
-                </span>
-                <div className={styles['gallery-title-row']}>
-                  <h3>{career.title}</h3>
-                  <span className={styles['gallery-arrow']} aria-hidden="true">↗</span>
-                </div>
-                <p>{career.desc}</p>
-              </Link>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function HomeRoadmap() {
-  return (
-    <section className={`${styles['ed-section']} ${styles.alt}`} data-travel="5" aria-label="Ví dụ lộ trình phát triển">
-      <div className={styles['ed-split']}>
-        <div>
-          <div className={styles.eyebrow}>06 / KỸ NĂNG &amp; LỘ TRÌNH</div>
-          <h2>
-            Biết mình cần
-            <br />
-            <em className={styles['ink-emphasis']}>
-              học thêm gì.
-              <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
-                <path id="roadmap-ink" className={styles['ed-line']} d="M2 8 Q118 2 238 7" />
-              </svg>
-            </em>
-          </h2>
-          <p>Nhìn rõ khoảng cách kỹ năng và chia việc học thành những bước vừa sức.</p>
-          <div className={styles['ed-actions']}>
-            <Link to={paths.roadmap} className={styles.textlink}>
-              Xem lộ trình của bạn ↗
-            </Link>
+            <p>{currentSwatch.desc}</p>
+            <div className={styles.miniTryRow}>
+              <span>Thử nhanh: {currentSwatch.sample}</span>
+              <div className={styles.miniTryBtns}>
+                <button
+                  type="button"
+                  data-active={sampleReply[currentSwatch.code] === true}
+                  onClick={() => setSampleReply((prev) => ({ ...prev, [currentSwatch.code]: true }))}
+                >
+                  Có, mình thích
+                </button>
+                <button
+                  type="button"
+                  data-active={sampleReply[currentSwatch.code] === false}
+                  onClick={() => setSampleReply((prev) => ({ ...prev, [currentSwatch.code]: false }))}
+                >
+                  Chưa hợp lắm
+                </button>
+              </div>
+            </div>
           </div>
         </div>
-        <div>
-          <svg className={styles['ed-illustration']} viewBox="0 0 440 240" aria-label="Đường lộ trình minh họa">
-            <path
-              className={`${styles['ed-line']} ${styles['ed-drawing']}`}
-              id="road-line"
-              d="M24 190C90 190 85 141 144 141S218 92 273 92S345 44 412 44"
+      </div>
+
+      <div className={styles.studioPhotos} data-reveal="">
+        <div className={styles.studioHeroPhoto}>
+          <img
+            src={workbenchImg}
+            alt="Bàn làm việc thủ công gồm la bàn Holland, sổ tay mở và các mẫu chất liệu màu"
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
+        <div className={styles.studioPair}>
+          <div className={styles.studioPairItem}>
+            <img
+              src={chatMomentImg}
+              alt="Học sinh THPT đang trao đổi hướng nghiệp bên bàn học nhiều nắng"
+              loading="lazy"
+              decoding="async"
             />
-            <g fill="#faf9f6" stroke="#2c4a8f" strokeWidth="1.5">
-              <circle cx="24" cy="190" r="5" />
-              <circle cx="144" cy="141" r="5" />
-              <circle cx="273" cy="92" r="5" />
-              <circle cx="412" cy="44" r="5" />
-            </g>
-            <g fontFamily="var(--font-family-mono)" fontSize="12" fill="#141c2b">
-              <text x="12" y="214">Bắt đầu</text>
-              <text x="116" y="165">Học hỏi</text>
-              <text x="240" y="116">Thực hành</text>
-              <text x="353" y="26">Tiến bộ</text>
-            </g>
-          </svg>
+          </div>
+          <div className={styles.studioPairItem}>
+            <img
+              src={studyDeskImg}
+              alt="Hai học sinh cùng ghi chép và tìm hiểu thông tin ngành học"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-export function HomeAdvisor() {
+export function HomeCareersAndPolaroids() {
+  const [keyword, setKeyword] = useState('');
+  const navigate = useNavigate();
+
+  const onSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmed = keyword.trim();
+    void navigate(trimmed ? `${paths.careers}?q=${encodeURIComponent(trimmed)}` : paths.careers);
+  };
+
   return (
-    <section className={styles['ed-section']} data-travel="6" aria-label="Trợ lý tư vấn AIHN">
-      <div className={styles['ed-split']}>
-        <div>
-          <div className={styles.eyebrow}>07 / HỎI AIHN</div>
-          <h2>
-            Có những câu hỏi
-            <br />
-            cần được{' '}
-            <em className={styles['ink-emphasis']}>
-              trò chuyện.
-              <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
-                <path id="advisor-ink" className={styles['ed-line']} d="M2 9 Q115 2 238 7" />
-              </svg>
-            </em>
-          </h2>
-          <p>Gỡ rối những điều bạn còn phân vân về học tập và chọn nghề.</p>
-          <div className={styles['ed-actions']}>
-            <Link to={paths.advisor} className={styles.btn}>
-              Hỏi AIHN ↗
-            </Link>
-          </div>
+    <section className={styles.polaroidSection} aria-labelledby="careers-polaroid-title">
+      <div className={styles.careersIntro} data-reveal="">
+        <h3 id="careers-polaroid-title">Tra cứu 923 nghề làm tư liệu</h3>
+        <p>
+          Tìm hiểu mô tả công việc, kỹ năng tham khảo từ dữ liệu O*NET rồi mang bất kỳ nghề nào vào phòng trò chuyện cùng AIHN.
+        </p>
+        <form className={styles.searchPillForm} role="search" onSubmit={onSearch}>
+          <input
+            type="search"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="Tìm nghề bạn tò mò…"
+            aria-label="Tìm kiếm nghề nghiệp"
+            maxLength={120}
+          />
+          <button type="submit">Tìm nghề</button>
+        </form>
+      </div>
+
+      <div className={styles.polaroidGrid}>
+        {POLAROID_MOMENTS.map((item) => (
+          <Link key={item.caption} to={item.to} className={styles.polaroidCard} data-polaroid="">
+            <div className={styles.polaroidImgWrap}>
+              <img src={item.img} alt={item.caption} decoding="async" />
+            </div>
+            <span className={styles.polaroidCaption}>{item.caption}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function HomeAdvisorShowcaseCard() {
+  const dest = useHomeDestination();
+  const { status } = useSession();
+  const { hasCompleted } = useHasCompletedAssessment();
+
+  const target =
+    status === 'authenticated'
+      ? hasCompleted
+        ? paths.advisor
+        : paths.assessment
+      : dest.advisorTarget;
+
+  return (
+    <section className={styles.featuredSection} aria-label="Cố vấn hướng nghiệp AIHN" data-reveal="">
+      <Link to={target} className={styles.navyCard}>
+        <div className={styles.navyCardTop}>
+          <span className={styles.navyPill}>Cố vấn AI 1–1 · 24/7</span>
+          <span className={styles.navyArrow} aria-hidden="true">↗</span>
         </div>
-        <div className={styles['ed-quiz']}>
-          <div className={styles.num}>HỘI THOẠI MINH HỌA</div>
-          <p className={styles['advisor-question']}>Mình chưa biết nên chọn ngành nào.</p>
-          <p className={styles['advisor-answer']}>
-            Hãy bắt đầu từ những hoạt động bạn thích. Bạn thường tò mò về điều gì khi học hoặc làm một dự án?
+
+        <div className={styles.navyCardBody}>
+          <h2>Trò chuyện cùng AIHN</h2>
+          <p>
+            {status === 'authenticated' && !hasCompleted
+              ? 'Hoàn thành nhanh bài trắc nghiệm Holland 36 câu để mở khóa phòng trò chuyện riêng với AIHN.'
+              : 'Đặt kết quả Holland cạnh câu chuyện thật của bạn: hỏi về ngành học, khối thi, điểm mạnh hay nỗi băn khoăn chưa biết kể cùng ai.'}
           </p>
-          <div className={styles.notice}>Ví dụ giao diện · Không phải phản hồi AI thật.</div>
         </div>
-      </div>
-    </section>
-  );
-}
 
-export function HomeFinalCta() {
-  return (
-    <section className={`${styles['ed-section']} ${styles['ed-close']} ${styles.alt}`} data-travel="7">
-      <div className={styles['ed-split']}>
-        <div>
-          <div className={styles.eyebrow}>08 / BƯỚC TIẾP THEO</div>
-          <h2>
-            Tự viết nên
-            <br />
-            <em className={styles['ink-emphasis']}>
-              tương lai của bạn.
-              <svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true">
-                <path id="final-ink" className={styles['ed-line']} d="M2 9 Q108 1 238 7" />
-              </svg>
-            </em>
-          </h2>
+        <div className={styles.navyStats}>
+          <span>36 câu Holland</span>
+          <span>·</span>
+          <span>923 nghề đối chiếu</span>
+          <span>·</span>
+          <span>Miễn phí cho học sinh THPT</span>
         </div>
-        <div>
-          <p>Bạn không cần quyết định mọi thứ ngay hôm nay. Hãy bắt đầu bằng một bước nhỏ.</p>
-          <div className={styles['ed-actions']}>
-            <Link className={styles.btn} to={paths.assessment}>
-              Bắt đầu hành trình ↗
-            </Link>
-            <Link className={styles.textlink} to={paths.careers}>
-              Tìm hiểu nghề
-            </Link>
-          </div>
-        </div>
-      </div>
+      </Link>
     </section>
   );
 }
 
 export function HomeFooter() {
-  const svgRef = useRef<SVGSVGElement>(null);
-  const textRef = useRef<SVGTextElement>(null);
-
-  useEffect(() => {
-    const fitViewBox = () => {
-      const svg = svgRef.current;
-      const text = textRef.current;
-      if (!svg || !text) return;
-      const box = text.getBBox();
-      if (box.width > 0 && box.height > 0) {
-        svg.setAttribute(
-          'viewBox',
-          `${box.x.toFixed(2)} ${box.y.toFixed(2)} ${box.width.toFixed(2)} ${box.height.toFixed(2)}`,
-        );
-      }
-    };
-    fitViewBox();
-    void document.fonts?.ready.then(fitViewBox);
-  }, []);
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <footer className={styles.footer}>
-      <svg
-        ref={svgRef}
-        className={styles.wordmark}
-        viewBox="0 0 770 110"
-        preserveAspectRatio="xMinYMid meet"
-        role="img"
-        aria-label="AIHN Career"
-      >
-        <text
-          ref={textRef}
-          x="0"
-          y="98"
-          fontFamily="var(--font-family-editorial)"
-          fontSize="112"
-          fontWeight="400"
-        >
-          <tspan fill="var(--on-dark)">AIHN CAREER</tspan>
-          <tspan fill="var(--spot)">.</tspan>
-        </text>
-      </svg>
-      <div className={styles['footer-inner']}>
-        <div className={styles['footer-brand']}>
-          <strong>AIHN Career · Khám phá theo cách của bạn</strong>
-          <span>Đồ án tốt nghiệp · Ngành Công nghệ Thông tin · © 2026</span>
-        </div>
-        <div className={styles['footer-right']}>
-          <nav className={styles['footer-links']} aria-label="Liên kết chân trang">
-            <Link to={paths.assessment}>Trắc nghiệm</Link>
-            <Link to={paths.careers}>Nghề nghiệp</Link>
-            <Link to={paths.about}>Về AIHN</Link>
-            <Link to={paths.advisor}>Hỏi AIHN</Link>
-          </nav>
-          <p className={styles['footer-note']}>
-            Không cần tài khoản · Lưu tạm 24 giờ · Kết quả chỉ để tham khảo
+      <div className={styles.faqBox} aria-label="Câu hỏi thường gặp và quyền riêng tư">
+        <details className={styles.faqItem}>
+          <summary>Khách chưa đăng nhập làm trắc nghiệm có bị mất kết quả không?</summary>
+          <p>
+            Không. Kết quả tạm được lưu 24 giờ ngay trong tab trình duyệt để bạn xem đầy đủ biểu đồ 6 nhóm Holland. Khi bấm hỏi AIHN và đăng nhập hoặc đăng ký, kết quả đó sẽ được lưu vào tài khoản của bạn.
           </p>
-        </div>
+        </details>
+        <details className={styles.faqItem}>
+          <summary>Tại sao cần làm Holland trước khi trò chuyện với AIHN?</summary>
+          <p>
+            Để AIHN không trả lời chung chung. Có sẵn 6 điểm số RIASEC giúp AIHN đặt đúng câu hỏi gợi mở và đối chiếu sát hơn với sở thích thật của bạn.
+          </p>
+        </details>
+        <details className={styles.faqItem}>
+          <summary>AIHN có bảo vệ thông tin riêng tư của học sinh không?</summary>
+          <p>
+            Có. Hệ thống không gửi họ tên, email, ngày sinh hay số điện thoại sang dịch vụ AI; học sinh dưới 18 tuổi được khuyến nghị trao đổi thêm cùng phụ huynh và có thể xóa tài khoản bất kỳ lúc nào trong Cài đặt.
+          </p>
+        </details>
       </div>
+
+      <button
+        type="button"
+        className={styles.spinnerBtn}
+        onClick={scrollToTop}
+        aria-label="Cuộn lên đầu trang"
+        title="Về đầu trang"
+      >
+        <RiasecSpinnerEmblem size={68} />
+      </button>
+
+      <nav className={styles.footerLinks} aria-label="Liên kết chân trang">
+        <Link to={paths.assessment}>Trắc nghiệm Holland</Link>
+        <Link to={paths.advisor}>Trò chuyện AIHN</Link>
+        <Link to={paths.careers}>Tra cứu nghề</Link>
+        <Link to={paths.login}>Đăng nhập</Link>
+      </nav>
+
+      <p className={styles.footerSignoff}>
+        AIHN Career · Hiểu mình trước, chọn nghề sau · © 2026
+      </p>
     </footer>
   );
 }

@@ -15,6 +15,23 @@ export function useAssessmentHistoryQuery() {
   });
 }
 
+export function useHasCompletedAssessment() {
+  const current = useSession();
+  const history = useAssessmentHistoryQuery();
+  const attempts = history.data ?? [];
+  const latestAttempt = attempts[0] ?? null;
+  const isAuthenticated = current.status === 'authenticated';
+  return {
+    isAuthenticated,
+    isLoading: current.status === 'loading' || (isAuthenticated && history.isPending),
+    isError: isAuthenticated && history.isError,
+    hasCompleted: isAuthenticated && history.isSuccess && attempts.length > 0,
+    latestAttempt,
+    attempts,
+    refetch: history.refetch,
+  };
+}
+
 
 export function useAssessmentQuestionsQuery(allowGuest = false) {
   const http = useHttpClient(), current = useSession();
