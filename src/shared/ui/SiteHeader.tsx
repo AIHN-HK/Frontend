@@ -4,25 +4,30 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { performRegisteredLogout, useAuthNotice } from '@/shared/session/auth-actions';
 import { useCurrentUserAvatarQuery } from '@/shared/session/avatar';
 import { session, useSession } from '@/shared/session/session';
+import { BrandDoodleIcon } from './craft/AiBadgeMark';
 import styles from './SiteHeader.module.css';
 
 export type SiteHeaderVariant = 'public' | 'workspace';
 
 const SITE_PATHS = {
   home: '/',
-  about: '/about',
   login: '/login',
-  dashboard: '/dashboard',
-  careerProfile: '/career-profile',
-  roadmap: '/roadmap',
-  history: '/history',
-  settings: '/settings',
+  signup: '/signup',
   assessment: '/assessment',
-  recommendations: '/recommendations',
-  careers: '/careers',
   advisor: '/advisor',
+  careers: '/careers',
+  settings: '/settings',
   admin: '/admin',
 } as const;
+
+function resolvePageContext(pathname: string, explicit?: string): string {
+  if (explicit) return explicit;
+  if (pathname.startsWith('/assessment')) return 'Trắc nghiệm Holland';
+  if (pathname.startsWith('/advisor')) return 'Trò chuyện AIHN';
+  if (pathname.startsWith('/careers')) return 'Tra cứu nghề';
+  if (pathname.startsWith('/settings')) return 'Cài đặt';
+  return 'Hướng nghiệp';
+}
 
 function getInitials(fullname?: string | null): string {
   const parts = (fullname ?? '').trim().split(/\s+/).filter(Boolean);
@@ -64,15 +69,32 @@ function HeaderAvatar({ image, initials }: { image?: Blob | null; initials: stri
   );
 }
 
+function LockGlyph() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      className={styles.lockGlyph}
+      aria-label="Cần làm Holland trước"
+    >
+      <rect x="3.2" y="7.2" width="9.6" height="6.6" rx="1.8" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M5.4 7.2V5.3C5.4 3.9 6.5 2.8 8 2.8C9.5 2.8 10.6 3.9 10.6 5.3V7.2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function SiteHeader({
-  variant = 'public',
   brandTo,
   onLogout,
+  advisorLocked = false,
+  pageContext,
 }: {
   variant?: SiteHeaderVariant;
   brandTo?: string;
   account?: ReactNode;
   onLogout?: () => Promise<void> | void;
+  advisorLocked?: boolean;
+  pageContext?: string;
 }) {
   const { status, user } = useSession();
   const avatarQuery = useCurrentUserAvatarQuery();
@@ -86,6 +108,11 @@ export function SiteHeader({
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const { key, pathname } = useLocation();
   const navigate = useNavigate();
+
+  const close = () => {
+    setOpen(false);
+    setAccountOpen(false);
+  };
 
   const handleLogout = async () => {
     close();
@@ -105,11 +132,11 @@ export function SiteHeader({
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 901px)');
-    const close = () => {
+    const onResize = () => {
       if (media.matches) setOpen(false);
     };
-    media.addEventListener('change', close);
-    return () => media.removeEventListener('change', close);
+    media.addEventListener('change', onResize);
+    return () => media.removeEventListener('change', onResize);
   }, []);
 
   useEffect(() => {
@@ -130,43 +157,14 @@ export function SiteHeader({
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, [accountOpen]);
 
-  const close = () => {
-    setOpen(false);
-    setAccountOpen(false);
-  };
-
   const resolvedBrandTo = brandTo ?? SITE_PATHS.home;
-  const workspacePath = isAdmin ? SITE_PATHS.admin : SITE_PATHS.dashboard;
-  const workspaceLabel = isAdmin ? 'Quản trị' : 'Trang của tôi';
+  const contextLabel = resolvePageContext(pathname, pageContext);
 
-  const journeyNavItems = [
-    { to: SITE_PATHS.assessment, label: 'Trắc nghiệm' },
-    { to: SITE_PATHS.recommendations, label: 'Nghề phù hợp' },
-    { to: SITE_PATHS.careerProfile, label: 'Chọn mục tiêu' },
-    { to: SITE_PATHS.roadmap, label: 'Lộ trình' },
+  const navItems = [
+    { to: SITE_PATHS.assessment, label: 'Trắc nghiệm', locked: false },
+    { to: SITE_PATHS.advisor, label: 'Trò chuyện AI', locked: isAuthenticated && advisorLocked },
+    { to: SITE_PATHS.careers, label: 'Tra cứu nghề', locked: false },
   ];
-
-  const supportNavItems = [
-    { to: SITE_PATHS.careers, label: 'Nghề nghiệp' },
-    { to: SITE_PATHS.advisor, label: 'Hỏi AIHN' },
-    ...(variant === 'public' ? [{ to: SITE_PATHS.about, label: 'Về AIHN' }] : []),
-    ...(isAdmin ? [{ to: SITE_PATHS.admin, label: 'Quản trị' }] : []),
-  ];
-
-  const navItems = isAuthenticated
-    ? [...journeyNavItems, ...supportNavItems]
-    : variant === 'workspace'
-      ? [
-          { to: SITE_PATHS.assessment, label: 'Trắc nghiệm' },
-          { to: SITE_PATHS.recommendations, label: 'Nghề phù hợp' },
-          { to: SITE_PATHS.careers, label: 'Nghề nghiệp' },
-          { to: SITE_PATHS.advisor, label: 'Hỏi AIHN' },
-        ]
-      : [
-          { to: SITE_PATHS.careers, label: 'Nghề nghiệp' },
-          { to: SITE_PATHS.about, label: 'Về AIHN' },
-          { to: SITE_PATHS.advisor, label: 'Hỏi AIHN' },
-        ];
 
   const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const items = Array.from(
@@ -191,7 +189,8 @@ export function SiteHeader({
 
   return (
     <header
-      className={styles.header}
+      className={styles.headerWrap}
+      data-home-header=""
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
           close();
@@ -199,50 +198,30 @@ export function SiteHeader({
         }
       }}
     >
-      <div className={styles.container}>
+      <div className={styles.pill}>
         <Link
           to={resolvedBrandTo}
           className={styles.brand}
           aria-label="AIHN Career — Trang chủ"
           onClick={close}
         >
-          aihn career<span aria-hidden="true">.</span>
+          <BrandDoodleIcon className={styles.brandIcon} />
+          <span className={styles.brandName}>AIHN</span>
+          <span className={styles.brandTimes} aria-hidden="true">×</span>
+          <span className={styles.brandContext}>{contextLabel}</span>
         </Link>
 
         <nav className={styles.primary} aria-label="Điều hướng chính">
-          {isAuthenticated ? (
-            <>
-              {journeyNavItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) => (isActive ? styles.active : undefined)}
-                >
-                  {item.label}
-                </NavLink>
-              ))}
-              <span className={styles.navDivider} aria-hidden="true" />
-              {supportNavItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) => (isActive ? styles.active : undefined)}
-                >
-                  {item.label}
-                </NavLink>
-              ))}
-            </>
-          ) : (
-            navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) => (isActive ? styles.active : undefined)}
-              >
-                {item.label}
-              </NavLink>
-            ))
-          )}
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) => (isActive ? styles.active : undefined)}
+            >
+              <span>{item.label}</span>
+              {item.locked && <LockGlyph />}
+            </NavLink>
+          ))}
         </nav>
 
         <div className={styles.actions}>
@@ -273,44 +252,22 @@ export function SiteHeader({
                 >
                   <Link
                     role="menuitem"
-                    to={workspacePath}
-                    aria-current={pathname === workspacePath ? 'page' : undefined}
-                    onClick={close}
-                  >
-                    {workspaceLabel}
-                  </Link>
-                  <Link
-                    role="menuitem"
-                    to={SITE_PATHS.careerProfile}
-                    aria-current={pathname === SITE_PATHS.careerProfile ? 'page' : undefined}
-                    onClick={close}
-                  >
-                    Hồ sơ
-                  </Link>
-                  <Link
-                    role="menuitem"
-                    to={SITE_PATHS.roadmap}
-                    aria-current={pathname === SITE_PATHS.roadmap ? 'page' : undefined}
-                    onClick={close}
-                  >
-                    Lộ trình
-                  </Link>
-                  <Link
-                    role="menuitem"
-                    to={SITE_PATHS.history}
-                    aria-current={pathname === SITE_PATHS.history ? 'page' : undefined}
-                    onClick={close}
-                  >
-                    Lịch sử
-                  </Link>
-                  <Link
-                    role="menuitem"
                     to={SITE_PATHS.settings}
                     aria-current={pathname === SITE_PATHS.settings ? 'page' : undefined}
                     onClick={close}
                   >
                     Cài đặt
                   </Link>
+                  {isAdmin && (
+                    <Link
+                      role="menuitem"
+                      to={SITE_PATHS.admin}
+                      aria-current={pathname.startsWith(SITE_PATHS.admin) ? 'page' : undefined}
+                      onClick={close}
+                    >
+                      Quản trị
+                    </Link>
+                  )}
                   <button
                     role="menuitem"
                     type="button"
@@ -329,8 +286,8 @@ export function SiteHeader({
               <Link to={SITE_PATHS.login} className={styles.loginLink} onClick={close}>
                 Đăng nhập
               </Link>
-              <Link to={SITE_PATHS.assessment} className={styles.ctaBtn} onClick={close}>
-                Làm trắc nghiệm ↗
+              <Link to={SITE_PATHS.signup} className={styles.ctaBtn} onClick={close}>
+                Đăng ký
               </Link>
             </>
           )}
@@ -343,7 +300,7 @@ export function SiteHeader({
             aria-controls="site-mobile-navigation"
             onClick={() => setOpen((value) => !value)}
           >
-            ☰
+            {open ? '✕' : '☰'}
           </button>
         </div>
       </div>
@@ -355,6 +312,14 @@ export function SiteHeader({
           className={styles.menu}
           aria-label="Điều hướng di động"
         >
+          <NavLink
+            to={SITE_PATHS.home}
+            end
+            className={({ isActive }) => (isActive ? styles.active : undefined)}
+            onClick={close}
+          >
+            <span>Trang chủ</span>
+          </NavLink>
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -362,7 +327,8 @@ export function SiteHeader({
               className={({ isActive }) => (isActive ? styles.active : undefined)}
               onClick={close}
             >
-              {item.label}
+              <span>{item.label}</span>
+              {item.locked && <LockGlyph />}
             </NavLink>
           ))}
           {isAuthenticated ? (
@@ -371,38 +337,6 @@ export function SiteHeader({
                 <HeaderAvatar image={avatarQuery.data} initials={getInitials(user?.fullname)} />
                 <span>{user?.fullname || 'Tài khoản'}</span>
               </div>
-              {!navItems.some((item) => item.to === workspacePath) && (
-                <Link
-                  to={workspacePath}
-                  aria-current={pathname === workspacePath ? 'page' : undefined}
-                  onClick={close}
-                >
-                  {workspaceLabel}
-                </Link>
-              )}
-              <Link
-                to={SITE_PATHS.careerProfile}
-                aria-current={pathname === SITE_PATHS.careerProfile ? 'page' : undefined}
-                onClick={close}
-              >
-                Hồ sơ
-              </Link>
-              {!navItems.some((item) => item.to === SITE_PATHS.roadmap) && (
-                <Link
-                  to={SITE_PATHS.roadmap}
-                  aria-current={pathname === SITE_PATHS.roadmap ? 'page' : undefined}
-                  onClick={close}
-                >
-                  Lộ trình
-                </Link>
-              )}
-              <Link
-                to={SITE_PATHS.history}
-                aria-current={pathname === SITE_PATHS.history ? 'page' : undefined}
-                onClick={close}
-              >
-                Lịch sử
-              </Link>
               <Link
                 to={SITE_PATHS.settings}
                 aria-current={pathname === SITE_PATHS.settings ? 'page' : undefined}
@@ -410,6 +344,15 @@ export function SiteHeader({
               >
                 Cài đặt
               </Link>
+              {isAdmin && (
+                <Link
+                  to={SITE_PATHS.admin}
+                  aria-current={pathname.startsWith(SITE_PATHS.admin) ? 'page' : undefined}
+                  onClick={close}
+                >
+                  Quản trị
+                </Link>
+              )}
               <button
                 type="button"
                 className={styles.mobileLogoutBtn}
@@ -422,11 +365,11 @@ export function SiteHeader({
             </>
           ) : (
             <>
-              <Link to={SITE_PATHS.assessment} onClick={close}>
-                Làm trắc nghiệm
-              </Link>
               <Link to={SITE_PATHS.login} onClick={close}>
                 Đăng nhập
+              </Link>
+              <Link to={SITE_PATHS.signup} onClick={close}>
+                Đăng ký
               </Link>
             </>
           )}

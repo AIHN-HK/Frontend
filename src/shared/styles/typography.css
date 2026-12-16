@@ -1,44 +1,43 @@
-/* Soft Ivory Editorial Typography System */
+/* Three Little Bags Typography System: Gabarito + Hanken Grotesk + Geist Mono */
 :root {
-  --font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-family-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-family-editorial: 'AIHN Home Newsreader', 'Newsreader', Georgia, 'Noto Serif', 'Times New Roman', serif;
-  --font-family-editorial-sans: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-family: 'Hanken Grotesk', 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-family-display: 'Gabarito', 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-family-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-family-editorial: 'Gabarito', 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-family-editorial-sans: 'Hanken Grotesk', 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --text-xs: clamp(0.75rem, 0.73rem + 0.1vw, 0.8125rem); /* Metadata: 12-13px */
-  --text-sm: clamp(0.8125rem, 0.8rem + 0.12vw, 0.875rem); /* Labels: 13-14px */
-  --text-base: clamp(0.9375rem, 0.92rem + 0.12vw, 1rem); /* Body and controls: 15-16px */
-  --text-md: clamp(1.0625rem, 1.025rem + 0.2vw, 1.125rem); /* Subheadings: 17-18px */
-  --text-lg: clamp(1.1875rem, 1.1rem + 0.4vw, 1.375rem); /* Card titles: 19-22px */
-  --text-xl: clamp(1.375rem, 1.25rem + 0.6vw, 1.625rem); /* Section titles: 22-26px */
-  --text-page-title: clamp(1.875rem, 3.2vw, 2.75rem);
-  --text-intro-title: clamp(2rem, 3.4vw, 2.875rem);
-  --text-question: clamp(1.5rem, 2.1vw, 1.875rem);
+  --text-xs: clamp(0.75rem, 0.74rem + 0.08vw, 0.8125rem);
+  --text-sm: clamp(0.875rem, 0.85rem + 0.12vw, 0.9375rem);
+  --text-base: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --text-md: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
+  --text-lg: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);
+  --text-xl: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+  --text-page-title: clamp(2rem, 3.4vw, 2.75rem);
+  --text-intro-title: clamp(2.1rem, 3.5vw, 2.85rem);
+  --text-question: clamp(1.5rem, 2.3vw, 2rem);
   --text-stat: clamp(1.625rem, 2.2vw, 2.25rem);
-  --text-brand: clamp(1.375rem, 1.8vw, 1.625rem);
+  --text-brand: clamp(1.125rem, 1.5vw, 1.35rem);
 
-  /* Editorial Home scale */
-  --text-editorial-title: clamp(2.125rem, 4.4vw, 3.875rem);
-  --text-hero: clamp(2.6875rem, 5vw, 4.5rem);
-  --text-lead: clamp(1rem, 1.4vw, 1.125rem);
-  --text-statement: clamp(2.125rem, 4vw, 3rem);
-  --text-cta-title: clamp(2.25rem, 4.5vw, 3.75rem);
-  --text-editorial-brand: 1.6875rem;
-  --text-chart-label: 0.6875rem;
+  --text-editorial-title: clamp(2.125rem, 4.4vw, 4rem);
+  --text-hero: clamp(2.5rem, 5vw, 4rem);
+  --text-lead: clamp(1.125rem, 1.6vw, 1.625rem);
+  --text-statement: clamp(2rem, 3.8vw, 3rem);
+  --text-cta-title: clamp(2.25rem, 4.5vw, 4rem);
+  --text-editorial-brand: 1.35rem;
+  --text-chart-label: 0.75rem;
   --text-chart-label-compact: 0.8125rem;
   --text-chart-compass: 0.9375rem;
 
-  /* Public token names */
-  --font-size-display: clamp(2.25rem, 4.2vw, 3rem);
-  --font-size-h1: clamp(1.875rem, 3.2vw, 2.75rem);
-  --font-size-h2: clamp(1.375rem, 2.4vw, 1.75rem);
-  --font-size-h3: 1.1875rem;
-  --font-size-body: var(--text-base);
-  --font-size-body-sm: var(--text-sm);
-  --font-size-caption: var(--text-xs);
-  --line-height-tight: 1.18;
-  --line-height-normal: 1.55;
-  --line-height-relaxed: 1.65;
+  --font-size-display: clamp(2.25rem, 4.2vw, 4rem);
+  --font-size-h1: clamp(2rem, 3.4vw, 2.75rem);
+  --font-size-h2: clamp(1.5rem, 2.6vw, 2.25rem);
+  --font-size-h3: 1.25rem;
+  --font-size-body: 1.0625rem;
+  --font-size-body-sm: 0.9375rem;
+  --font-size-caption: 0.8125rem;
+  --line-height-tight: 1.1;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.55;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -46,28 +45,47 @@
 }
 
 html { font-size: 100%; }
+
+/* Three Little Bags root scaling for Student & Public pages, keeping Admin unaffected */
+@media (max-width: 1280.98px) and (min-width: 810px) {
+  html:not(:has(.admin-theme)) {
+    font-size: 87.5%;
+  }
+}
+@media (max-width: 809.98px) {
+  html:not(:has(.admin-theme)) {
+    font-size: 81.25%;
+  }
+}
+
 body {
   font-family: var(--font-family);
   font-size: var(--font-size-body);
   line-height: var(--line-height-relaxed);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   font-kerning: normal;
   font-variant-ligatures: normal;
 }
+
 button, input, select, textarea { font: inherit; }
+
 h1, h2 {
-  font-family: var(--font-family-editorial);
-  font-weight: var(--font-weight-regular);
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
-  letter-spacing: 0;
+  letter-spacing: -0.02em;
   font-kerning: normal;
   font-variant-ligatures: normal;
 }
+
 h3 {
-  line-height: 1.3;
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.015em;
+  font-family: var(--font-family-display);
+  line-height: 1.15;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.02em;
 }
+
 h1 { font-size: var(--font-size-h1); }
 h2 { font-size: var(--font-size-h2); }
 h3 { font-size: var(--font-size-h3); }
@@ -76,28 +94,38 @@ p { line-height: var(--line-height-relaxed); }
 .ce-app {
   font-family: var(--font-family);
   font-size: var(--text-base);
-  line-height: 1.65;
+  line-height: 1.55;
 }
+
 [data-home-editorial] {
   font-family: var(--font-family);
-  font-size: var(--text-base);
+  font-size: 1.25rem;
 }
+
 .ce-app :where(h1) {
-  font-family: var(--font-family-editorial);
-  font-weight: 400;
+  font-family: var(--font-family-display);
+  font-weight: 700;
   font-size: var(--text-page-title);
-  line-height: 1.18;
-  letter-spacing: 0;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
+
 .ce-app :where(h2) {
-  font-family: var(--font-family-editorial);
-  font-weight: 400;
+  font-family: var(--font-family-display);
+  font-weight: 700;
   font-size: var(--text-xl);
-  line-height: 1.2;
-  letter-spacing: 0;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
-.ce-app :where(h3) { font-size: var(--text-md); font-weight: 600; }
-.ce-app :where(h4) { font-size: var(--text-base); font-weight: 600; }
+
+.ce-app :where(h3) {
+  font-family: var(--font-family-display);
+  font-size: var(--text-md);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.ce-app :where(h4) { font-size: var(--text-base); font-weight: 700; }
 :where(.ce-app, [data-home-editorial]) :where(p) { font-size: var(--text-base); }
 :where(.ce-app, [data-home-editorial]) :where(label, legend) { font-size: var(--text-sm); }
 :where(.ce-app, [data-home-editorial]) :where(small, figcaption) { font-size: var(--text-xs); }
@@ -106,7 +134,7 @@ p { line-height: var(--line-height-relaxed); }
 
 .text-xs { font-size: var(--text-xs); line-height: 1.45; }
 .text-sm { font-size: var(--text-sm); line-height: 1.5; }
-.text-base { font-size: var(--text-base); line-height: 1.65; }
-.text-md { font-size: var(--text-md); line-height: 1.6; }
-.text-lg { font-size: var(--text-lg); line-height: 1.35; font-weight: 600; }
-.text-xl { font-size: var(--text-xl); line-height: 1.3; font-weight: 400; font-family: var(--font-family-editorial); }
+.text-base { font-size: var(--text-base); line-height: 1.55; }
+.text-md { font-size: var(--text-md); line-height: 1.5; }
+.text-lg { font-size: var(--text-lg); line-height: 1.3; font-weight: 700; }
+.text-xl { font-size: var(--text-xl); line-height: 1.2; font-weight: 700; font-family: var(--font-family-display); }

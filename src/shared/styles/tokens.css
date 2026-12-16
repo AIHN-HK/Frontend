@@ -1,32 +1,50 @@
-/* Unified Warm Editorial Design Tokens */
+/* Three Little Bags Artisan Gallery Design Tokens + Admin Legacy Compatibility */
 :root {
-  /* Core Warm Palette */
-  --paper: #FBF6EE;
-  --paper-alt: #F3EADB;
-  --secondary: var(--paper-alt);
-  --surface: #FFFDF9;
-  --ink: #1A2036;
-  --ink-soft: #4A5068;
-  --muted: var(--ink-soft);
-  --line: #E3D8C6;
-  --on-dark: #FBF6EE;
-  --on-dark-soft: rgba(251, 246, 238, 0.78);
-  --line-on-dark: rgba(251, 246, 238, 0.15);
+  /* Three Little Bags Core Tokens */
+  --tlb-canvas: #FFFFFF;
+  --tlb-pill-bg: rgba(252, 250, 247, 0.98);
+  --tlb-subtle-bg: #F7F8FA;
+  --tlb-ink: #202A40;
+  --tlb-ink-soft: #4A5467;
+  --tlb-ink-muted: #737E94;
+  --tlb-line: #E0E5EE;
+  --tlb-line-strong: #A3ACBF;
+  --tlb-cobalt: #0000FF;
+  --tlb-cobalt-deep: #00009C;
+  --tlb-navy-card: #0B1F3E;
 
-  /* Primary & Secondary Accents */
-  --accent: #2B3F8C;
-  --accent-hover: #21316E;
-  --accent-soft: rgba(43, 63, 140, 0.10);
-  --accent-ink: var(--accent);
+  /* Pill & Craft Shadows / Transitions */
+  --tlb-pill-shadow: 0px 1px 2px rgba(0, 0, 0, 0.10), 0px 4px 8px rgba(0, 0, 0, 0.05);
+  --tlb-polaroid-shadow: 0 1px 1px rgba(0, 0, 0, 0.07), 0 8px 8px rgba(0, 0, 0, 0.05), 0 24px 24px rgba(0, 0, 0, 0.05);
+  --tlb-ease: cubic-bezier(0.44, 0, 0.56, 1);
 
-  --highlight: #E9A820;
-  --highlight-soft: rgba(233, 168, 32, 0.18);
+  /* Student / Public Default Surface Tokens */
+  --paper: #FFFFFF;
+  --paper-alt: #F7F8FA;
+  --secondary: #F7F8FA;
+  --surface: #FFFFFF;
+  --ink: #202A40;
+  --ink-soft: #4A5467;
+  --muted: #737E94;
+  --line: #E0E5EE;
+  --on-dark: #FFFFFF;
+  --on-dark-soft: rgba(255, 255, 255, 0.85);
+  --line-on-dark: rgba(255, 255, 255, 0.16);
+
+  /* Primary & Signature Accents */
+  --accent: #0000FF;
+  --accent-hover: #00009C;
+  --accent-soft: rgba(0, 0, 255, 0.07);
+  --accent-ink: #0000FF;
+
+  --highlight: #E2A528;
+  --highlight-soft: rgba(226, 165, 40, 0.16);
   --highlight-ink: #8A5A00;
 
-  --spot: #D9552B;
-  --spot-ink: #B33C17;
+  --spot: #C94534;
+  --spot-ink: #A83223;
 
-  /* Holland RIASEC 6 Dimensions (Muted, balanced luminance) */
+  /* Holland RIASEC 6 Artisan Dimensions */
   --r: #B5651D;
   --i: #2F6F8F;
   --a: #8E4A8E;
@@ -35,62 +53,62 @@
   --c: #6B6F7A;
 
   /* Surfaces & Backgrounds */
-  --bg-app: var(--paper);
-  --bg-app-deep: var(--paper-alt);
-  --bg-surface: var(--surface);
-  --bg-surface-secondary: var(--paper-alt);
-  --bg-surface-subtle: #F7EFE2;
-  --bg-surface-hover: #EFE4D2;
-  --bg-surface-active: #E7D9C2;
+  --bg-app: #FFFFFF;
+  --bg-app-deep: #F7F8FA;
+  --bg-surface: #FFFFFF;
+  --bg-surface-secondary: #F7F8FA;
+  --bg-surface-subtle: #F7F8FA;
+  --bg-surface-hover: #EFF2F7;
+  --bg-surface-active: #E0E5EE;
 
   /* Semantic Atmospheric Surfaces */
-  --bg-surface-blue: var(--accent-soft);
-  --bg-surface-blue-border: rgba(43, 63, 140, 0.24);
-  --bg-surface-teal: var(--accent-soft);
-  --bg-surface-teal-border: rgba(43, 63, 140, 0.24);
-  --bg-surface-warm: var(--highlight-soft);
-  --bg-surface-warm-border: rgba(233, 168, 32, 0.35);
-  --bg-surface-indigo: var(--accent-soft);
+  --bg-surface-blue: rgba(0, 0, 255, 0.06);
+  --bg-surface-blue-border: rgba(0, 0, 255, 0.18);
+  --bg-surface-teal: rgba(47, 111, 143, 0.08);
+  --bg-surface-teal-border: rgba(47, 111, 143, 0.22);
+  --bg-surface-warm: rgba(226, 165, 40, 0.14);
+  --bg-surface-warm-border: rgba(226, 165, 40, 0.34);
+  --bg-surface-indigo: rgba(32, 42, 64, 0.05);
 
   /* Pastel Accent Tokens */
-  --pastel-mint: var(--accent-soft);
-  --pastel-mint-text: var(--accent);
-  --pastel-mint-border: rgba(43, 63, 140, 0.24);
-  --pastel-purple: var(--paper-alt);
-  --pastel-purple-text: var(--accent);
-  --pastel-purple-border: var(--line);
-  --pastel-amber: var(--highlight-soft);
-  --pastel-amber-text: var(--highlight-ink);
-  --pastel-amber-border: rgba(233, 168, 32, 0.35);
-  --pastel-rose: rgba(194, 84, 58, 0.12);
+  --pastel-mint: rgba(62, 142, 106, 0.10);
+  --pastel-mint-text: #255E44;
+  --pastel-mint-border: rgba(62, 142, 106, 0.28);
+  --pastel-purple: rgba(142, 74, 142, 0.10);
+  --pastel-purple-text: #6D326D;
+  --pastel-purple-border: rgba(142, 74, 142, 0.26);
+  --pastel-amber: rgba(226, 165, 40, 0.16);
+  --pastel-amber-text: #8A5A00;
+  --pastel-amber-border: rgba(226, 165, 40, 0.35);
+  --pastel-rose: rgba(194, 84, 58, 0.10);
   --pastel-rose-text: #9E341D;
   --pastel-rose-border: rgba(194, 84, 58, 0.28);
 
   /* Borders */
-  --border-default: var(--line);
-  --border-subtle: rgba(26, 32, 54, 0.08);
-  --border-strong: rgba(26, 32, 54, 0.28);
-  --border-focus: var(--accent);
+  --border-default: #E0E5EE;
+  --border-subtle: rgba(32, 42, 64, 0.08);
+  --border-strong: #A3ACBF;
+  --border-focus: #0000FF;
 
   /* Typography / Text Colors */
-  --text-primary: var(--ink);
-  --text-secondary: var(--ink-soft);
-  --text-muted: var(--ink-soft);
-  --text-inverse: var(--paper);
+  --text-primary: #202A40;
+  --text-secondary: #4A5467;
+  --text-muted: #737E94;
+  --text-inverse: #FFFFFF;
 
   /* Brand / Primary */
-  --primary: var(--accent);
-  --primary-hover: var(--accent-hover);
-  --primary-active: #192554;
-  --primary-subtle: var(--accent-soft);
-  --primary-border: rgba(43, 63, 140, 0.28);
-  --primary-content: var(--paper);
+  --primary: #202A40;
+  --primary-hover: #0000FF;
+  --primary-active: #00009C;
+  --primary-subtle: rgba(0, 0, 255, 0.07);
+  --primary-border: rgba(0, 0, 255, 0.22);
+  --primary-content: #FFFFFF;
 
   /* Supporting Colors */
-  --support-blue: var(--accent);
-  --support-blue-deep: var(--accent-hover);
-  --support-indigo: var(--accent);
-  --support-indigo-subtle: var(--accent-soft);
+  --support-blue: #0000FF;
+  --support-blue-deep: #00009C;
+  --support-indigo: #0B1F3E;
+  --support-indigo-subtle: rgba(11, 31, 62, 0.08);
 
   /* Semantic Feedback Roles */
   --success: #3E8E6A;
@@ -99,19 +117,19 @@
   --success-text: #255E44;
 
   --warning: #B5651D;
-  --warning-subtle: var(--highlight-soft);
-  --warning-border: rgba(233, 168, 32, 0.38);
+  --warning-subtle: rgba(226, 165, 40, 0.16);
+  --warning-border: rgba(226, 165, 40, 0.38);
   --warning-text: #7A4B00;
 
-  --error: #B33C17;
-  --error-subtle: rgba(217, 85, 43, 0.10);
-  --error-border: rgba(217, 85, 43, 0.30);
-  --error-text: #8F2B0D;
+  --error: #C94534;
+  --error-subtle: rgba(201, 69, 52, 0.09);
+  --error-border: rgba(201, 69, 52, 0.28);
+  --error-text: #992B1D;
 
-  --info: var(--accent);
-  --info-subtle: var(--accent-soft);
-  --info-border: rgba(43, 63, 140, 0.28);
-  --info-text: var(--accent);
+  --info: #0000FF;
+  --info-subtle: rgba(0, 0, 255, 0.07);
+  --info-border: rgba(0, 0, 255, 0.22);
+  --info-text: #0000CC;
 
   /* Holland RIASEC Mapped Tokens */
   --riasec-r: var(--r);
@@ -149,64 +167,64 @@
   --space-10: 40px;
   --space-12: 48px;
 
-  /* Radius */
-  --radius-xs: 0px;
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-full: 0px;
-  --radius-pill: 0px;
+  /* Radii matching Three Little Bags */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-full: 9999px;
+  --radius-pill: 32px;
 
   /* Shadows */
   --shadow-none: none;
-  --shadow-xs: none;
-  --shadow-sm: none;
-  --shadow-md: 0 2px 8px rgba(26, 32, 54, 0.06);
-  --shadow-lg: 0 8px 24px rgba(26, 32, 54, 0.08);
-  --shadow-soft: none;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: var(--tlb-pill-shadow);
+  --shadow-md: 0 4px 16px rgba(32, 42, 64, 0.07);
+  --shadow-lg: var(--tlb-polaroid-shadow);
+  --shadow-soft: 0 2px 10px rgba(32, 42, 64, 0.04);
 
   /* Transitions */
-  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-normal: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: 200ms var(--tlb-ease);
+  --transition-normal: 300ms var(--tlb-ease);
 
-  /* Multi-Device Layout Constants */
-  --sidebar-width: 256px;
+  /* Layout Constants */
+  --sidebar-width: 280px;
   --sidebar-compact-width: 72px;
-  --header-height: 66px;
+  --header-height: 76px;
   --bottom-nav-height: 68px;
-  --content-max-width: 1280px;
+  --content-max-width: 1205px;
   --touch-target-min: 44px;
 }
 
 /* Career Engine Workspace Tokens */
 :root {
-  --ce-bg-main: var(--paper);
-  --ce-bg-sidebar: var(--paper-alt);
-  --ce-bg-nav: rgba(251, 246, 238, 0.96);
-  --ce-bg-card: var(--surface);
-  --ce-bg-elevated: var(--paper-alt);
+  --ce-bg-main: #FFFFFF;
+  --ce-bg-sidebar: #F7F8FA;
+  --ce-bg-nav: rgba(252, 250, 247, 0.98);
+  --ce-bg-card: #FFFFFF;
+  --ce-bg-elevated: #F7F8FA;
 
-  --ce-border: var(--line);
-  --ce-border-subtle: rgba(26, 32, 54, 0.08);
-  --ce-border-strong: var(--accent);
+  --ce-border: #E0E5EE;
+  --ce-border-subtle: rgba(32, 42, 64, 0.08);
+  --ce-border-strong: #0000FF;
 
-  --ce-text-primary: var(--ink);
-  --ce-text-secondary: var(--ink-soft);
-  --ce-text-muted: var(--ink-soft);
+  --ce-text-primary: #202A40;
+  --ce-text-secondary: #4A5467;
+  --ce-text-muted: #737E94;
 
-  --ce-card-gradient-start: var(--surface);
-  --ce-card-gradient-mid: var(--surface);
-  --ce-card-gradient-end: var(--paper);
-  --ce-card-border: var(--line);
-  --ce-card-glow: rgba(26, 32, 54, 0.04);
+  --ce-card-gradient-start: #FFFFFF;
+  --ce-card-gradient-mid: #FFFFFF;
+  --ce-card-gradient-end: #F7F8FA;
+  --ce-card-border: #E0E5EE;
+  --ce-card-glow: rgba(32, 42, 64, 0.04);
 
-  --ce-btn-white: var(--ink);
-  --ce-btn-text: var(--paper);
+  --ce-btn-white: #202A40;
+  --ce-btn-text: #FFFFFF;
 
   --ce-star-gold: var(--highlight);
   --ce-cyan: var(--i);
-  --ce-violet: var(--accent);
+  --ce-violet: #0000FF;
   --ce-emerald: var(--s);
 
   --ce-r: var(--r);
@@ -230,9 +248,36 @@
   --ce-e-border: var(--riasec-e-border);
   --ce-c-border: var(--riasec-c-border);
 
-  --ce-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --ce-shadow-deep: rgba(26, 32, 54, 0.06);
-  --ce-photo-badge-bg: rgba(255, 253, 249, 0.94);
-  --ce-node-border: rgba(26, 32, 54, 0.22);
-  --ce-glass-subtle: rgba(26, 32, 54, 0.03);
+  --ce-ease: cubic-bezier(0.44, 0, 0.56, 1);
+  --ce-shadow-deep: rgba(32, 42, 64, 0.06);
+  --ce-photo-badge-bg: rgba(255, 255, 255, 0.94);
+  --ce-node-border: rgba(32, 42, 64, 0.22);
+  --ce-glass-subtle: rgba(32, 42, 64, 0.03);
+}
+
+/* Preserve legacy Soft Ivory palette exclusively inside Admin */
+.admin-theme {
+  --paper: #FBF6EE;
+  --paper-alt: #F3EADB;
+  --secondary: #F3EADB;
+  --surface: #FFFDF9;
+  --ink: #1A2036;
+  --ink-soft: #4A5068;
+  --line: #E3D8C6;
+  --accent: #2B3F8C;
+  --accent-hover: #21316E;
+  --accent-soft: rgba(43, 63, 140, 0.10);
+  --primary: #2B3F8C;
+  --primary-hover: #21316E;
+  --primary-content: #FBF6EE;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-full: 0px;
+  --radius-pill: 0px;
+  --font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-family-display: 'Newsreader', Georgia, serif;
+  --font-family-editorial: 'Newsreader', Georgia, serif;
 }
