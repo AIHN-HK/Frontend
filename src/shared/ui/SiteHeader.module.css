@@ -9,6 +9,10 @@
   pointer-events: none;
 }
 
+.guestWrap {
+  max-width: 680px;
+}
+
 .pill {
   pointer-events: auto;
   min-height: 54px;
@@ -389,8 +393,32 @@
   .accountMenuWrap {
     display: none;
   }
+  .guestWrap .loginLink {
+    display: inline-flex;
+    font-size: 0.875rem;
+    padding: 0 6px;
+  }
+  .guestWrap .ctaBtn {
+    display: inline-flex;
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 0.8125rem;
+  }
   .toggle {
     display: inline-flex;
+  }
+}
+
+@media (max-width: 520px) {
+  .guestWrap .pill {
+    padding: 4px 10px 4px 12px;
+  }
+  .guestWrap .brandTimes,
+  .guestWrap .brandContext {
+    display: none;
+  }
+  .guestWrap .actions {
+    gap: 6px;
   }
 }
 

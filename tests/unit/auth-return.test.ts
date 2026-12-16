@@ -3,13 +3,14 @@ import { postLoginPath, withAuthReturn } from '@/modules/auth/model/post-login-p
 
 const user = { id: 71, role: 'USER' as const, fullname: 'Fixture' };
 
-it('preserves the guest import intent across signup OTP and login without opening external destinations', () => {
-  const target = '/assessment/claim?target=advisor';
-  const signup = withAuthReturn('/signup', `?returnTo=${encodeURIComponent(target)}`);
-  const otp = withAuthReturn('/otp-verify', new URL(signup, 'https://aihn.invalid').search);
-  const login = withAuthReturn('/login', new URL(otp, 'https://aihn.invalid').search);
-  expect(postLoginPath(user, new URL(login, 'https://aihn.invalid').searchParams.get('returnTo'))).toBe(target);
-  for (const unsafe of ['//attacker.test', 'https://attacker.test', '/\\attacker.test', '/admin', '/dashboard', '/roadmap', '/assessment/not-a-route']) {
+it('preserves protected student return paths across signup OTP and login without opening external destinations', () => {
+  for (const target of ['/careers/11-1011.00', '/assessment', '/advisor?prompt=hello']) {
+    const signup = withAuthReturn('/signup', `?returnTo=${encodeURIComponent(target)}`);
+    const otp = withAuthReturn('/otp-verify', new URL(signup, 'https://aihn.invalid').search);
+    const login = withAuthReturn('/login', new URL(otp, 'https://aihn.invalid').search);
+    expect(postLoginPath(user, new URL(login, 'https://aihn.invalid').searchParams.get('returnTo'))).toBe(target);
+  }
+  for (const unsafe of ['//attacker.test', 'https://attacker.test', '/\\attacker.test', '/admin', '/dashboard', '/roadmap', '/assessment/claim', '/assessment/guest-result', '/assessment/not-a-route']) {
     expect(postLoginPath(user, unsafe)).toBe('/advisor');
   }
 });

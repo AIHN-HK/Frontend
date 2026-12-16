@@ -1,8 +1,8 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { paths } from '@/routes/paths';
 import { useSession } from '@/shared/session/session';
-import { guestAssessmentStore, useHasCompletedAssessment } from '@/modules/assessment';
+import { useHasCompletedAssessment } from '@/modules/assessment';
 import { HeroCalligraphy } from '@/shared/ui/craft/HeroCalligraphy';
 import { IsometricCompassArt } from '@/shared/ui/craft/IsometricCompassArt';
 import { RiasecSpinnerEmblem } from '@/shared/ui/craft/AiBadgeMark';
@@ -94,8 +94,6 @@ const POLAROID_MOMENTS = [
 function useHomeDestination() {
   const { status } = useSession();
   const { hasCompleted, latestAttempt } = useHasCompletedAssessment();
-  const guestDraft = useSyncExternalStore(guestAssessmentStore.subscribe, guestAssessmentStore.read);
-  const guestResult = guestDraft?.result ?? null;
 
   if (status === 'authenticated') {
     if (hasCompleted) {
@@ -103,7 +101,7 @@ function useHomeDestination() {
         primaryTo: paths.advisor,
         primaryLabel: 'Trò chuyện với AIHN',
         secondaryTo: latestAttempt ? paths.assessmentResult(latestAttempt.attemptId) : paths.assessment,
-        secondaryLabel: latestAttempt ? `Xem kết quả Holland gần nhất` : 'Xem trắc nghiệm',
+        secondaryLabel: latestAttempt ? 'Xem kết quả Holland gần nhất' : 'Xem trắc nghiệm',
         advisorTarget: paths.advisor,
       };
     }
@@ -116,28 +114,19 @@ function useHomeDestination() {
     };
   }
 
-  if (guestResult) {
-    const claimRedirect = `${paths.login}?returnTo=${encodeURIComponent(`${paths.guestAssessmentClaim}?target=advisor`)}`;
-    return {
-      primaryTo: claimRedirect,
-      primaryLabel: `Hỏi AIHN về mã ${guestResult.topCode}`,
-      secondaryTo: paths.guestAssessmentResult,
-      secondaryLabel: 'Xem lại kết quả tạm',
-      advisorTarget: claimRedirect,
-    };
-  }
-
   return {
-    primaryTo: paths.assessment,
-    primaryLabel: 'Làm trắc nghiệm Holland',
-    secondaryTo: `${paths.login}?returnTo=${encodeURIComponent(paths.advisor)}`,
-    secondaryLabel: 'Đã có tài khoản? Hỏi AIHN',
-    advisorTarget: paths.assessment,
+    primaryTo: paths.signup,
+    primaryLabel: 'Bắt đầu',
+    secondaryTo: paths.login,
+    secondaryLabel: 'Đã có tài khoản? Đăng nhập',
+    advisorTarget: paths.signup,
   };
 }
 
 export function HomeHero() {
   const dest = useHomeDestination();
+  const { status } = useSession();
+  const isAuthenticated = status === 'authenticated';
 
   return (
     <section className={styles.hero} data-hero-stage="">
@@ -162,7 +151,7 @@ export function HomeHero() {
       <div className={styles.narrativeCol}>
         <p>
           Chọn ngành ở tuổi 17 không cần phải là một canh bạc. Với AIHN, bạn bắt đầu từ hai việc vừa sức nhất: làm{' '}
-          <Link to={paths.assessment} className={styles.inlineLink}>
+          <Link to={isAuthenticated ? paths.assessment : paths.signup} className={styles.inlineLink}>
             trắc nghiệm Holland 36 câu
           </Link>{' '}
           để gọi tên điều mình thích, rồi{' '}
@@ -173,7 +162,7 @@ export function HomeHero() {
         </p>
 
         <p>
-          Khách ghé thăm có thể làm bài ngay không cần tài khoản, giữ kết quả tạm và đăng nhập bất cứ lúc nào để mang kết quả đó vào trò chuyện cùng AIHN.
+          Tạo tài khoản miễn phí để lưu trọn vẹn kết quả 36 câu hỏi, mở phòng trò chuyện riêng cùng cố vấn AIHN và tra cứu 923 nghề nghiệp bất cứ lúc nào.
         </p>
 
         <div className={styles.heroActions}>
@@ -203,7 +192,7 @@ export function HomeChatPreview() {
     if (status === 'authenticated') {
       return hasCompleted ? advisorUrl : paths.assessment;
     }
-    return `${paths.login}?returnTo=${encodeURIComponent(advisorUrl)}`;
+    return paths.signup;
   };
 
   const quickPrompts = [
@@ -407,6 +396,8 @@ export function HomeHollandChapter() {
 export function HomeCareersAndPolaroids() {
   const [keyword, setKeyword] = useState('');
   const navigate = useNavigate();
+  const { status } = useSession();
+  const isAuthenticated = status === 'authenticated';
 
   const onSearch = (event: React.FormEvent) => {
     event.preventDefault();
@@ -421,22 +412,24 @@ export function HomeCareersAndPolaroids() {
         <p>
           Tìm hiểu mô tả công việc, kỹ năng tham khảo từ dữ liệu O*NET rồi mang bất kỳ nghề nào vào phòng trò chuyện cùng AIHN.
         </p>
-        <form className={styles.searchPillForm} role="search" onSubmit={onSearch}>
-          <input
-            type="search"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Tìm nghề bạn tò mò…"
-            aria-label="Tìm kiếm nghề nghiệp"
-            maxLength={120}
-          />
-          <button type="submit">Tìm nghề</button>
-        </form>
+        {isAuthenticated && (
+          <form className={styles.searchPillForm} role="search" onSubmit={onSearch}>
+            <input
+              type="search"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Tìm nghề bạn tò mò…"
+              aria-label="Tìm kiếm nghề nghiệp"
+              maxLength={120}
+            />
+            <button type="submit">Tìm nghề</button>
+          </form>
+        )}
       </div>
 
       <div className={styles.polaroidGrid}>
         {POLAROID_MOMENTS.map((item) => (
-          <Link key={item.caption} to={item.to} className={styles.polaroidCard} data-polaroid="">
+          <Link key={item.caption} to={isAuthenticated ? item.to : paths.signup} className={styles.polaroidCard} data-polaroid="">
             <div className={styles.polaroidImgWrap}>
               <img src={item.img} alt={item.caption} decoding="async" />
             </div>
@@ -490,6 +483,9 @@ export function HomeAdvisorShowcaseCard() {
 }
 
 export function HomeFooter() {
+  const { status } = useSession();
+  const isAuthenticated = status === 'authenticated';
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -498,9 +494,9 @@ export function HomeFooter() {
     <footer className={styles.footer}>
       <div className={styles.faqBox} aria-label="Câu hỏi thường gặp và quyền riêng tư">
         <details className={styles.faqItem}>
-          <summary>Khách chưa đăng nhập làm trắc nghiệm có bị mất kết quả không?</summary>
+          <summary>Vì sao cần tạo tài khoản trước khi làm trắc nghiệm Holland?</summary>
           <p>
-            Không. Kết quả tạm được lưu 24 giờ ngay trong tab trình duyệt để bạn xem đầy đủ biểu đồ 6 nhóm Holland. Khi bấm hỏi AIHN và đăng nhập hoặc đăng ký, kết quả đó sẽ được lưu vào tài khoản của bạn.
+            Tài khoản giúp lưu an toàn kết quả 36 câu hỏi, lịch sử các lần làm bài và kết nối trực tiếp hồ sơ Holland của bạn với phòng trò chuyện AIHN trên mọi thiết bị.
           </p>
         </details>
         <details className={styles.faqItem}>
@@ -528,10 +524,19 @@ export function HomeFooter() {
       </button>
 
       <nav className={styles.footerLinks} aria-label="Liên kết chân trang">
-        <Link to={paths.assessment}>Trắc nghiệm Holland</Link>
-        <Link to={paths.advisor}>Trò chuyện AIHN</Link>
-        <Link to={paths.careers}>Tra cứu nghề</Link>
-        <Link to={paths.login}>Đăng nhập</Link>
+        {isAuthenticated ? (
+          <>
+            <Link to={paths.assessment}>Trắc nghiệm Holland</Link>
+            <Link to={paths.advisor}>Trò chuyện AIHN</Link>
+            <Link to={paths.careers}>Tra cứu nghề</Link>
+            <Link to={paths.settings}>Cài đặt</Link>
+          </>
+        ) : (
+          <>
+            <Link to={paths.login}>Đăng nhập</Link>
+            <Link to={paths.signup}>Đăng ký</Link>
+          </>
+        )}
       </nav>
 
       <p className={styles.footerSignoff}>

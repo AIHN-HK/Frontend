@@ -20,7 +20,7 @@ export function GuestOnly() {
 
   const resolved = postLoginPath(current.user!, returnTo);
   const needsAssessmentCheck =
-    current.user!.role !== 'ADMIN' && !returnTo && resolved === paths.advisor;
+    current.user!.role !== 'ADMIN' && resolved === paths.advisor;
 
   if (needsAssessmentCheck) {
     if (isLoading) {

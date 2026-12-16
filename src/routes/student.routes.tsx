@@ -11,8 +11,8 @@ export const studentRoutes: RouteObject[] = [
         lazy: async () => ({ Component: (await import('./CareerWorkspaceRoute')).CareerWorkspaceRoute }),
         children: [
           {
-            path: paths.guestAssessmentClaim,
-            lazy: async () => ({ Component: (await import('@/modules/assessment/guest/pages/GuestClaimPage')).GuestClaimPage }),
+            path: paths.assessment,
+            lazy: async () => ({ Component: (await import('@/modules/assessment/testing/pages/HollandTestPage')).HollandTestPage }),
           },
           {
             path: `${paths.assessmentResults}/:attemptId`,
@@ -33,11 +33,25 @@ export const studentRoutes: RouteObject[] = [
             }),
           },
           {
+            path: paths.careers,
+            lazy: async () => ({
+              Component: (await import('@/modules/career-platform/pages/CareerCatalogPage')).CareerCatalogPage,
+            }),
+          },
+          {
+            path: '/careers/:careerId',
+            lazy: async () => ({
+              Component: (await import('@/modules/career-platform/pages/CareerRuntimeDetailPage')).CareerRuntimeDetailPage,
+            }),
+          },
+          {
             path: paths.settings,
             lazy: async () => ({
               Component: (await import('@/modules/settings/pages/SettingsPage')).SettingsPage,
             }),
           },
+          { path: '/assessment/guest-result', element: <Navigate to={paths.assessment} replace /> },
+          { path: '/assessment/claim', element: <Navigate to={paths.assessment} replace /> },
           // Legacy route redirects
           { path: '/dashboard', element: <Navigate to={paths.home} replace /> },
           { path: '/career-profile', element: <Navigate to={paths.settings} replace /> },

@@ -32,7 +32,6 @@ export function LoginPage() {
   return <div ref={root} className={`${authStyles.page} ${styles.page}`}>
     {(location.state as { registrationComplete?: unknown } | null)?.registrationComplete === true && <p role="status">Đã tạo tài khoản. Đăng nhập để tiếp tục.</p>}
     {(location.state as { passwordResetComplete?: unknown } | null)?.passwordResetComplete === true && <p role="status">Đã đổi mật khẩu. Đăng nhập bằng mật khẩu mới.</p>}
-    {new URLSearchParams(location.search).get('returnTo')?.startsWith(paths.guestAssessmentClaim) && <p role="note">Đăng nhập hoặc đăng ký để lưu kết quả rồi tiếp tục phần vừa chọn. Bài vẫn được giữ trong tab này.</p>}
     <div className="login-intro" data-ce-enter="">
       <span className="auth-eyebrow">TÀI KHOẢN AIHN</span>
       <h1>Đăng nhập</h1>

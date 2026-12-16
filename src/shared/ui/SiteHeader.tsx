@@ -189,7 +189,7 @@ export function SiteHeader({
 
   return (
     <header
-      className={styles.headerWrap}
+      className={`${styles.headerWrap} ${!isAuthenticated ? styles.guestWrap : ''}`}
       data-home-header=""
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
@@ -211,18 +211,20 @@ export function SiteHeader({
           <span className={styles.brandContext}>{contextLabel}</span>
         </Link>
 
-        <nav className={styles.primary} aria-label="Điều hướng chính">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) => (isActive ? styles.active : undefined)}
-            >
-              <span>{item.label}</span>
-              {item.locked && <LockGlyph />}
-            </NavLink>
-          ))}
-        </nav>
+        {isAuthenticated && (
+          <nav className={styles.primary} aria-label="Điều hướng chính">
+            {navItems.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className={({ isActive }) => (isActive ? styles.active : undefined)}
+              >
+                <span>{item.label}</span>
+                {item.locked && <LockGlyph />}
+              </NavLink>
+            ))}
+          </nav>
+        )}
 
         <div className={styles.actions}>
           {isAuthenticated ? (
@@ -291,21 +293,23 @@ export function SiteHeader({
               </Link>
             </>
           )}
-          <button
-            ref={opener}
-            type="button"
-            className={styles.toggle}
-            aria-label={open ? 'Đóng menu' : 'Mở menu'}
-            aria-expanded={open}
-            aria-controls="site-mobile-navigation"
-            onClick={() => setOpen((value) => !value)}
-          >
-            {open ? '✕' : '☰'}
-          </button>
+          {isAuthenticated && (
+            <button
+              ref={opener}
+              type="button"
+              className={styles.toggle}
+              aria-label={open ? 'Đóng menu' : 'Mở menu'}
+              aria-expanded={open}
+              aria-controls="site-mobile-navigation"
+              onClick={() => setOpen((value) => !value)}
+            >
+              {open ? '✕' : '☰'}
+            </button>
+          )}
         </div>
       </div>
 
-      {open && (
+      {isAuthenticated && open && (
         <nav
           key={key}
           id="site-mobile-navigation"

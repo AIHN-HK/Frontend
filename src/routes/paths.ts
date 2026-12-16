@@ -6,8 +6,6 @@ export const paths = {
   forgotPassword: '/forgot-password',
   resetPassword: '/reset-password',
   assessment: '/assessment',
-  guestAssessmentResult: '/assessment/guest-result',
-  guestAssessmentClaim: '/assessment/claim',
   assessmentResults: '/assessment/results',
   assessmentResult: (id: string | number) => `/assessment/results/${encodeURIComponent(id)}`,
   advisor: '/advisor',

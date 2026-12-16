@@ -14,7 +14,7 @@ export function postLoginPath(user: SessionUser, returnTo: string | null): strin
     return fallback;
   }
   const url = new URL(returnTo, 'https://aihn.invalid');
-  const student = /^\/(assessment(?:\/results(?:\/[^/]+)?|\/claim|\/guest-result)?|advisor|careers(?:\/[^/]+)?|settings)\/?$/;
+  const student = /^\/(assessment(?:\/results(?:\/[^/]+)?)?|advisor|careers(?:\/[^/]+)?|settings)\/?$/;
   const admin = /^\/admin(?:\/(questions|scoring|holland-content|careers|students(?:\/[^/]+)?))?\/?$/;
   if (
     url.origin !== 'https://aihn.invalid' ||
