@@ -6,10 +6,12 @@ import { useHttpClient } from '@/shared/api/api-context';
 import { useSession } from '@/shared/session/session';
 import { Button } from '@/shared/ui/Button';
 import { AsyncState } from '@/shared/ui/AsyncState';
+import notebookRollImg from '@/assets/craft/hero-notebook-roll.jpg';
 import {
   isAssessmentScopeCurrent,
   useAssessmentCommand,
   useAssessmentQuestionsQuery,
+  useHasCompletedAssessment,
 } from '../../queries/assessment.queries';
 import type {
   AssessmentAttempt,
@@ -17,6 +19,7 @@ import type {
   AssessmentScope,
   RiasecCode,
 } from '../../model/assessment.types';
+import { formatAttemptLabel } from '../../results/model/result.model';
 import { assessmentDraftStore } from '../model/assessment.draft';
 import { readAttemptQuestions } from '../../api/assessment.api';
 import { HollandWorkspace } from '../components/HollandWorkspace';
@@ -25,7 +28,6 @@ import { HollandKeyboard } from '../components/HollandKeyboard';
 import { QuestionTransition } from '../components/QuestionTransition';
 import { AssessmentProcessing } from '../components/AssessmentProcessing';
 import { LiveRiasecSummary } from '../components/LiveRiasecSummary';
-import careerGoalsImg from '@/assets/aihn/career-goals-illustration.jpg';
 import styles from './HollandTestPage.module.css';
 
 const groups: Record<RiasecCode, string> = {
@@ -41,17 +43,18 @@ export function HollandTestPage() {
   const current = useSession();
   if (current.status !== 'authenticated' || !current.user) return <AsyncState state="loading" />;
   return (
-      <HollandTest
-        key={`${current.user.id}:${current.revision}`}
-        scope={{ ownerId: current.user.id, revision: current.revision }}
-      />
+    <HollandTest
+      key={`${current.user.id}:${current.revision}`}
+      scope={{ ownerId: current.user.id, revision: current.revision }}
+    />
   );
 }
 
 function HollandTest({ scope }: { scope: AssessmentScope }) {
   const navigate = useNavigate(),
     questions = useAssessmentQuestionsQuery(),
-    command = useAssessmentCommand();
+    command = useAssessmentCommand(),
+    { hasCompleted, latestAttempt, attempts } = useHasCompletedAssessment();
   const [initial] = useState(() => assessmentDraftStore.read(scope.ownerId));
   const [draft, setDraft] = useState<AssessmentDraft | null>(() =>
     initial.kind === 'ready' ? initial.draft : null,
@@ -202,8 +205,9 @@ function HollandTest({ scope }: { scope: AssessmentScope }) {
           setMessage(
             'Chưa thấy kết quả. Bài có thể đang được xử lý. Chờ và kiểm tra trước khi nộp lại.',
           );
-        } else
+        } else {
           setMessage('Chưa kiểm tra được kết quả. Bản nháp vẫn được giữ. Kiểm tra lại trước khi nộp.');
+        }
       } else {
         const unknown = !(error instanceof ApiError) || error.outcomeUnknown || error.status === 409;
         if (!unknown) persist({ ...pending, needsReview: false });
@@ -280,88 +284,341 @@ function HollandTest({ scope }: { scope: AssessmentScope }) {
     }
   };
 
-  return <HollandWorkspace started={!showWelcome} stage={busy === 'submit' || busy === 'check' ? 'processing' : 'test'} radar={liveRadar}><HollandKeyboard enabled={!showWelcome}>
-    <div className={`holland-page ${styles.page}`}>
-      <div className={styles.utility} hidden={showWelcome && storageOk}>
-        <span role="status">{draft ? (storageOk ? 'Đã lưu trên thiết bị' : 'Chưa lưu trên thiết bị') : 'Đã lưu trên thiết bị này'}</span>
-      </div>
-      {!storageOk && <p className={styles.notice} role="note">Chưa lưu được trên thiết bị. Giữ trang mở để tránh mất câu trả lời.</p>}
-      {message && <p className={styles.error} role="alert">{message}</p>}
-      {(busy === 'submit' || busy === 'check') && <AssessmentProcessing checking={busy === 'check'} />}
-      {needsCatalog && questions.isPending ? <AsyncState state="loading" title="Đang tải bộ câu hỏi…" /> : needsCatalog && questions.isError ? <AsyncState state="error" title="Không tải được bộ câu hỏi." description="Bản nháp hiện có được giữ lại." action={<Button disabled={locked} onClick={() => { void questions.refetch(); }}>Tải lại câu hỏi</Button>} /> : incompatible ? <section className={styles.notice}>
-        <h1>Bản nháp cần kiểm tra lại</h1><p>Bộ đề hoặc thang trả lời đã thay đổi. Bản nháp vẫn được giữ, đáp án chưa được chuyển đổi.</p>
-        {draft?.needsReview && <Button disabled={locked} onClick={() => { void send('check'); }}>Kiểm tra kết quả đã nộp</Button>}
-        <Button variant="secondary" onClick={() => setConfirmDiscard(true)}>Bỏ bản nháp</Button>
-      </section> : needsCatalog && !questions.data?.length ? <AsyncState state="empty" title="Bộ đề chưa có câu hỏi." action={<Button onClick={() => { void questions.refetch(); }}>Tải lại câu hỏi</Button>} /> : showWelcome ? <section className={styles.welcome}>
-        <h1>Trắc nghiệm Holland RIASEC</h1>
-        {hasAnswered ? (
-          <p className={styles.compactResume}>
-            {`Đã trả lời ${completed} / ${draft!.totalQuestions} câu · Có / Không · Bản nháp được lưu trên thiết bị`}
-          </p>
-        ) : (
-          <>
-            <p className={styles.description}>Trả lời theo cảm nhận của bạn. Kết quả giúp bạn nhìn lại sở thích, không quyết định bạn phải làm nghề gì.</p>
-            <div className={styles.stats}><div><strong>{catalog.length} câu hỏi</strong><span>TRONG BÀI NÀY</span></div><div><strong>Có / Không</strong><span>THEO CẢM NHẬN</span></div><div><strong>TopCode</strong><span>6 NHÓM SỞ THÍCH</span></div></div>
-          </>
-        )}
-        {blockedStart ? <div className={styles.notice}><p>Chưa xác nhận lần làm trước. Không có mã nên chưa tìm lại được bài đang làm.</p><Button variant="secondary" onClick={() => setConfirmDiscard(true)}>Bắt đầu bài mới</Button></div> : <div className={styles.startActions}>
-          <Button className={styles.start} disabled={locked} aria-label={hasAnswered ? 'Tiếp tục' : busy === 'start' ? 'Đang bắt đầu…' : startCheckpoint.kind === 'ready' ? `Tiếp tục lần làm #${startCheckpoint.attempt?.id}` : 'Bắt đầu'} onClick={() => { if (draft) setOverview(false); else void begin(); }}>{hasAnswered ? `Tiếp tục (${completed}/${draft!.totalQuestions} câu)` : busy === 'start' ? 'Đang bắt đầu…' : startCheckpoint.kind === 'ready' ? `Tiếp tục lần làm #${startCheckpoint.attempt?.id}` : 'Bắt đầu làm bài'}</Button>
-          {!incompatible && !confirmDiscard && (draft || resumable) && <Button variant="secondary" disabled={locked} onClick={() => setConfirmDiscard(true)}>Làm lại trắc nghiệm</Button>}
-        </div>}
-        {!hasAnswered && <>
-          <p className={styles.help}>Trả lời đủ các câu, có ít nhất một lựa chọn Có. Bạn có thể tạm dừng rồi tiếp tục trên thiết bị này.</p>
-          <figure className={styles.welcomeFigure}>
-            <img src={careerGoalsImg} alt="Học sinh tìm hiểu sở thích và định hướng nghề nghiệp" />
-            <figcaption>HÌNH · KHÁM PHÁ SỞ THÍCH HOLLAND RIASEC</figcaption>
-          </figure>
-          <div className={styles.outcomes}>
-            <h2>Bạn sẽ nhận được gì</h2>
-            <ul>
-              <li><strong>Nhóm sở thích nổi trội (TopCode)</strong> — Biểu đồ 6 nhóm Holland RIASEC và đặc điểm tính cách phù hợp với bạn.</li>
-              <li><strong>Nghề nghiệp gợi ý</strong> — Danh sách nghề đối chiếu theo sở thích kèm lý do gợi ý minh bạch.</li>
-              <li><strong>Bước tiếp theo rõ ràng</strong> — Đối chiếu kỹ năng, lập lộ trình học tập và hỏi đáp cùng Cố vấn AI.</li>
-            </ul>
+  return (
+    <HollandWorkspace started={!showWelcome} stage={busy === 'submit' || busy === 'check' ? 'processing' : 'test'}>
+      <HollandKeyboard enabled={!showWelcome}>
+        <div className={`holland-page ${styles.page}`}>
+          <div className={styles.utility} hidden={showWelcome && storageOk}>
+            <span role="status">
+              {draft ? (storageOk ? 'Đã lưu nháp trên thiết bị' : 'Chưa lưu trên thiết bị') : 'Đã lưu trên thiết bị'}
+            </span>
           </div>
-        </>}
-      </section> : draft && question && <>
-        <div className={styles.topProgress}>
-          <div className={styles.topProgressRow}>
-            <span className={styles.groupLabel}>NHÓM {question.type} · {groups[question.type]}</span>
-            <span className={styles.counter}>{draft.index + 1} / {draft.totalQuestions}</span>
-          </div>
-          <HollandProgress answered={completed} total={draft.totalQuestions} />
+          {!storageOk && (
+            <p className={styles.notice} role="note">
+              Chưa lưu được trên thiết bị. Giữ trang mở để tránh mất câu trả lời.
+            </p>
+          )}
+          {message && (
+            <p className={styles.error} role="alert">
+              {message}
+            </p>
+          )}
+          {(busy === 'submit' || busy === 'check') && <AssessmentProcessing checking={busy === 'check'} />}
+          {needsCatalog && questions.isPending ? (
+            <AsyncState state="loading" title="Đang tải bộ câu hỏi…" />
+          ) : needsCatalog && questions.isError ? (
+            <AsyncState
+              state="error"
+              title="Không tải được bộ câu hỏi."
+              description="Bản nháp hiện có được giữ lại."
+              action={
+                <Button disabled={locked} onClick={() => void questions.refetch()}>
+                  Tải lại câu hỏi
+                </Button>
+              }
+            />
+          ) : incompatible ? (
+            <section className={styles.notice}>
+              <h1>Bản nháp cần kiểm tra lại</h1>
+              <p>Bộ đề hoặc thang trả lời đã thay đổi. Bản nháp vẫn được giữ, đáp án chưa được chuyển đổi.</p>
+              {draft?.needsReview && (
+                <Button disabled={locked} onClick={() => void send('check')}>
+                  Kiểm tra kết quả đã nộp
+                </Button>
+              )}
+              <Button variant="secondary" onClick={() => setConfirmDiscard(true)}>
+                Bỏ bản nháp
+              </Button>
+            </section>
+          ) : needsCatalog && !questions.data?.length ? (
+            <AsyncState
+              state="empty"
+              title="Bộ đề chưa có câu hỏi."
+              action={<Button onClick={() => void questions.refetch()}>Tải lại câu hỏi</Button>}
+            />
+          ) : showWelcome ? (
+            <section className={styles.welcome}>
+              <div className={styles.welcomeObject} aria-hidden="true">
+                <img src={notebookRollImg} alt="" />
+              </div>
+              <h1>Trắc nghiệm Holland RIASEC</h1>
+              {hasAnswered ? (
+                <p className={styles.compactResume}>
+                  {`Đã trả lời ${completed} / ${draft!.totalQuestions} câu · Có / Không · Bản nháp được lưu trên thiết bị`}
+                </p>
+              ) : (
+                <>
+                  <p className={styles.description}>
+                    Trả lời theo cảm nhận tự nhiên của bạn. Kết quả là tấm bản đồ sở thích để bạn và AIHN trò chuyện sâu hơn, không đóng khung lựa chọn nghề.
+                  </p>
+                  <div className={styles.stats}>
+                    <div>
+                      <strong>{catalog.length || 36} câu hỏi</strong>
+                      <span>TRONG BÀI</span>
+                    </div>
+                    <div>
+                      <strong>Có / Không</strong>
+                      <span>CẢM NHẬN</span>
+                    </div>
+                    <div>
+                      <strong>~5 phút</strong>
+                      <span>HOÀN THÀNH</span>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {hasCompleted && latestAttempt && !hasAnswered && (
+                <div className={styles.historyCard}>
+                  <div className={styles.historyTop}>
+                    <span className={styles.historyBadge}>Đã có kết quả Holland</span>
+                    <span className={styles.historyDate}>{latestAttempt.finishAt}</span>
+                  </div>
+                  <h2>
+                    {formatAttemptLabel(latestAttempt.attemptId, latestAttempt.attemptNumber)}
+                    {latestAttempt.primaryAnalyze ? ` · Nhóm ${latestAttempt.primaryAnalyze.code}` : ''}
+                  </h2>
+                  <p>
+                    Bạn đã sẵn sàng trò chuyện cùng AIHN hoặc xem lại biểu đồ 6 nhóm sở thích của mình.
+                  </p>
+                  <div className={styles.historyActions}>
+                    <Link to={paths.advisor} className={styles.start}>
+                      Trò chuyện với AIHN →
+                    </Link>
+                    <Link
+                      to={paths.assessmentResult(latestAttempt.attemptId)}
+                      className={styles.pillSecondary}
+                    >
+                      Xem kết quả gần nhất
+                    </Link>
+                  </div>
+                  {attempts.length > 1 && (
+                    <details className={styles.attemptListDetails}>
+                      <summary>Xem lại {attempts.length} lần làm trắc nghiệm</summary>
+                      <ul className={styles.attemptList}>
+                        {attempts.map((item) => (
+                          <li key={item.attemptId}>
+                            <Link to={paths.assessmentResult(item.attemptId)}>
+                              <span>
+                                {formatAttemptLabel(item.attemptId, item.attemptNumber)}
+                                {item.primaryAnalyze ? ` · ${item.primaryAnalyze.title}` : ''}
+                              </span>
+                              <span>{item.finishAt}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              )}
+
+              {blockedStart ? (
+                <div className={styles.notice}>
+                  <p>Chưa xác nhận lần làm trước. Không có mã nên chưa tìm lại được bài đang làm.</p>
+                  <Button variant="secondary" onClick={() => setConfirmDiscard(true)}>
+                    Bắt đầu bài mới
+                  </Button>
+                </div>
+              ) : (
+                <div className={styles.startActions}>
+                  <button
+                    type="button"
+                    className={hasCompleted && !hasAnswered ? styles.pillSecondary : styles.start}
+                    disabled={locked}
+                    aria-label={
+                      hasAnswered
+                        ? 'Tiếp tục'
+                        : busy === 'start'
+                          ? 'Đang bắt đầu…'
+                          : startCheckpoint.kind === 'ready'
+                            ? `Tiếp tục lần làm #${startCheckpoint.attempt?.id}`
+                            : hasCompleted
+                              ? 'Làm lại trắc nghiệm'
+                              : 'Bắt đầu làm bài'
+                    }
+                    onClick={() => {
+                      if (draft) setOverview(false);
+                      else void begin();
+                    }}
+                  >
+                    {hasAnswered
+                      ? `Tiếp tục (${completed}/${draft!.totalQuestions} câu) →`
+                      : busy === 'start'
+                        ? 'Đang bắt đầu…'
+                        : startCheckpoint.kind === 'ready'
+                          ? `Tiếp tục lần làm #${startCheckpoint.attempt?.id}`
+                          : hasCompleted
+                            ? 'Làm lại trắc nghiệm'
+                            : 'Bắt đầu làm bài →'}
+                  </button>
+                  {!incompatible && !confirmDiscard && (draft || resumable) && (
+                    <Button variant="secondary" disabled={locked} onClick={() => setConfirmDiscard(true)}>
+                      Bỏ bản nháp làm lại
+                    </Button>
+                  )}
+                </div>
+              )}
+              {!hasAnswered && (
+                <p className={styles.help}>
+                  Chọn ít nhất một hoạt động Có để hệ thống tính TopCode 6 nhóm RIASEC. Bạn có thể tạm dừng rồi làm tiếp bất kỳ lúc nào.
+                </p>
+              )}
+            </section>
+          ) : (
+            draft &&
+            question && (
+              <>
+                <div className={styles.topProgress}>
+                  <div className={styles.topProgressRow}>
+                    <span className={styles.groupLabel}>
+                      NHÓM {question.type} · {groups[question.type]}
+                    </span>
+                    <span className={styles.counter}>
+                      {draft.index + 1} / {draft.totalQuestions}
+                    </span>
+                  </div>
+                  <HollandProgress answered={completed} total={draft.totalQuestions} />
+                </div>
+                <QuestionTransition questionKey={question.id}>
+                  <section className={styles.question} aria-busy={locked}>
+                    <h1 tabIndex={-1} ref={heading}>
+                      {question.content}
+                    </h1>
+                    <fieldset className={styles.answers} disabled={locked}>
+                      <legend>Bạn có thích hoạt động này không?</legend>
+                      <div className={styles.choices}>
+                        {[
+                          { value: true, text: 'Có, mình thích', icon: '✓', key: '01' },
+                          { value: false, text: 'Không, mình không thích', icon: '−', key: '02' },
+                        ].map((option) => (
+                          <label
+                            data-answer-card=""
+                            key={option.key}
+                            className={`holland-choice ${styles.choice} ${selected === option.value ? styles.selected : ''}`}
+                          >
+                            <input
+                              type="radio"
+                              name="holland-answer"
+                              aria-label={option.text}
+                              checked={selected === option.value}
+                              onChange={() => choose(option.value)}
+                            />
+                            <span className={styles.choiceMain}>
+                              <span className={styles.choiceIcon} aria-hidden="true">
+                                {option.icon}
+                              </span>
+                              <strong>{option.text}</strong>
+                            </span>
+                            <span className={styles.choiceKey} aria-hidden="true">
+                              {option.key}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  </section>
+                </QuestionTransition>
+                <nav className={styles.secondaryRow} aria-label="Chuyển câu hỏi">
+                  <div className={styles.secondaryLeft}>
+                    <button
+                      type="button"
+                      className={styles.subtleAction}
+                      aria-label="Câu trước đó"
+                      disabled={locked || draft.index === 0}
+                      onClick={() => {
+                        clearTimer();
+                        persist({ ...draft, index: draft.index - 1 });
+                        setMessage('');
+                      }}
+                    >
+                      ← Quay lại
+                    </button>
+                    <Link
+                      className={styles.subtleAction}
+                      to={paths.home}
+                      aria-disabled={locked}
+                      onClick={(event) => {
+                        clearTimer();
+                        if (locked) event.preventDefault();
+                      }}
+                    >
+                      Lưu &amp; thoát
+                    </Link>
+                    <button
+                      type="button"
+                      className={styles.subtleAction}
+                      disabled={locked}
+                      onClick={() => {
+                        clearTimer();
+                        setConfirmDiscard(true);
+                      }}
+                    >
+                      Bỏ bản nháp
+                    </button>
+                  </div>
+                  <div className={styles.secondaryRight}>
+                    <label className={styles.autoToggle}>
+                      <input
+                        type="checkbox"
+                        checked={autoAdvance}
+                        onChange={(e) => setAutoAdvance(e.target.checked)}
+                      />
+                      <span>Tự chuyển câu</span>
+                    </label>
+                    {draft.index < draft.totalQuestions - 1 ? (
+                      <Button
+                        variant="secondary"
+                        aria-label="Tiếp theo"
+                        disabled={locked || typeof selected !== 'boolean'}
+                        onClick={() => {
+                          clearTimer();
+                          persist({ ...draft, index: draft.index + 1 });
+                          setMessage('');
+                        }}
+                      >
+                        Tiếp theo
+                      </Button>
+                    ) : (
+                      <Button
+                        disabled={locked || typeof selected !== 'boolean' || (draft.needsReview && !reviewed)}
+                        onClick={() => void send('submit')}
+                      >
+                        {busy === 'submit' ? 'Đang nộp…' : draft.needsReview ? 'Nộp lại sau khi kiểm tra' : 'Xem kết quả →'}
+                      </Button>
+                    )}
+                  </div>
+                </nav>
+                <details className={styles.mobileRadar}>
+                  <summary>Xem biểu đồ sở thích tạm thời ({completed}/{draft.totalQuestions})</summary>
+                  <div className={styles.mobileRadarBody}>{liveRadar}</div>
+                </details>
+                {draft.needsReview && (
+                  <section className={styles.notice}>
+                    <p>Lần nộp #{draft.attemptId} chưa được xác nhận. Bản nháp vẫn được giữ, kể cả sau khi tải lại.</p>
+                    <Button variant="secondary" disabled={locked} onClick={() => void send('check')}>
+                      {busy === 'check' ? 'Đang kiểm tra…' : 'Kiểm tra kết quả đã nộp'}
+                    </Button>
+                  </section>
+                )}
+              </>
+            )
+          )}
+          {confirmDiscard && (
+            <section className={styles.notice} aria-label="Xác nhận bỏ bản nháp">
+              <p>Bỏ bản nháp để làm bài mới? Đáp án chưa nộp sẽ mất.</p>
+              <div className={styles.secondaryRow}>
+                <Button variant="secondary" disabled={locked} onClick={() => setConfirmDiscard(false)}>
+                  Giữ bản nháp
+                </Button>
+                <Button disabled={locked} onClick={() => void discard()}>
+                  {busy === 'discard' ? 'Đang bỏ bài…' : 'Bỏ bản nháp'}
+                </Button>
+              </div>
+            </section>
+          )}
         </div>
-        <QuestionTransition questionKey={question.id}><section className={styles.question} aria-busy={locked}>
-          <h1 tabIndex={-1} ref={heading}>{question.content}</h1>
-          <fieldset className={styles.answers} disabled={locked}><legend>Bạn có thích hoạt động này không?</legend><div className={styles.choices}>
-            {[{ value: true, text: 'Có, mình thích', icon: '✓', key: '01' }, { value: false, text: 'Không, mình không thích', icon: '−', key: '02' }].map(option => <label data-answer-card="" key={option.key} className={`holland-choice ${styles.choice} ${selected === option.value ? styles.selected : ''}`}>
-              <input type="radio" name="holland-answer" aria-label={option.text} checked={selected === option.value} onChange={() => choose(option.value)} />
-              <span className={styles.choiceMain}><span className={styles.choiceIcon} aria-hidden="true">{option.icon}</span><strong>{option.text}</strong></span>
-              <span className={styles.choiceKey} aria-hidden="true">{option.key}</span>
-            </label>)}
-          </div></fieldset>
-        </section></QuestionTransition>
-        <nav className={styles.secondaryRow} aria-label="Chuyển câu hỏi">
-          <div className={styles.secondaryLeft}>
-            <button type="button" className={styles.subtleAction} aria-label="Câu trước đó" disabled={locked || draft.index === 0} onClick={() => { clearTimer(); persist({ ...draft, index: draft.index - 1 }); setMessage(''); }}>← Quay lại</button>
-            <Link className={styles.subtleAction} to={paths.home} aria-disabled={locked} onClick={event => { clearTimer(); if (locked) event.preventDefault(); }}>Lưu &amp; thoát</Link>
-            <button type="button" className={styles.subtleAction} disabled={locked} onClick={() => { clearTimer(); setConfirmDiscard(true); }}>Bỏ bản nháp</button>
-          </div>
-          <div className={styles.secondaryRight}>
-            <label className={styles.autoToggle}>
-              <input type="checkbox" checked={autoAdvance} onChange={e => setAutoAdvance(e.target.checked)} />
-              <span>Tự chuyển câu</span>
-            </label>
-            {draft.index < draft.totalQuestions - 1 ? <Button variant="secondary" aria-label="Tiếp theo" disabled={locked || typeof selected !== 'boolean'} onClick={() => { clearTimer(); persist({ ...draft, index: draft.index + 1 }); setMessage(''); }}>Tiếp theo</Button> : <Button disabled={locked || typeof selected !== 'boolean' || (draft.needsReview && !reviewed)} onClick={() => { void send('submit'); }}>{busy === 'submit' ? 'Đang nộp…' : draft.needsReview ? 'Nộp lại sau khi kiểm tra' : 'Nộp bài'}</Button>}
-          </div>
-        </nav>
-        <details className={styles.mobileRadar}>
-          <summary>Xem biểu đồ sở thích tạm thời ({completed}/{draft.totalQuestions})</summary>
-          <div className={styles.mobileRadarBody}>{liveRadar}</div>
-        </details>
-        {draft.needsReview && <section className={styles.notice}><p>Lần nộp #{draft.attemptId} chưa được xác nhận. Bản nháp vẫn được giữ, kể cả sau khi tải lại.</p><Button variant="secondary" disabled={locked} onClick={() => { void send('check'); }}>{busy === 'check' ? 'Đang kiểm tra…' : 'Kiểm tra kết quả đã nộp'}</Button></section>}
-      </>}
-      {confirmDiscard && <section className={styles.notice} aria-label="Xác nhận bỏ bản nháp"><p>Bỏ bản nháp để làm bài mới? Đáp án chưa nộp sẽ mất.</p><div className={styles.secondaryRow}><Button variant="secondary" disabled={locked} onClick={() => setConfirmDiscard(false)}>Giữ bản nháp</Button><Button disabled={locked} onClick={() => void discard()}>{busy === 'discard' ? 'Đang bỏ bài…' : 'Bỏ bản nháp'}</Button></div></section>}
-    </div>
-  </HollandKeyboard></HollandWorkspace>;
+      </HollandKeyboard>
+    </HollandWorkspace>
+  );
 }

@@ -6,13 +6,13 @@ import { ApiError } from '@/shared/api/api-error';
 import { session } from '@/shared/session/session';
 import { Button } from '@/shared/ui/Button';
 import { AsyncState } from '@/shared/ui/AsyncState';
+import notebookRollImg from '@/assets/craft/hero-notebook-roll.jpg';
 import { HollandWorkspace } from '../../testing/components/HollandWorkspace';
 import { HollandProgress } from '../../testing/components/HollandProgress';
 import { HollandKeyboard } from '../../testing/components/HollandKeyboard';
 import { QuestionTransition } from '../../testing/components/QuestionTransition';
 import { AssessmentProcessing } from '../../testing/components/AssessmentProcessing';
 import { LiveRiasecSummary } from '../../testing/components/LiveRiasecSummary';
-import careerGoalsImg from '@/assets/aihn/career-goals-illustration.jpg';
 import { useAssessmentQuestionsQuery } from '../../queries/assessment.queries';
 import { guestAssessmentStore } from '../model/guest-assessment';
 import type { GuestDraft } from '../model/guest-assessment';
@@ -20,7 +20,6 @@ import { readGuestCatalog, previewGuestAssessment } from '../api/guest-assessmen
 import { useGuestExpiry } from '../model/useGuestExpiry';
 import type { RiasecCode } from '../../model/assessment.types';
 import styles from '../../testing/pages/HollandTestPage.module.css';
-import fade from './FadeContent.module.css';
 
 const groups: Record<RiasecCode, string> = {
   R: 'Thực tế',
@@ -143,11 +142,7 @@ export function GuestHollandPage() {
   };
 
   return (
-    <HollandWorkspace
-      started={!welcome}
-      stage={submitting ? 'processing' : draft?.result ? 'complete' : 'test'}
-      radar={liveRadar}
-    >
+    <HollandWorkspace started={!welcome} stage={submitting ? 'processing' : draft?.result ? 'complete' : 'test'}>
       <HollandKeyboard enabled={!welcome && !draft?.result}>
         <div className={`holland-page ${styles.page}`}>
           {error && <p className={styles.error} role="alert">{error}</p>}
@@ -163,22 +158,28 @@ export function GuestHollandPage() {
 
           {draft?.result ? (
             <section className={styles.welcome}>
+              <div className={styles.welcomeObject} aria-hidden="true">
+                <img src={notebookRollImg} alt="" />
+              </div>
               <h1>Bạn đã làm xong bài Holland</h1>
-              <p className={styles.description}>Kết quả tạm được giữ trong tab này.</p>
+              <p className={styles.description}>
+                Kết quả tạm ({draft.result.topCode}) đang được giữ trong tab này để bạn xem lại và mang vào trò chuyện cùng AIHN.
+              </p>
               <div className={styles.startActions}>
-                <Link className="btn btn-primary" to={paths.guestAssessmentResult}>
-                  Xem kết quả
+                <Link className={styles.start} to={paths.guestAssessmentResult}>
+                  Xem kết quả →
                 </Link>
-                <Button variant="secondary" onClick={() => setDiscard(true)}>
+                <button type="button" className={styles.pillSecondary} onClick={() => setDiscard(true)}>
                   Làm bài mới
-                </Button>
+                </button>
               </div>
             </section>
           ) : welcome ? (
             <section className={styles.welcome}>
-              <div className={fade.intro}>
-                <h1>Trắc nghiệm Holland RIASEC</h1>
+              <div className={styles.welcomeObject} aria-hidden="true">
+                <img src={notebookRollImg} alt="" />
               </div>
+              <h1>Trắc nghiệm Holland RIASEC</h1>
 
               {isResuming ? (
                 <p className={styles.compactResume}>
@@ -187,20 +188,20 @@ export function GuestHollandPage() {
               ) : (
                 <>
                   <p className={styles.description}>
-                    Trả lời theo cảm nhận của bạn, không có đúng hay sai. Đăng ký sau nếu muốn lưu kết quả, hỏi AIHN hoặc tạo lộ trình.
+                    Trả lời theo cảm nhận tự nhiên, không có đúng hay sai. Sau khi xem kết quả tạm, bạn có thể đăng nhập hoặc đăng ký để giữ kết quả và trò chuyện ngay với AIHN.
                   </p>
                   <div className={styles.stats}>
                     <div>
-                      <strong>{total ?? '…'} câu hỏi</strong>
-                      <span>TRONG BÀI NÀY</span>
+                      <strong>{total ?? 36} câu hỏi</strong>
+                      <span>TRONG BÀI</span>
                     </div>
                     <div>
                       <strong>Có / Không</strong>
-                      <span>THEO CẢM NHẬN</span>
+                      <span>CẢM NHẬN</span>
                     </div>
                     <div>
                       <strong>Không cần tài khoản</strong>
-                      <span>LÀM BÀI VÀ XEM KẾT QUẢ</span>
+                      <span>XEM KẾT QUẢ NGAY</span>
                     </div>
                   </div>
                 </>
@@ -218,7 +219,8 @@ export function GuestHollandPage() {
                 <p>Bộ đề chưa có câu hỏi.</p>
               ) : (
                 <div className={styles.startActions}>
-                  <Button
+                  <button
+                    type="button"
                     className={styles.start}
                     aria-label={isResuming ? 'Tiếp tục' : 'Bắt đầu'}
                     disabled={busy}
@@ -230,35 +232,21 @@ export function GuestHollandPage() {
                     {busy
                       ? 'Đang bắt đầu…'
                       : isResuming
-                        ? `Tiếp tục (${answered}/${total} câu)`
-                        : 'Bắt đầu làm bài'}
-                  </Button>
+                        ? `Tiếp tục (${answered}/${total} câu) →`
+                        : 'Bắt đầu làm bài →'}
+                  </button>
                   {isResuming && (
-                    <Button variant="secondary" disabled={busy} onClick={() => setDiscard(true)}>
+                    <button type="button" className={styles.pillSecondary} disabled={busy} onClick={() => setDiscard(true)}>
                       Làm bài mới
-                    </Button>
+                    </button>
                   )}
                 </div>
               )}
 
               {!isResuming && (
-                <>
-                  <p className={styles.help}>
-                    Bài được giữ khi tải lại tab này, trong 24 giờ. Đóng tab có thể mất bài chưa lưu.
-                  </p>
-                  <figure className={styles.welcomeFigure}>
-                    <img src={careerGoalsImg} alt="Học sinh tìm hiểu sở thích và định hướng nghề nghiệp" />
-                    <figcaption>HÌNH · KHÁM PHÁ SỞ THÍCH HOLLAND RIASEC</figcaption>
-                  </figure>
-                  <div className={styles.outcomes}>
-                    <h2>Bạn sẽ nhận được gì</h2>
-                    <ul>
-                      <li><strong>Nhóm sở thích nổi trội (TopCode)</strong> — Biểu đồ 6 nhóm Holland RIASEC và đặc điểm tính cách phù hợp với bạn.</li>
-                      <li><strong>Nghề nghiệp gợi ý</strong> — Danh sách nghề đối chiếu theo sở thích kèm lý do gợi ý minh bạch.</li>
-                      <li><strong>Bước tiếp theo rõ ràng</strong> — Đối chiếu kỹ năng, lập lộ trình học tập và hỏi đáp cùng Cố vấn AI.</li>
-                    </ul>
-                  </div>
-                </>
+                <p className={styles.help}>
+                  Bài được giữ trong tab này suốt 24 giờ khi bạn tải lại trang. Đóng tab có thể làm mất bài chưa lưu vào tài khoản.
+                </p>
               )}
             </section>
           ) : (
@@ -295,7 +283,7 @@ export function GuestHollandPage() {
                         {[
                           { check: true, label: 'Có, mình thích', key: '01' },
                           { check: false, label: 'Không, mình không thích', key: '02' },
-                        ].map(option => {
+                        ].map((option) => {
                           const isSelected = draft.answers[String(question.id)] === option.check;
                           return (
                             <label
@@ -358,7 +346,7 @@ export function GuestHollandPage() {
                       <input
                         type="checkbox"
                         checked={autoAdvance}
-                        onChange={e => setAutoAdvance(e.target.checked)}
+                        onChange={(e) => setAutoAdvance(e.target.checked)}
                       />
                       <span>Tự chuyển câu</span>
                     </label>
@@ -377,11 +365,9 @@ export function GuestHollandPage() {
                     ) : (
                       <Button
                         disabled={busy || typeof draft.answers[String(question.id)] !== 'boolean'}
-                        onClick={() => {
-                          void submit();
-                        }}
+                        onClick={() => void submit()}
                       >
-                        {busy ? 'Đang tổng kết…' : 'Xem kết quả'}
+                        {busy ? 'Đang tổng kết…' : 'Xem kết quả →'}
                       </Button>
                     )}
                   </div>
