@@ -162,7 +162,14 @@ function AdvisorWorkspace({
     view.connected?.sessionId === selectedId &&
     (view.connection === 'ready' || view.connection === 'auth');
 
-  useEffect(() => controller.mount(), [controller]);
+  useEffect(() => {
+    const dispose = controller.mount();
+    return () => {
+      autoConnectStarted.current = false;
+      controller.disconnect();
+      dispose();
+    };
+  }, [controller]);
 
   // Auto-connect Socket.IO when landing on a new chat session
   useEffect(() => {
@@ -278,10 +285,25 @@ function AdvisorWorkspace({
     <div className={`${styles.page} ${drawerOpen ? styles.drawerOpen : ''} advisor-page`}>
       <div className={styles.drawerBackdrop} onClick={() => setDrawerOpen(false)} aria-hidden="true" />
 
-      <aside className="advisor-context" aria-label="Lịch sử trò chuyện và hồ sơ Holland">
-        <button type="button" className={styles.newChatBtn} onClick={startNew}>
-          <span>+ Cuộc trò chuyện mới</span>
-        </button>
+      <aside
+        id="advisor-history-drawer"
+        className="advisor-context"
+        data-open={drawerOpen ? 'true' : 'false'}
+        aria-label="Lịch sử trò chuyện và hồ sơ Holland"
+      >
+        <div className={styles.drawerHeaderRow}>
+          <button type="button" className={styles.newChatBtn} onClick={startNew}>
+            <span>+ Cuộc trò chuyện mới</span>
+          </button>
+          <button
+            type="button"
+            className={styles.drawerCloseBtn}
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Đóng lịch sử trò chuyện"
+          >
+            ✕ Đóng
+          </button>
+        </div>
 
         {latestAttempt && (
           <div className={styles.hollandCard}>
@@ -409,6 +431,8 @@ function AdvisorWorkspace({
               type="button"
               className={styles.mobileDrawerToggle}
               onClick={() => setDrawerOpen((prev) => !prev)}
+              aria-expanded={drawerOpen}
+              aria-controls="advisor-history-drawer"
               aria-label="Mở lịch sử trò chuyện"
             >
               ☰ Lịch sử
