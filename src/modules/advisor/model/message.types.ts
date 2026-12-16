@@ -21,3 +21,10 @@ export function isTurnIdentity(value: unknown): value is TurnIdentity & Record<s
 }
 export function isBusy(phase: AdvisorPhase): boolean { return ['awaiting', 'queued', 'streaming', 'stopping'].includes(phase); }
 export function validQuestion(content: string): boolean { return Boolean(content.trim()) && content.length <= 8000; }
+
+export const CURATED_PROMPTS = [
+  'Giải thích kết quả Holland của mình một cách dễ hiểu',
+  'Mình đang phân vân giữa 2 ngành học, giúp mình so sánh nhé',
+  'Mình vẫn chưa biết mình thực sự thích gì',
+  'Tổ hợp môn THPT nào hợp với nhóm sở thích của mình?',
+] as const;

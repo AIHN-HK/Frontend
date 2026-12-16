@@ -55,6 +55,22 @@ describe('advisor transport ownership and terminal correlation', () => {
     const f = setup(); f.controller.begin(); f.event('connected', { sessionId:100,attemptId:812,userID:72,title:'Private' }); expect(f.connected).not.toHaveBeenCalled(); expect(f.controller.read().connected).toBeNull(); f.dispose();
     const run = setup(); run.begin(); run.controller.ask('Protocol'); run.queue(); run.event('answer_token', {sessionId:100,turnId:'t1',content:{unsafe:true}}); expect(run.controller.read().phase).toBe('unknown'); expect(run.controller.read().turn?.answer).toBe(''); run.dispose();
   });
+  it('ignores empty heartbeat answer_token frames while resetting the turn deadline', () => {
+    vi.useFakeTimers();
+    const f = setup();
+    f.begin();
+    f.controller.ask('Heartbeat');
+    f.queue();
+    vi.advanceTimersByTime(25_000);
+    f.event('answer_token', { sessionId: 100, turnId: 't1', content: '' });
+    expect(f.controller.read().phase).toBe('queued');
+    expect(f.controller.read().turn?.answer).toBe('');
+    vi.advanceTimersByTime(20_000);
+    expect(f.controller.read().phase).toBe('queued');
+    vi.advanceTimersByTime(16_000);
+    expect(f.controller.read().phase).toBe('unknown');
+    f.dispose();
+  });
 });
 describe('advisor persistence and REST boundary', () => {
   it('keeps failed questions owner/session/version scoped and clears only explicit confirmation', () => {

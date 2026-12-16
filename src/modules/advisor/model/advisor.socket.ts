@@ -74,6 +74,10 @@ export function createAdvisorController(options: AdvisorControllerOptions) {
     if (event === 'answer_token') {
       if (current.phase === 'stopping') return;
       if (typeof value.content !== 'string' || current.turn.answer.length + value.content.length > 256000) { finish('unknown', `Chưa đọc được câu trả lời. ${retainedQuestion}`); return; }
+      if (value.content === '') {
+        turnTimeout('Đã hết thời gian chờ câu trả lời.', 35_000);
+        return;
+      }
       publish({ phase: 'streaming', turn: { ...current.turn, answer: current.turn.answer + value.content } }); turnTimeout('Đã hết thời gian chờ câu trả lời.', 35_000); return;
     }
     if (event === 'generation_stopped' || value.status === 'cancelled') { finish('cancelled', `Đã dừng trả lời. ${retainedQuestion}`); return; }
