@@ -1,6 +1,6 @@
 # AIHN Frontend
 
-Ứng dụng Web tư vấn hướng nghiệp cho học sinh THPT. Khách có thể làm trắc nghiệm Holland và tra cứu nghề. Học sinh có tài khoản có thể lưu kết quả, nhận gợi ý nghề, lập lộ trình và mở phiên tư vấn. Quản trị viên có khu vực riêng để quản lý câu hỏi, nội dung Holland, học sinh và dữ liệu nghề.
+Ứng dụng Web tư vấn hướng nghiệp cho học sinh THPT. Khách có thể tra cứu nghề. Học sinh có tài khoản làm trắc nghiệm Holland, xem kết quả và trò chuyện với AIHN. Quản trị viên có khu vực riêng để quản lý câu hỏi, nội dung Holland, học sinh và dữ liệu nghề.
 
 Frontend dùng React, TypeScript, Vite, React Router, TanStack Query và Socket.IO. Dữ liệu nghiệp vụ đến từ NestJS Backend.
 
@@ -28,15 +28,15 @@ Các biến `VITE_*` xuất hiện trong bundle. Nếu Backend đặt allowlist 
 
 | Đường dẫn | Thao tác |
 |---|---|
-| `/assessment` | Làm bài Holland Có/Không. Khách có thể xem kết quả và đăng nhập để lưu vào tài khoản. Bản nháp khách lưu trong tab hiện tại |
-| `/careers` | Tìm nghề và đọc thông tin nguồn O\*NET |
+| `/assessment` | Làm bài Holland 36 câu, mỗi câu 5 mức hoặc “Không rõ”. Mỗi học sinh có một bài; “Làm lại từ đầu” xóa kết quả, hành trình và lịch sử trò chuyện. Bản nháp lưu trên thiết bị |
+| `/assessment/results` | Xem điểm phần trăm sáu nhóm và phần diễn giải |
+| `/careers` | Tìm nghề và đọc thông tin nguồn O\*NET, không cần đăng nhập |
 | `/signup`, `/login` | Tạo tài khoản, nhập OTP, đăng nhập. Với Backend dùng Mailpit, mở hộp thư tại <http://127.0.0.1:8025> |
-| `/dashboard`, `/history` | Xem kết quả và lịch sử của tài khoản |
-| `/career-profile`, `/recommendations`, `/roadmap` | Tự đánh giá kỹ năng, tạo gợi ý từ kết quả Holland, đặt mục tiêu và lưu minh chứng nhiệm vụ |
-| `/advisor` | Mở hội thoại sau khi có bài Holland hoàn thành. Để sinh phản hồi, Backend cần kết nối được tới AI-service |
+| `/advisor` | Một cuộc trò chuyện cho mỗi học sinh, mở sau khi hoàn thành bài Holland. Lịch sử và phản hồi đến từ AI-Service, nên Backend cần kết nối được tới service này |
+| `/settings` | Sửa hồ sơ, đổi mật khẩu, xóa tài khoản |
 | `/admin` | Đăng nhập bằng tài khoản có vai trò `ADMIN` để quản lý dữ liệu |
 
-Các màn `/preview/*` dành cho xem trước giao diện và có thể dùng dữ liệu mẫu.
+Các đường dẫn cũ như `/dashboard`, `/history`, `/roadmap` chuyển về trang còn dùng. Các màn `/preview/*` dành cho xem trước giao diện và có thể dùng dữ liệu mẫu.
 
 ## Kiểm tra và đóng gói
 
@@ -50,7 +50,7 @@ pnpm run build
 pnpm run preview
 ```
 
-Build xuất ra `dist/`. Preview/E2E mặc định dùng cổng 4173. Đặt `E2E_PORT` để chạy bộ trình duyệt trên cổng khác khi cần. Các test fixture có thể chạy với API giả lập. Khi kiểm tra tích hợp thật, dùng Backend và cơ sở dữ liệu demo riêng.
+Build xuất ra `dist/`. Preview/E2E mặc định dùng cổng 4173. Đặt `E2E_PORT` để chạy bộ trình duyệt trên cổng khác khi cần. Các test fixture có thể chạy với API giả lập. Code và test không còn dùng nằm trong `archive/`, không được build, lint hay chạy test. Khi kiểm tra tích hợp thật, dùng Backend và cơ sở dữ liệu demo riêng.
 
 ## Triển khai Cloudflare Pages
 

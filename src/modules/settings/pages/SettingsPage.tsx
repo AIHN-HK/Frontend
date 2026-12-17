@@ -3,38 +3,15 @@ import { useNavigate } from 'react-router';
 import { Button, Input } from 'antd';
 import { changePassword, useAuth } from '@/modules/auth';
 import { useHttpClient } from '@/shared/api/api-context';
-import { ApiError } from '@/shared/api/api-error';
+import { aiBlockedMessage, ApiError } from '@/shared/api/api-error';
 import { useSession } from '@/shared/session/session';
+import { clearUserDrafts } from '@/shared/session/user-drafts';
 import { AsyncState } from '@/shared/ui/AsyncState';
 import { usePageEntrance } from '@/shared/ui/ce/usePageEntrance';
 import { paths } from '@/routes/paths';
 import { AvatarEditor, ProfileEditor, deleteAccount, useProfileQuery } from '@/modules/profile';
 import './settings.css';
 import styles from './SettingsPage.module.css';
-
-function clearUserDrafts(userId: number | undefined) {
-  if (userId === undefined) return;
-  const prefixes = [
-    `aihn.advisor.draft.v1.${userId}.`,
-    `aihn.assessment.boolean.v1.${userId}`,
-    `aihn.assessment.start.v1.${userId}`,
-    `aihn.profile.draft.v1.${userId}`,
-  ];
-  for (const storage of [window.sessionStorage, window.localStorage]) {
-    try {
-      const toRemove: string[] = [];
-      for (let i = 0; i < storage.length; i += 1) {
-        const key = storage.key(i);
-        if (key && prefixes.some((prefix) => key === prefix || key.startsWith(prefix))) {
-          toRemove.push(key);
-        }
-      }
-      for (const key of toRemove) storage.removeItem(key);
-    } catch {
-      /* Ignore browser storage restrictions during account cleanup. */
-    }
-  }
-}
 
 export function SettingsPage() {
   const profile = useProfileQuery();
@@ -108,14 +85,15 @@ export function SettingsPage() {
     const ownerId = auth.user?.id;
     try {
       await deleteAccount(http, password);
-      clearUserDrafts(ownerId);
+      if (ownerId !== undefined) clearUserDrafts(ownerId);
       await navigate(paths.home, { replace: true });
       auth.clearLocalSession();
     } catch (error) {
       setDeleteError(
-        error instanceof ApiError
-          ? error.message
-          : 'Chưa xóa được tài khoản. Kiểm tra lại mật khẩu và thử lại.',
+        aiBlockedMessage(error, 'Chưa xóa được tài khoản, chưa có dữ liệu nào bị xóa. Bạn thử lại sau nhé.') ??
+          (error instanceof ApiError
+            ? error.message
+            : 'Chưa xóa được tài khoản. Kiểm tra lại mật khẩu và thử lại.'),
       );
     } finally {
       setDeleting(false);
@@ -234,7 +212,7 @@ export function SettingsPage() {
       <section data-ce-enter="">
         <h2>Bảo mật và dữ liệu</h2>
         <p>
-          Kết quả trắc nghiệm Holland và lịch sử trò chuyện được lưu trong suốt thời gian bạn sử dụng tài khoản. Lịch sử hội thoại AI không hoạt động tự động xóa sau 180 ngày; hệ thống không gửi họ tên, email, ngày sinh, số điện thoại hay địa chỉ tới dịch vụ AI.
+          Kết quả trắc nghiệm Holland và lịch sử trò chuyện được lưu trong suốt thời gian bạn sử dụng tài khoản. Muốn xóa, bạn chọn “Làm lại từ đầu” ở trang Trắc nghiệm hoặc xóa tài khoản bên dưới. Hệ thống không gửi họ tên, email, ngày sinh, số điện thoại hay địa chỉ tới dịch vụ AI.
         </p>
         <div>
           <Button

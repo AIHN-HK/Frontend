@@ -12,9 +12,9 @@ export function HollandKeyboard({ children, enabled }: { children: ReactNode; en
       if (!root) return;
       if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest('textarea,select,input:not([type=radio])')) return;
+      if (target?.closest('textarea,select,input:not([type=radio],[type=checkbox])')) return;
 
-      if (!event.altKey && (event.key === '1' || event.key === '2')) {
+      if (!event.altKey && /^[1-6]$/.test(event.key)) {
         const radio = root.querySelectorAll<HTMLInputElement>('.holland-choice input')[Number(event.key) - 1];
         if (radio && !radio.disabled && !radio.closest('fieldset')?.disabled) {
           event.preventDefault();
@@ -62,7 +62,7 @@ export function HollandKeyboard({ children, enabled }: { children: ReactNode; en
       {children}
       {enabled && (
         <p className={styles.shortcuts}>
-          <span>Phím tắt</span> <kbd>1</kbd> Có <kbd>2</kbd> Không <span>·</span> <kbd>Enter</kbd> câu tiếp theo{' '}
+          <span>Phím tắt</span> <kbd>1</kbd>–<kbd>5</kbd> mức độ thích <kbd>6</kbd> không rõ <span>·</span> <kbd>Enter</kbd> câu tiếp theo{' '}
           <span>·</span> <kbd>Alt + ← / →</kbd> chuyển câu
         </p>
       )}

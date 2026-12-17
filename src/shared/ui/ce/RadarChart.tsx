@@ -9,7 +9,7 @@ const labels = [[75, 12], [133, 43], [133, 108], [75, 138], [17, 108], [17, 43]]
 
 export function RadarChart({
   values,
-  label = 'Biểu đồ tỷ lệ Có theo 6 nhóm RIASEC',
+  label = 'Biểu đồ mức yêu thích theo 6 nhóm RIASEC',
   showPartial = false,
 }: {
   values: RadarValues;
@@ -152,7 +152,7 @@ export function RadarChart({
       </svg>
       <figcaption>
         {complete
-          ? 'Tỷ lệ Có theo từng nhóm'
+          ? 'Mức yêu thích theo từng nhóm (%)'
           : showPartial
             ? 'Trả lời thêm để xem hình dạng sở thích của bạn'
             : 'Chưa đủ dữ liệu để vẽ toàn bộ biểu đồ'}

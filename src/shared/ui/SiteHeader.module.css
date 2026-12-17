@@ -4,13 +4,13 @@
   left: 50%;
   transform: translateX(-50%);
   width: calc(100% - 24px);
-  max-width: 820px;
+  max-width: 980px;
   z-index: 100;
   pointer-events: none;
 }
 
 .guestWrap {
-  max-width: 680px;
+  max-width: 720px;
 }
 
 .pill {
@@ -376,6 +376,14 @@
 .mobileLogoutBtn:focus-visible {
   outline: 2px solid var(--tlb-cobalt, #0000ff);
   outline-offset: 2px;
+}
+
+/* Four tabs and the account name need the space of the page label. */
+@media (max-width: 1040px) {
+  .headerWrap:not(.guestWrap) .brandTimes,
+  .headerWrap:not(.guestWrap) .brandContext {
+    display: none;
+  }
 }
 
 @media (max-width: 900px) {

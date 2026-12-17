@@ -160,9 +160,15 @@ export function SiteHeader({
   const resolvedBrandTo = brandTo ?? SITE_PATHS.home;
   const contextLabel = resolvePageContext(pathname, pageContext);
 
+  // Guests can use only the landing page and the career catalog.
   const navItems = [
-    { to: SITE_PATHS.assessment, label: 'Trắc nghiệm', locked: false },
-    { to: SITE_PATHS.advisor, label: 'Trò chuyện AI', locked: isAuthenticated && advisorLocked },
+    { to: SITE_PATHS.home, label: 'Trang chủ', locked: false },
+    ...(isAuthenticated
+      ? [
+          { to: SITE_PATHS.assessment, label: 'Trắc nghiệm', locked: false },
+          { to: SITE_PATHS.advisor, label: 'Trò chuyện AI', locked: advisorLocked },
+        ]
+      : []),
     { to: SITE_PATHS.careers, label: 'Tra cứu nghề', locked: false },
   ];
 
@@ -211,20 +217,19 @@ export function SiteHeader({
           <span className={styles.brandContext}>{contextLabel}</span>
         </Link>
 
-        {isAuthenticated && (
-          <nav className={styles.primary} aria-label="Điều hướng chính">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) => (isActive ? styles.active : undefined)}
-              >
-                <span>{item.label}</span>
-                {item.locked && <LockGlyph />}
-              </NavLink>
-            ))}
-          </nav>
-        )}
+        <nav className={styles.primary} aria-label="Điều hướng chính">
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === SITE_PATHS.home}
+              className={({ isActive }) => (isActive ? styles.active : undefined)}
+            >
+              <span>{item.label}</span>
+              {item.locked && <LockGlyph />}
+            </NavLink>
+          ))}
+        </nav>
 
         <div className={styles.actions}>
           {isAuthenticated ? (
@@ -293,41 +298,32 @@ export function SiteHeader({
               </Link>
             </>
           )}
-          {isAuthenticated && (
-            <button
-              ref={opener}
-              type="button"
-              className={styles.toggle}
-              aria-label={open ? 'Đóng menu' : 'Mở menu'}
-              aria-expanded={open}
-              aria-controls="site-mobile-navigation"
-              onClick={() => setOpen((value) => !value)}
-            >
-              {open ? '✕' : '☰'}
-            </button>
-          )}
+          <button
+            ref={opener}
+            type="button"
+            className={styles.toggle}
+            aria-label={open ? 'Đóng menu' : 'Mở menu'}
+            aria-expanded={open}
+            aria-controls="site-mobile-navigation"
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? '✕' : '☰'}
+          </button>
         </div>
       </div>
 
-      {isAuthenticated && open && (
+      {open && (
         <nav
           key={key}
           id="site-mobile-navigation"
           className={styles.menu}
           aria-label="Điều hướng di động"
         >
-          <NavLink
-            to={SITE_PATHS.home}
-            end
-            className={({ isActive }) => (isActive ? styles.active : undefined)}
-            onClick={close}
-          >
-            <span>Trang chủ</span>
-          </NavLink>
           {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
+              end={item.to === SITE_PATHS.home}
               className={({ isActive }) => (isActive ? styles.active : undefined)}
               onClick={close}
             >

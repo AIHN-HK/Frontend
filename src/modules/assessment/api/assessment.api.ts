@@ -1,8 +1,8 @@
 import type { AxiosInstance } from 'axios';
-import { ApiError } from '@/shared/api/api-error';
+import { AI_REQUEST_TIMEOUT_MS, ApiError } from '@/shared/api/api-error';
 import { isAssessmentQuestion, parseAssessmentHistoryItem } from '../model/assessment.validation';
 import { normalizeAssessmentSnapshot } from '../results/model/result.model';
-import { riasecCodes } from '../model/assessment.types';
+import { isAnswerValue, riasecCodes } from '../model/assessment.types';
 import type { AssessmentAnalysis, AssessmentAnalysisItem, AssessmentNormalization, AssessmentResult, RiasecCode, AssessmentAttempt, AssessmentConfirmation, AssessmentDraft, AssessmentQuestion, AssessmentScores, HistoryResult } from '../model/assessment.types';
 
 function record(value: unknown): Record<string, unknown> {
@@ -22,7 +22,7 @@ function scores(value: unknown): AssessmentScores {
   const data = record(value), parsed = {} as AssessmentScores;
   for (const code of riasecCodes) {
     const score = data[code];
-    if (typeof score !== 'number' || !Number.isSafeInteger(score) || score < 0) throw new ApiError('configuration', 'Điểm Holland không hợp lệ.');
+    if (typeof score !== 'number' || !Number.isSafeInteger(score) || score < 0 || score > 100) throw new ApiError('configuration', 'Điểm Holland không hợp lệ.');
     parsed[code] = score;
   }
   return parsed;
@@ -65,14 +65,18 @@ export async function readAttemptQuestions(http: AxiosInstance, attemptId: numbe
   return questions.sort((a, b) => riasecCodes.indexOf(a.type) - riasecCodes.indexOf(b.type) || a.id - b.id);
 }
 export async function submitAssessment(http: AxiosInstance, draft: AssessmentDraft, signal: AbortSignal): Promise<AssessmentConfirmation> {
-  const answers = draft.questions.map(question => ({ questionId: question.id, check: draft.answers[String(question.id)] }));
-  if (answers.some(answer => typeof answer.check !== 'boolean') || !answers.some(answer => answer.check)) throw new ApiError('configuration', 'Cần trả lời đầy đủ và chọn Có cho ít nhất một hoạt động.');
-  const response = await http.post<unknown>('/api/v1/answer/submit-v2', { attemptId: draft.attemptId, answers }, { signal });
+  const answers = draft.questions.map(question => ({ questionId: question.id, value: draft.answers[String(question.id)] }));
+  if (answers.some(answer => !isAnswerValue(answer.value)) || answers.every(answer => answer.value === null)) throw new ApiError('configuration', 'Cần trả lời đầy đủ và có ít nhất một câu khác “Không rõ”.');
+  const response = await http.post<unknown>('/api/v1/answer/submit', { attemptId: draft.attemptId, answers }, { signal });
   try {
     const body = record(response.data), data = record(body.data);
     if (response.status !== 201 || body.status !== 201 || data.attemptId !== draft.attemptId) throw new Error('Invalid confirmation');
     return { attemptId: draft.attemptId, scores: scores(data.score), topCode: topCode(data.topCode) };
   } catch { throw new ApiError('configuration', 'Chưa xác nhận bài đã được nộp. Hãy kiểm tra kết quả trước khi thử lại.', undefined, true); }
+}
+/** "Làm lại từ đầu": erases the result, the journey and the chat history on the server. */
+export async function resetAssessment(http: AxiosInstance, signal: AbortSignal): Promise<void> {
+  await http.delete<unknown>('/api/v1/test-session/mine', { signal, timeout: AI_REQUEST_TIMEOUT_MS });
 }
 export async function readAssessmentConfirmation(http: AxiosInstance, attemptId: number, signal: AbortSignal): Promise<AssessmentConfirmation> {
   const response = await http.get<unknown>(`/api/v1/result/${attemptId}`, { signal });
@@ -106,7 +110,7 @@ export async function readAssessmentSnapshot(http: AxiosInstance, result: Assess
     const body = record(response.data), data = record(body.data), snapshot = record(data.snapshot), saved = record(snapshot.result);
     if (response.status !== 200 || body.status !== 200 || data.attemptId !== result.attemptId || topCode(saved.topCode) !== result.topCode) throw new Error('Wrong snapshot');
     return normalizeAssessmentSnapshot(result.scores, snapshot);
-  } catch { throw new ApiError('configuration', 'Chưa có bản ghi Có/Không hợp lệ để tính tỷ lệ.'); }
+  } catch { throw new ApiError('configuration', 'Chưa có bản ghi câu trả lời hợp lệ để vẽ biểu đồ.'); }
 }
 
 export async function readAssessmentAnalysis(http: AxiosInstance, attemptId: number, signal: AbortSignal): Promise<AssessmentAnalysis> {

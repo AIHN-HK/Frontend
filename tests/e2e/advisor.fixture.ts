@@ -1,66 +1,110 @@
 import type { Page, WebSocketRoute } from '@playwright/test';
-export type AdvisorOptions = { authenticated?: boolean; owner?: number; assessment?: boolean; sessionsStatus?: number; messagesStatus?: number; sessions?: unknown; messages?: unknown; messagesGate?: Promise<void>; mode?: 'complete' | 'hold' | 'failed' | 'silent' | 'early' | 'waiting'; connectedOwner?: number; connectGate?: Promise<void>; long?: boolean };
+
+export type StoredMessage = { role: 'student' | 'agent'; content: string; created_at: string; session_no: number };
+export type AdvisorOptions = {
+  authenticated?: boolean;
+  owner?: number;
+  assessment?: boolean;
+  /** No message yet: the Backend returns the fixed welcome. */
+  firstTime?: boolean;
+  history?: StoredMessage[];
+  messagesStatus?: number;
+  messages?: unknown;
+  mode?: 'complete' | 'hold' | 'failed' | 'silent' | 'early' | 'waiting';
+  connectedOwner?: number;
+  connectGate?: Promise<void>;
+  /** The socket refuses the chat because the assessment is gone. */
+  refuse?: boolean;
+  long?: boolean;
+};
+
+export const welcomeText = 'Chào bạn, mình là AIHN.';
+const at = (minute: number, session = 1) => new Date(Date.UTC(2026, 9, 12 + session, 7, minute)).toISOString();
+/** `count` messages, alternating student and agent; a new counselling session every `perSession`. */
+export function chatHistory(count: number, perSession = count): StoredMessage[] {
+  return Array.from({ length: count }, (_, index) => {
+    const session = Math.floor(index / perSession) + 1, role = index % 2 ? 'agent' : 'student';
+    return { role, content: `${role === 'agent' ? 'Trả lời' : 'Câu hỏi'} số ${index + 1}.`, created_at: at(index % perSession, session), session_no: session };
+  });
+}
+
+/** One chat per student: the socket always joins session 100 and history comes from the journey API. */
 export async function advisorFixture(page: Page, options: AdvisorOptions = {}) {
-  const requests: { path: string; method: string }[] = [], deleteBodies: unknown[] = [], commands: { event: string; data: Record<string, unknown> }[] = [], sockets: WebSocketRoute[] = [], handshakes: { token: string }[] = [], closed: number[] = [];
-  const stored = new Map<number, unknown[]>(), sessions = [{ id: 21, title: 'Phiên tư vấn đã lưu', status: 'CLOSED', createdAt: '2026-10-13T07:00:00.000Z' }];
-  stored.set(21, [{ id: 1, sessionId: 21, content: options.long ? 'Câu hỏi đã lưu rất dài '.repeat(100) : 'Câu hỏi đã lưu', role: 'user', createdAt: '2026-10-13T07:00:01Z', checkpoint: 1 }, { id: 2, sessionId: 21, content: options.long ? 'Nội dung AI đã lưu rất dài '.repeat(180) : 'Câu trả lời đã lưu từ máy chủ.', role: 'assistant', createdAt: '2026-10-13T07:00:02Z', checkpoint: 0 }]);
-  let nextSession = 100, nextMessage = 3, turn = 0;
-  const emit = (event: string, data: unknown, index = sockets.length - 1) => { try { sockets[index]?.send(`42${JSON.stringify([event, data])}`); } catch { /* closed fixture socket */ } };
-  if (options.authenticated !== false) await page.addInitScript(() => { if (!sessionStorage.getItem('advisor.fixture.initialized')) { sessionStorage.setItem('advisor.fixture.initialized', 'true'); sessionStorage.setItem('aihn.auth.v1', JSON.stringify({ version: 1, ownerId: 71, rememberMe: false, tokens: { accessToken: 'access', refreshToken: 'refresh' } })); } });
+  const requests: { path: string; method: string; query: URLSearchParams }[] = [], deleteBodies: unknown[] = [];
+  const commands: { event: string; data: Record<string, unknown> }[] = [], sockets: WebSocketRoute[] = [], handshakes: { token: string }[] = [], closed: number[] = [];
+  const stored: StoredMessage[] = options.firstTime ? [] : options.history ?? [
+    { role: 'student', content: options.long ? 'Câu hỏi đã lưu rất dài '.repeat(100) : 'Câu hỏi đã lưu', created_at: at(1), session_no: 1 },
+    { role: 'agent', content: options.long ? 'Nội dung AI đã lưu rất dài '.repeat(180) : 'Câu trả lời đã lưu từ máy chủ.', created_at: at(2), session_no: 1 },
+  ];
+  const sessionId = 100;
+  let turn = 0;
+  const save = (role: StoredMessage['role'], content: string) => {
+    stored.push({ role, content, created_at: new Date(Date.UTC(2026, 9, 20, 7, 0, stored.length)).toISOString(), session_no: stored.at(-1)?.session_no ?? 1 });
+  };
+  const emit = (event: string, data: unknown, index = sockets.length - 1) => {
+    try { sockets[index]?.send(`42${JSON.stringify([event, data])}`); } catch { /* closed fixture socket */ }
+  };
+  if (options.authenticated !== false) await page.addInitScript(() => {
+    if (sessionStorage.getItem('advisor.fixture.initialized')) return;
+    sessionStorage.setItem('advisor.fixture.initialized', 'true');
+    sessionStorage.setItem('aihn.auth.v1', JSON.stringify({ version: 1, ownerId: 71, rememberMe: false, tokens: { accessToken: 'access', refreshToken: 'refresh' } }));
+  });
   await page.route('http://localhost:3000/api/v1/**', async route => {
-    const request = route.request(), path = new URL(request.url()).pathname, method = request.method(), headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
-    if (method === 'OPTIONS') { await route.fulfill({ status: 204, headers }); return; } requests.push({ path, method });
-    const owner = options.owner ?? 71; let status = 200, data: unknown = { id: owner, fullname: `Học sinh ${owner}`, role: 'USER' };
+    const request = route.request(), url = new URL(request.url()), path = url.pathname, method = request.method();
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+    if (method === 'OPTIONS') { await route.fulfill({ status: 204, headers }); return; }
+    requests.push({ path, method, query: url.searchParams });
+    const owner = options.owner ?? 71;
+    let status = 200, data: unknown = { id: owner, fullname: `Học sinh ${owner}`, role: 'USER' };
     if (path.endsWith('/login')) data = { user: data, accessToken: 'next-access', refreshToken: 'next-refresh' };
     if (path.endsWith('/refresh')) data = { accessToken: 'rotated-access', refreshToken: 'rotated-refresh' };
-    if (path.endsWith('/history-by-user')) data = { formattedHistory: options.assessment === false ? [] : [{ attemptId: 812, finishAt: '14/10/2026', analyzeType: 'NORMAL', primaryAnalyze: null }], pageInfo: { hasNext: false, nextCursor: null } };
-    if (path.endsWith('/chat/sessions')) { status = options.sessionsStatus ?? 200; data = options.sessions ?? (owner === 71 ? [...sessions].reverse() : []); }
-    const deleteSessionMatch = method === 'DELETE' ? path.match(/\/chat\/sessions\/(\d+)$/) : null;
-    if (deleteSessionMatch) {
-      const id = Number(deleteSessionMatch[1]);
-      const idx = sessions.findIndex(item => item.id === id);
-      if (idx !== -1) sessions.splice(idx, 1);
-      stored.delete(id);
-      data = { sessionId: id };
+    if (path.endsWith('/history-by-user')) data = { formattedHistory: options.assessment === false ? [] : [{ attemptId: 812, finishAt: '2026-10-14T07:00:00.000Z', analyzeType: 'NORMAL', primaryAnalyze: null }], pageInfo: { hasNext: false, nextCursor: null } };
+    if (path.endsWith('/journey')) data = { welcome: stored.length ? null : welcomeText };
+    if (path.endsWith('/journey/messages')) {
+      const before = url.searchParams.get('before'), limit = Number(url.searchParams.get('limit'));
+      status = options.messagesStatus ?? 200;
+      data = options.messages ?? (owner === 71 ? stored.filter(item => !before || item.created_at < before).slice(-limit) : []);
     }
-    if (/\/chat\/sessions\/\d+\/messages$/.test(path)) { const id = Number(path.split('/').at(-2)), captured = options.messages ?? stored.get(id) ?? []; await options.messagesGate; status = options.messagesStatus ?? (owner === 71 && stored.has(id) ? 200 : 403); data = captured; }
     if (path.endsWith('/me')) {
-      if (method === 'DELETE') {
-        deleteBodies.push(request.postDataJSON());
-        data = { deleted: true };
-      } else {
-        data = { fullname: `Học sinh ${owner}`, phone: null, address: null, gender: null, class: null, email: 'a@example.test' };
-      }
+      if (method === 'DELETE') { deleteBodies.push(request.postDataJSON()); data = { deleted: true }; }
+      else data = { fullname: `Học sinh ${owner}`, phone: null, address: null, gender: null, class: null, email: 'a@example.test' };
     }
     try { await route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify({ status, data }) }); } catch { /* cancelled query */ }
   });
   await page.routeWebSocket('ws://localhost:3000/socket.io/**', ws => {
-    const index = sockets.length; sockets.push(ws); const sessionId = nextSession++; let activeTurn = '';
+    const index = sockets.length; sockets.push(ws); let activeTurn = '';
     ws.send(`0${JSON.stringify({ sid: `engine-${index}`, upgrades: [], pingInterval: 100000, pingTimeout: 100000, maxPayload: 1000000 })}`);
     ws.onClose(() => { if (!closed.includes(index)) closed.push(index); });
     ws.onMessage(async raw => {
       const frame = String(raw);
       if (frame.startsWith('40')) {
         handshakes.push(JSON.parse(frame.slice(2)) as { token: string }); ws.send(`40${JSON.stringify({ sid: `socket-${index}` })}`); await options.connectGate;
-        sessions.push({ id: sessionId, title: 'Cuộc trò chuyện mới', status: 'ACTIVE', createdAt: '2026-10-14T07:00:00Z' }); stored.set(sessionId, []);
-        emit('connected', { sessionId, userID: options.connectedOwner ?? options.owner ?? 71, attemptId: 812, title: 'Cuộc trò chuyện mới' }, index); return;
+        if (options.refuse) emit('error', { code: 'ASSESSMENT_REQUIRED', message: 'Complete the assessment first' }, index);
+        else emit('connected', { sessionId, userID: options.connectedOwner ?? options.owner ?? 71, attemptId: 812, title: null }, index);
+        return;
       }
-      if (!frame.startsWith('42')) return; const [event, data] = JSON.parse(frame.slice(2)) as [string, Record<string, unknown>]; commands.push({ event, data });
-      if (event === 'refresh_auth') { emit('auth_refreshed', undefined, index); return; }
-      if (event === 'ask') {
-        activeTurn = `turn-${++turn}`; const content = String(data.content), entries = stored.get(sessionId)!; entries.push({ id: nextMessage++, sessionId, content, role: 'user', createdAt: '2026-10-14T07:00:01Z', checkpoint: 0 });
-        if (options.mode === 'silent') return;
-        if (options.mode === 'early') emit('answer_token', { sessionId, turnId: activeTurn, content: 'Trả lời ' }, index);
-        emit('queue_joined', { sessionId, turnId: activeTurn, message: 'Đang xử lý' }, index);
-        if (options.mode === 'waiting') return;
-        if (options.mode === 'failed') { const failure = { sessionId, turnId: activeTurn, status: 'failed', code: 'AI_CONNECTION_FAILED', message: 'AI connection failed.' }; emit('answer_end', failure, index); emit('answer_error', failure, index); return; }
-        if (options.mode !== 'early') emit('answer_token', { sessionId, turnId: activeTurn, content: 'Trả lời ' }, index);
-        if (options.mode === 'hold') return;
-        emit('answer_token', { sessionId, turnId: activeTurn, content: 'từ máy chủ.' }, index); entries.push({ id: nextMessage++, sessionId, content: 'Trả lời từ máy chủ.', role: 'assistant', createdAt: '2026-10-14T07:00:02Z', checkpoint: 0 });
-        emit('answer_end', { sessionId, turnId: activeTurn, status: 'completed' }, index);
-      }
+      if (!frame.startsWith('42')) return;
+      const [event, data] = JSON.parse(frame.slice(2)) as [string, Record<string, unknown>]; commands.push({ event, data });
+      if (event === 'refresh_auth') emit('auth_refreshed', undefined, index);
       if (event === 'stop_generation') emit('generation_stopped', { sessionId, turnId: activeTurn }, index);
+      if (event !== 'ask') return;
+      activeTurn = `turn-${++turn}`;
+      const token = (content: string) => { emit('answer_token', { sessionId, turnId: activeTurn, content }, index); };
+      if (options.mode === 'silent') return;
+      if (options.mode === 'early') token('Trả lời ');
+      emit('queue_joined', { sessionId, turnId: activeTurn, message: 'Đang xử lý' }, index);
+      if (options.mode === 'waiting') return;
+      if (options.mode === 'failed') {
+        const failure = { sessionId, turnId: activeTurn, status: 'failed', code: 'AI_CONNECTION_FAILED', message: 'AI connection failed.' };
+        emit('answer_end', failure, index); emit('answer_error', failure, index); return;
+      }
+      if (options.mode !== 'early') token('Trả lời ');
+      if (options.mode === 'hold') return;
+      token('từ máy chủ.');
+      // AI-Service stores both messages before it reports the end of the turn.
+      save('student', String(data.content)); save('agent', 'Trả lời từ máy chủ.');
+      emit('answer_end', { sessionId, turnId: activeTurn, status: 'completed' }, index);
     });
   });
-  return { requests, deleteBodies, commands, sockets, handshakes, closed, emit, stored, sessions, current: () => ({ sessionId: nextSession - 1, turnId: `turn-${turn}` }) };
+  return { requests, deleteBodies, commands, sockets, handshakes, closed, emit, stored, current: () => ({ sessionId, turnId: `turn-${turn}` }) };
 }
