@@ -19,7 +19,7 @@ const genderLabels = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' };
 export function ProfileEditor({ profile, scope, query }: { profile: Profile; scope: ProfileScope; query: UseQueryResult<Profile> }) {
   const draft = profileDraft.read(scope);
   const mutation = useProfileMutation(), navigation = useNavigation();
-  const leaving = navigation.state !== 'idle' && navigation.location.pathname !== paths.careerProfile;
+  const leaving = navigation.state !== 'idle' && navigation.location.pathname !== paths.settings;
   const active = useRef(false), pending = useRef(false), request = useRef<AbortController | null>(null);
   const [error, setError] = useState<string | null>(() => draft?.needsReview ? 'Chưa xác nhận lần lưu trước. Kiểm tra bản đã lưu trước khi gửi lại.' : null);
   const [success, setSuccess] = useState(false), [review, setReview] = useState<Profile | null>(null), [checking, setChecking] = useState(false);

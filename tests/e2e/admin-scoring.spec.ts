@@ -3,7 +3,7 @@ import { scoringFixture } from './admin-scoring.fixture';
 test('priorities reject duplicate ranks and save one atomic set of six groups', async ({ page }) => {
   const writes = await scoringFixture(page);
   await page.goto('/admin/scoring');
-  await expect(page.getByRole('heading', { name: 'Thứ tự ưu tiên Holland' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Trắc nghiệm Holland' })).toBeVisible();
   await page.getByLabel('Ưu tiên R', { exact: true }).selectOption('2');
   await page.getByRole('button', { name: 'Lưu thứ tự ưu tiên' }).click();
   await expect(page.getByRole('alert')).toContainText('không trùng thứ tự');

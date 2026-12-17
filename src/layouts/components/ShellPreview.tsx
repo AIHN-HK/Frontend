@@ -28,7 +28,7 @@ export function ShellPreview() {
       <Card><div className="card-heading"><span className="preview-emblem small warm"><Icon name="roadmap" /></span><h2>Xem thử AIHN</h2></div>
         <p>Xem thử giao diện sinh viên, quản trị và tài khoản.</p>
         <div className="preview-links">
-          <Link to={paths.previewStudent}>Xem giao diện sinh viên <span aria-hidden="true">→</span></Link>
+          <Link to={paths.home}>Về trang chủ <span aria-hidden="true">→</span></Link>
           <Link to={paths.previewAdmin}>Xem giao diện quản trị <span aria-hidden="true">→</span></Link>
           <Link to={paths.previewAuth}>Xem giao diện tài khoản <span aria-hidden="true">→</span></Link>
         </div>

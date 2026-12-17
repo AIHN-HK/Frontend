@@ -1,98 +1,78 @@
 import { useState } from 'react';
+import { Button } from '@/shared/ui/Button';
+import { Icon } from '@/shared/ui/Icon';
 import { useAdminQuery } from '../../api/admin.api';
 import { AdminDataState } from '../../components/AdminDataState';
-import { questionBankSchema } from '../model/question.schema';
+import { HollandHeading } from '../../components/HollandHeading';
+import { riasecCodes, riasecLabels } from '../../model/riasec';
 import { QuestionForm } from '../components/QuestionForm';
-import '../../components/admin-pages.css';
-const dimensionLabels: Record<string, string> = {
-  PERSONA: 'Tôi là người',
-  ABILITY: 'Tôi có thể',
-  INTEREST: 'Tôi thích',
-};
+import { dimensionLabels, questionBankSchema } from '../model/question.schema';
+
 export function QuestionsPage() {
-  const query = useAdminQuery(['questions'], '/api/v1/admin/questions', questionBankSchema),
-    [q, setQ] = useState(''),
-    [group, setGroup] = useState(''),
-    [selected, setSelected] = useState<number | null | undefined>();
-  const reload = async () => {
-    const result = await query.refetch();
-    return !result.isError;
-  };
+  const query = useAdminQuery(['questions'], '/api/v1/admin/questions', questionBankSchema);
+  const [search, setSearch] = useState('');
+  const [group, setGroup] = useState('');
+  // undefined: editor closed, null: new question, number: editing that question.
+  const [selected, setSelected] = useState<number | null | undefined>();
+  const reload = async () => !(await query.refetch()).isError;
+
   return (
-    <div className="admin-page">
-      <header className="admin-page-heading">
-        <div>
-          <h1>Ngân hàng câu hỏi Holland</h1>
-          <p>Xem và sửa câu hỏi trong bộ đề hiện tại.</p>
-        </div>
-        <button
-          className="btn btn-primary"
-          disabled={!query.data}
-          onClick={() => setSelected(null)}
-        >
-          Thêm câu hỏi
-        </button>
-      </header>
+    <div className="adm-page">
+      <HollandHeading
+        actions={
+          <Button disabled={!query.data} onClick={() => setSelected(null)}>
+            <Icon name="plus" />
+            Thêm câu hỏi
+          </Button>
+        }
+      />
       <AdminDataState query={query}>
         {(data) => {
+          const needle = search.trim().toLocaleLowerCase('vi');
           const visible = data.items.filter(
-              (item) =>
-                (!group || item.type === group) &&
-                `${item.id} ${item.content}`
-                  .toLocaleLowerCase('vi')
-                  .includes(q.trim().toLocaleLowerCase('vi')),
-            ),
-            item = data.items.find((row) => row.id === selected) ?? null;
-          return (
-            <>
-              <p>
-                {data.items.length} câu hỏi · {data.activeAttempts} lượt chưa nộp. Mỗi lượt làm dùng bộ câu hỏi tại lúc bắt đầu. Câu hỏi đã có đáp án được khóa sửa.
-              </p>
-              <div className="admin-toolbar">
-                <label>
-                  Tìm câu hỏi
-                  <input value={q} onChange={(e) => setQ(e.target.value)} />
-                </label>
-                <label>
-                  Nhóm Holland
-                  <select value={group} onChange={(e) => setGroup(e.target.value)}>
-                    <option value="">Tất cả</option>
-                    {['R', 'I', 'A', 'S', 'E', 'C'].map((code) => (
-                      <option key={code}>{code}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
+            (item) => (!group || item.type === group) && item.content.toLocaleLowerCase('vi').includes(needle),
+          );
+          const item = data.items.find((row) => row.id === selected) ?? null;
+          const list = (
+            <div className="adm-stack">
               {visible.length ? (
-                <div className="admin-table-scroll" role="region" aria-label="Câu hỏi" tabIndex={0}>
+                <div className="adm-table" role="region" aria-label="Câu hỏi" tabIndex={0}>
                   <table>
                     <thead>
                       <tr>
-                        <th>ID</th>
-                        <th>Nội dung</th>
-                        <th>Nhóm</th>
-                        <th>Khía cạnh</th>
-                        <th>Trạng thái</th>
-                        <th>Thao tác</th>
+                        <th scope="col">Câu hỏi</th>
+                        <th scope="col">Nhóm</th>
+                        <th scope="col">Khía cạnh</th>
+                        <th scope="col">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody>
                       {visible.map((row) => (
                         <tr key={row.id}>
-                          <td>#{row.id}</td>
-                          <td>{row.content}</td>
-                          <td>{row.type}</td>
-                          <td>{row.dimension ? (dimensionLabels[row.dimension] ?? row.dimension) : 'Chưa xác định'}</td>
-                          <td>{row.used ? 'Đã sử dụng' : row.editable ? 'Có thể sửa' : 'Đang khóa'}</td>
+                          <th scope="row">{row.content}</th>
                           <td>
-                            <button
-                              className="btn btn-secondary"
+                            <span className="adm-code" data-code={row.type}>
+                              {row.type}
+                            </span>
+                          </td>
+                          <td>{row.dimension ? dimensionLabels[row.dimension] : 'Chưa xác định'}</td>
+                          <td>
+                            <Button
+                              variant="secondary"
+                              className="adm-btn-small"
                               aria-label={`Sửa câu hỏi ${row.id}`}
                               disabled={!row.editable}
                               onClick={() => setSelected(row.id)}
                             >
-                              Sửa
-                            </button>
+                              {row.editable ? (
+                                'Sửa'
+                              ) : (
+                                <>
+                                  <Icon name="lock" />
+                                  Đã khóa
+                                </>
+                              )}
+                            </Button>
                           </td>
                         </tr>
                       ))}
@@ -102,19 +82,51 @@ export function QuestionsPage() {
               ) : (
                 <p>Chưa tìm thấy câu hỏi. Thử đổi bộ lọc.</p>
               )}
-              {selected !== undefined && (
-                <QuestionForm
-                  key={selected ?? 'new'}
-                  item={item}
-                  locked={selected !== null && !item?.editable}
-                  reload={reload}
-                  onClose={() => setSelected(undefined)}
-                />
+              <p className="adm-note">
+                {data.items.length} câu hỏi, {data.activeAttempts} lượt đang làm dở. Câu đã có học sinh trả lời thì không
+                sửa được, để kết quả cũ không bị sai.
+              </p>
+            </div>
+          );
+          return (
+            <>
+              <div className="adm-filters">
+                <label>
+                  Tìm câu hỏi
+                  <input value={search} onChange={(event) => setSearch(event.target.value)} />
+                </label>
+              </div>
+              <div className="adm-pills" role="group" aria-label="Lọc theo nhóm Holland">
+                <button type="button" className="adm-pill" aria-pressed={!group} onClick={() => setGroup('')}>
+                  Tất cả
+                </button>
+                {riasecCodes.map((code) => (
+                  <button
+                    type="button"
+                    className="adm-pill"
+                    key={code}
+                    data-code={code}
+                    aria-pressed={group === code}
+                    onClick={() => setGroup(code)}
+                  >
+                    {code} · {riasecLabels[code]}
+                  </button>
+                ))}
+              </div>
+              {selected === undefined ? (
+                list
+              ) : (
+                <div className="adm-columns">
+                  {list}
+                  <QuestionForm
+                    key={selected ?? 'new'}
+                    item={item}
+                    locked={selected !== null && !item?.editable}
+                    reload={reload}
+                    onClose={() => setSelected(undefined)}
+                  />
+                </div>
               )}
-              <section className="admin-panel">
-                <h2>Chức năng mở rộng</h2>
-                <p>Chưa chỉnh được trọng số, ẩn, xóa, xuất hoặc sửa hàng loạt ở đây.</p>
-              </section>
             </>
           );
         }}

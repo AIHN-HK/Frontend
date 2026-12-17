@@ -153,14 +153,14 @@ it('corrupt persisted records cannot authenticate and do not erase other drafts'
 });
 
 it.each(['https://evil.test', '//evil.test', '/\\evil.test', '/%2f%2fevil.test', '/login', '/admin', '/dashboard\n'])('a USER rejects external, login-loop or admin return path %s', returnTo => {
-  expect(postLoginPath(user, returnTo)).toBe('/dashboard');
+  expect(postLoginPath(user, returnTo)).toBe('/advisor');
 });
 
 it('role-aware return navigation accepts registered internal pages only', () => {
   expect(postLoginPath(user, '/assessment?from=home#step')).toBe('/assessment?from=home#step');
   expect(postLoginPath({ ...user, role: 'ADMIN' }, null)).toBe('/admin');
   expect(postLoginPath({ ...user, role: 'ADMIN' }, '/admin/questions')).toBe('/admin/questions');
-  expect(postLoginPath(user, '/unknown')).toBe('/dashboard');
+  expect(postLoginPath(user, '/unknown')).toBe('/advisor');
 });
 
 it('a protected read can refresh once and use the new token without changing account scope', async () => {

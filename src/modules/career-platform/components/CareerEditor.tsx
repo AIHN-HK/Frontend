@@ -168,8 +168,8 @@ export function CareerEditor({ initial, skills, reload, loading, onSaved }: {
   return <div className={styles.editor}>
     <h1 ref={heading} tabIndex={-1}>{saved ? `Chỉnh sửa ${saved.title}` : 'Tạo nghề nháp'}</h1>
     {saved && <p>{saved.active ? 'Đang xuất bản' : 'Chưa xuất bản'} · Phiên bản {saved.revision}</p>}
-    {validation && <p role="alert">{validation}</p>}
-    {command.error && <p role="alert">{conflict
+    {validation && <p className="adm-alert" role="alert">{validation}</p>}
+    {command.error && <p className="adm-alert" role="alert">{conflict
       ? saved
         ? 'Nghề đã được cập nhật. Tải bản mới để tiếp tục. Bản đang nhập sẽ được thay thế.'
         : 'Nghề nháp có thể đã được lưu. Kiểm tra trước khi lưu lại.'
@@ -178,8 +178,8 @@ export function CareerEditor({ initial, skills, reload, loading, onSaved }: {
         : `Chưa lưu được. ${command.error.message} Dữ liệu đang nhập vẫn còn.`}</p>}
     {(conflict || unknown) && !saved && <Button variant="secondary" disabled={busy} onClick={() => void checkCreatedDraft()}>Kiểm tra nghề nháp</Button>}
     {(conflict || unknown) && reload && <Button variant="secondary" disabled={busy} onClick={reload}>Tải bản mới</Button>}
-    {notice && <p role="status">{notice}</p>}
-    <form className="platform-card" onSubmit={saveContent}>
+    {notice && <p className="adm-success" role="status">{notice}</p>}
+    <form className="adm-card" onSubmit={saveContent}>
       <fieldset className={styles.fields} disabled={busy || conflict || unknown}>
         <legend>Thông tin nghề</legend>
         <label>Tên nghề<input name="title" maxLength={200} required defaultValue={baseline?.title} /></label>
@@ -223,13 +223,13 @@ export function CareerEditor({ initial, skills, reload, loading, onSaved }: {
         <div><Button type="submit">{busy ? 'Đang lưu…' : saved ? 'Lưu nội dung' : 'Lưu nghề nháp'}</Button></div>
       </fieldset>
     </form>
-    {saved && <form ref={imageForm} className="platform-card" onSubmit={saveImage}>
+    {saved && <form ref={imageForm} className="adm-card" onSubmit={saveImage}>
       <fieldset className={styles.fields} disabled={busy || conflict || unknown}>
         <legend>Ảnh nghề</legend>
         {saved.imageUrl ? <SavedImage path={saved.imageUrl} alt={saved.imageAlt ?? saved.title} /> : <p>Chưa có ảnh nghề.</p>}
         <label>Ảnh JPG, PNG hoặc WebP, tối đa 5 MB<input name="image" type="file" accept={imageTypes.join(',')} required /></label>
         <label>Mô tả ảnh<input name="alt" required maxLength={240} defaultValue={saved.imageAlt ?? ''} /></label>
-        <div className="platform-controls">
+        <div className="adm-actions">
           <Button type="submit">Lưu ảnh</Button>
           {saved.imageUrl && <Button variant="secondary" onClick={() => void removeImage()}>Xóa ảnh</Button>}
         </div>

@@ -13,10 +13,11 @@ export function useAdminCommand() {
     [busy, setBusy] = useState(false);
   useEffect(() => () => abort.current?.abort(), []);
   async function send<T>(
-    method: 'POST' | 'PATCH' | 'PUT',
+    method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     path: string,
     input: unknown,
     schema: z.ZodType<T>,
+    { timeout }: { timeout?: number } = {},
   ) {
     if (pending.current) throw new ApiError('configuration', 'Yêu cầu đang được xử lý.');
     const valid = () =>
@@ -31,6 +32,7 @@ export function useAdminCommand() {
         url: path,
         data: input,
         signal: abort.current.signal,
+        ...(timeout === undefined ? {} : { timeout }),
       });
       if (!valid()) throw new ApiError('session-changed', 'Phiên đăng nhập đã thay đổi.', undefined, true);
       const envelope = response.data;
@@ -40,7 +42,7 @@ export function useAdminCommand() {
         !('status' in envelope) ||
         envelope.status !== response.status ||
         !('data' in envelope) ||
-        ![200, 201].includes(response.status)
+        ![200, 201, 202].includes(response.status)
       )
         throw new ApiError('configuration', 'Chưa xác nhận kết quả lưu.', undefined, true);
       const parsed = schema.safeParse(envelope.data);

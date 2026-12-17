@@ -1,157 +1,467 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { useAssessmentHistoryQuery } from '@/modules/assessment';
+import { Button } from 'antd';
+import { useHasCompletedAssessment } from '@/modules/assessment';
 import { useAuth } from '@/modules/auth';
-import { useHttpClient } from '@/shared/api/api-context';
-import { ApiError } from '@/shared/api/api-error';
+import {
+  flattenMessages,
+  messageKey,
+  useAppendLatestMessages,
+  useJourneyMessagesQuery,
+  useJourneyWelcomeQuery,
+} from '@/modules/journey';
 import { session, useSession } from '@/shared/session/session';
 import { getEnvironment } from '@/shared/config/env';
-import { Button } from 'antd';
+import { formatVietnamDate } from '@/shared/format/vietnam-time';
 import { paths } from '@/routes/paths';
-import { LottieIllustration } from '@/shared/ui/lottie/LottieIllustration';
-import { deleteAdvisorSession } from '../api/advisor.api';
+import { AsyncState } from '@/shared/ui/AsyncState';
+import { LockedAdvisorScreen } from '@/shared/ui/LockedAdvisorScreen';
+import compassImg from '@/assets/craft/hero-compass.jpg';
+import aihnCharmImg from '@/assets/craft/hero-aihn-charm.jpg';
 import { createAdvisorController, socketTransport } from '../model/advisor.socket';
 import { browserDraftStorage, createAdvisorDraftStore } from '../model/advisor.draft';
-import { isBusy, parseSessionId } from '../model/message.types';
-import { advisorMessagesKey, useAdvisorQueries } from '../queries/advisor.queries';
+import { CURATED_PROMPTS, isBusy } from '../model/message.types';
 import { AdvisorComposer } from '../components/AdvisorComposer';
+import { AdvisorMessageBody } from '../components/AdvisorMessageBody';
 import { AdvisorReplySkeleton } from '../components/AdvisorReplySkeleton';
-import { isAdvisorSoundEnabled, playAdvisorReplySound, setAdvisorSoundEnabled } from '../model/advisor-sound';
+import {
+  isAdvisorSoundEnabled,
+  playAdvisorReplySound,
+  setAdvisorSoundEnabled,
+} from '../model/advisor-sound';
 import styles from './AdvisorPage.module.css';
+
+const LOAD_OLDER_DISTANCE = 120;
+const lockedScreen = (
+  <LockedAdvisorScreen imageSrc={compassImg} assessmentPath={paths.assessment} homePath={paths.home} />
+);
 
 export function AdvisorPage() {
   const current = useSession();
-  if (!current.user) return null;
-  return <AdvisorWorkspace key={`${current.user.id}:${current.revision}`} ownerId={current.user.id} revision={current.revision} />;
+  const { isLoading, isError, hasCompleted, latestAttempt, refetch } = useHasCompletedAssessment();
+
+  if (!current.user || current.status === 'loading' || isLoading) {
+    return <AsyncState state="loading" title="Đang chuẩn bị phòng trò chuyện AIHN…" />;
+  }
+
+  if (isError) {
+    return (
+      <AsyncState
+        state="error"
+        title="Chưa kiểm tra được kết quả Holland"
+        description="Kiểm tra kết nối rồi thử tải lại để vào trò chuyện cùng AIHN."
+        action={<Button onClick={() => void refetch()}>Thử lại</Button>}
+      />
+    );
+  }
+
+  if (!hasCompleted) return lockedScreen;
+
+  return (
+    <AdvisorWorkspace
+      key={`${current.user.id}:${current.revision}`}
+      ownerId={current.user.id}
+      fullname={current.user.fullname}
+      revision={current.revision}
+      latestAttempt={latestAttempt}
+    />
+  );
 }
-function AdvisorWorkspace({ ownerId, revision }: { ownerId: number; revision: number }) {
-  const [params] = useSearchParams(), rawId = params.get('sessionId'), selectedId = parseSessionId(rawId), invalidId = rawId !== null && selectedId === null;
-  const [contextOpen, setContextOpen] = useState(() => window.matchMedia('(min-width: 901px)').matches);
+
+function AdvisorWorkspace({
+  ownerId,
+  fullname,
+  revision,
+  latestAttempt,
+}: {
+  ownerId: number;
+  fullname: string;
+  revision: number;
+  latestAttempt: ReturnType<typeof useHasCompletedAssessment>['latestAttempt'];
+}) {
+  const [params, setParams] = useSearchParams();
+  const [initialPrompt] = useState(() => params.get('prompt')?.trim() ?? '');
   const [soundOn, setSoundOn] = useState(() => isAdvisorSoundEnabled());
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const http = useHttpClient();
-  const navigate = useNavigate(), queryClient = useQueryClient(), auth = useAuth(), history = useAssessmentHistoryQuery();
-  const { sessions, messages } = useAdvisorQueries(invalidId ? null : selectedId), log = useRef<HTMLDivElement>(null), atEnd = useRef(true);
-  const controller = useMemo(() => createAdvisorController({
-    ownerId, revision, session, transport: socketTransport(getEnvironment().socketOrigin),
-    onConnected: connected => {
-      const newDraft = createAdvisorDraftStore(ownerId, null, browserDraftStorage()), target = createAdvisorDraftStore(ownerId, connected.sessionId, browserDraftStorage());
-      if (newDraft.read().content && !target.read().content && !target.read().blocked && !newDraft.read().needsReview) { if (target.write(newDraft.read().content, false)) newDraft.write('', false); }
-      navigate(paths.advisorSession(connected.sessionId), { replace: true });
-      void queryClient.invalidateQueries({ queryKey: ['history', 'chats', ownerId, revision] });
-    },
-    onOutcome: (phase, sessionId, question) => {
-      const draft = createAdvisorDraftStore(ownerId, sessionId, browserDraftStorage());
-      if (phase === 'awaiting' || phase === 'failed' || phase === 'cancelled' || phase === 'unknown') draft.write(question, true);
-      if (phase === 'completed') {
-        if (draft.read().content === question) draft.write('', false);
-        void queryClient.invalidateQueries({ queryKey: advisorMessagesKey(ownerId, revision, sessionId) });
-        playAdvisorReplySound();
-      }
-      if (phase !== 'awaiting') void queryClient.invalidateQueries({ queryKey: ['history', 'chats', ownerId, revision] });
-    },
-    onPendingAskAbandoned: question => {
-      const draft = createAdvisorDraftStore(ownerId, null, browserDraftStorage());
-      if (!draft.read().content && !draft.read().blocked) draft.write(question, false);
-    },
-  }), [ownerId, revision, navigate, queryClient]);
-  const view = useSyncExternalStore(controller.subscribe, controller.read, controller.read), live = selectedId !== null && view.connected?.sessionId === selectedId && (view.connection === 'ready' || view.connection === 'auth');
-  useEffect(() => controller.mount(), [controller]);
-  useEffect(() => { const media = window.matchMedia('(min-width: 901px)'); const update = (event: MediaQueryListEvent) => setContextOpen(event.matches); media.addEventListener('change', update); return () => media.removeEventListener('change', update); }, []);
-  useEffect(() => { const active = controller.read().connected; if (active && active.sessionId !== selectedId) controller.disconnect(); }, [controller, selectedId]);
-  useEffect(() => { if (atEnd.current && log.current) log.current.scrollTop = log.current.scrollHeight; }, [selectedId, messages.data, view.turn?.answer, view.phase]);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const queryClient = useQueryClient();
+  const auth = useAuth();
+  const messages = useJourneyMessagesQuery();
+  const welcome = useJourneyWelcomeQuery();
+  const appendLatest = useAppendLatestMessages();
+  const log = useRef<HTMLDivElement>(null);
+  const atEnd = useRef(true);
+  const heightBeforeOlder = useRef<number | null>(null);
+  const autoConnectStarted = useRef(false);
+
+  const controller = useMemo(
+    () =>
+      createAdvisorController({
+        ownerId,
+        revision,
+        session,
+        transport: socketTransport(getEnvironment().socketOrigin),
+        onOutcome: (phase, question) => {
+          const draft = createAdvisorDraftStore(ownerId, browserDraftStorage());
+          if (phase === 'awaiting' || phase === 'failed' || phase === 'cancelled' || phase === 'unknown') {
+            draft.write(question, true);
+          }
+          if (phase === 'completed') {
+            if (draft.read().content === question) draft.write('', false);
+            playAdvisorReplySound();
+          }
+          // The finished turn stays on screen, so a failed read here loses nothing.
+          if (phase !== 'awaiting') void appendLatest().catch(() => undefined);
+        },
+        onPendingAskAbandoned: (question) => {
+          const draft = createAdvisorDraftStore(ownerId, browserDraftStorage());
+          if (!draft.read().content && !draft.read().blocked) draft.write(question, false);
+        },
+      }),
+    [appendLatest, ownerId, revision],
+  );
+
+  const view = useSyncExternalStore(controller.subscribe, controller.read, controller.read);
+  const live = view.connection === 'ready' || view.connection === 'auth';
+  const locked = view.connection === 'locked';
+
+  useEffect(() => {
+    const dispose = controller.mount();
+    return () => {
+      autoConnectStarted.current = false;
+      controller.disconnect();
+      dispose();
+    };
+  }, [controller]);
+
+  // One chat per student: opening or reloading the page always reconnects to it.
+  useEffect(() => {
+    if (view.connection === 'idle' && !autoConnectStarted.current) {
+      autoConnectStarted.current = true;
+      controller.begin();
+    }
+  }, [controller, view.connection]);
+
+  useEffect(() => {
+    if (locked) void queryClient.invalidateQueries({ queryKey: ['assessment', 'history'] });
+  }, [locked, queryClient]);
+
+  // `prompt` is used once; old `sessionId` links no longer select anything.
+  useEffect(() => {
+    if (params.size > 0) setParams({}, { replace: true });
+  }, [params, setParams]);
+
+  const pages = messages.data?.pages;
+  const saved = useMemo(() => flattenMessages(pages ?? []), [pages]);
+  const savedKeys = useMemo(() => saved.map(messageKey), [saved]);
+
+  // Older messages are added above, so keep what the student is reading in place.
+  useLayoutEffect(() => {
+    const node = log.current, before = heightBeforeOlder.current;
+    heightBeforeOlder.current = null;
+    if (node && before !== null) node.scrollTop += node.scrollHeight - before;
+  }, [pages?.length]);
+
+  // Before the first question the welcome is read from its top.
+  const started = saved.length > 0 || view.turn !== null;
+  useEffect(() => {
+    if (started && atEnd.current && log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [started, saved, view.turn?.answer, view.phase]);
+
   useEffect(() => {
     const viewport = window.visualViewport;
-    const keyboard = () => { if (document.activeElement instanceof HTMLTextAreaElement) document.activeElement.scrollIntoView({ block: 'nearest' }); };
-    viewport?.addEventListener('resize', keyboard); return () => { viewport?.removeEventListener('resize', keyboard); };
-  }, []);
-  const saved = messages.data ?? [], selected = sessions.data?.find(item => item.id === selectedId), turn = view.turn?.sessionId === selectedId ? view.turn : null;
-  const storedUser = turn ? saved.some(item => item.role === 'user' && item.content === turn.question && !turn.savedIds.includes(item.id)) : false;
-  const storedAnswer = turn && view.phase === 'completed' && saved.some(item => item.role === 'assistant' && !turn.savedIds.includes(item.id));
-  const showTurn = turn && !storedAnswer;
-  const waitingForReply = live && turn && !turn.answer && ['awaiting', 'queued', 'streaming'].includes(view.phase);
-  const startNew = () => { controller.disconnect(); setConfirmDelete(false); setDeleteError(null); navigate(paths.advisor); };
-  const removeSelectedSession = async () => {
-    if (selectedId === null || deleting) return;
-    setDeleting(true);
-    setDeleteError(null);
-    try {
-      if (controller.read().connected?.sessionId === selectedId) {
-        controller.disconnect();
+    const keyboard = () => {
+      if (document.activeElement instanceof HTMLTextAreaElement) {
+        document.activeElement.scrollIntoView({ block: 'nearest' });
       }
-      await deleteAdvisorSession(http, selectedId);
-      createAdvisorDraftStore(ownerId, selectedId, browserDraftStorage()).write('', false);
-      setConfirmDelete(false);
-      await queryClient.invalidateQueries({ queryKey: ['history', 'chats', ownerId, revision] });
-      queryClient.removeQueries({ queryKey: advisorMessagesKey(ownerId, revision, selectedId) });
-      navigate(paths.advisor, { replace: true });
-    } catch (error) {
-      setDeleteError(error instanceof ApiError ? error.message : 'Chưa xóa được hội thoại này. Bạn thử lại nhé.');
-    } finally {
-      setDeleting(false);
+    };
+    viewport?.addEventListener('resize', keyboard);
+    return () => {
+      viewport?.removeEventListener('resize', keyboard);
+    };
+  }, []);
+
+  if (locked) return lockedScreen;
+
+  const turn = view.turn;
+  // Saved after the question was asked; older pages may also have been loaded since then.
+  const known = new Set(turn?.savedKeys);
+  const sinceAsk = turn ? saved.slice(savedKeys.reduce((last, key, index) => (known.has(key) ? index : last), -1) + 1) : [];
+  const storedQuestion = sinceAsk.some((item) => item.role === 'student');
+  const storedAnswer = view.phase === 'completed' && sinceAsk.some((item) => item.role === 'agent');
+  const showTurn = turn !== null && !storedAnswer;
+  const waitingForReply = live && turn && !turn.answer && ['awaiting', 'queued', 'streaming'].includes(view.phase);
+  const loaded = pages !== undefined;
+  const canPrompt =
+    !isBusy(view.phase) && !view.authPending && ['ready', 'idle', 'disconnected'].includes(view.connection);
+
+  const loadOlder = () => {
+    if (!messages.hasNextPage || messages.isFetching) return;
+    atEnd.current = false;
+    heightBeforeOlder.current = log.current?.scrollHeight ?? null;
+    void messages.fetchNextPage();
+  };
+
+  const copyMessage = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1800);
+    } catch {
+      /* Ignore clipboard denial */
     }
   };
-  const status = view.authPending ? 'Đang xác thực lại…' : view.phase === 'awaiting' ? 'Đang gửi câu hỏi…' : view.phase === 'queued' ? 'Câu hỏi đang chờ được trả lời…' : view.phase === 'streaming' ? 'AIHN đang trả lời…' : view.phase === 'stopping' ? 'Đang yêu cầu dừng trả lời…' : view.phase === 'completed' ? 'Đã trả lời xong.' : view.connection === 'connecting' ? 'Đang kết nối hội thoại…' : live ? 'Đã kết nối hội thoại.' : 'Kết nối để bắt đầu trao đổi.';
-  return <div className={`${styles.page} advisor-page`}>
-    <aside className="advisor-context" aria-label="Hồ sơ và hội thoại">
-      <div className="advisor-heading"><LottieIllustration kind="advisor" size={52} animate={false} /><div><h1 className="text-lg">Hỏi AIHN</h1><p className="advisor-caption text-xs">Cùng gỡ điều còn phân vân</p></div></div>
-      <details className="advisor-context-details" open={contextOpen} onToggle={event => setContextOpen(event.currentTarget.open)}><summary className="text-sm">Thông tin dùng khi trao đổi</summary><div className="advisor-context-block"><p className="text-sm">Nội dung hội thoại, kết quả Holland và thông tin hướng nghiệp được gửi đến dịch vụ AI để trả lời. Hệ thống không gửi họ tên, email, ngày sinh, số điện thoại hay địa chỉ. Hội thoại không hoạt động được tự động dọn sau 180 ngày; học sinh dưới 18 tuổi nên trao đổi cùng phụ huynh.</p>{live && view.connected ? <Link className="btn btn-ghost text-sm" to={paths.assessmentResult(view.connected.attemptId)}>Xem kết quả của phiên #{view.connected.attemptId}</Link> : <p className="advisor-caption text-xs">Chưa xác định được kết quả của hội thoại này.</p>}</div>
-      <p className="advisor-caption text-xs">AIHN dùng kỹ năng, sở thích, mục tiêu, gợi ý và tiến độ đã lưu. Phần thiếu được để trống. Trao đổi ở đây không tự thay đổi hồ sơ hay tiến độ.</p></details>
-      <div className="advisor-session-controls"><label htmlFor="advisor-session" className="text-sm">Phiên tư vấn</label><select id="advisor-session" className="text-sm" value={selectedId === null ? '' : String(selectedId)} onChange={event => { controller.disconnect(); setConfirmDelete(false); setDeleteError(null); navigate(event.target.value ? paths.advisorSession(event.target.value) : paths.advisor); }}><option value="">Hội thoại mới</option>{selectedId !== null && !selected && <option value={selectedId}>Phiên #{selectedId}</option>}{sessions.data?.map(item => <option key={item.id} value={item.id}>{item.title?.trim() || `Phiên #${item.id}`} · {item.status === 'ACTIVE' ? 'Đang mở' : 'Đã đóng'}</option>)}</select>
-        {sessions.isPending ? <p role="status" className="text-sm">Đang tải danh sách phiên…</p> : sessions.isError && <div role="alert"><p className="text-sm">Không tải được danh sách phiên tư vấn.</p><Button className="text-sm" disabled={sessions.isFetching} onClick={() => { void sessions.refetch(); }}>Tải lại danh sách</Button></div>}
-        {sessions.isSuccess && !sessions.data.length && <p className="advisor-caption text-xs">Chưa có hội thoại nào được lưu.</p>}
-        <Button className="text-sm" onClick={startNew}>Hội thoại mới</Button><Link className="btn btn-ghost text-sm" to={`${paths.history}?kind=chats`}>Xem lịch sử</Link>
-        {selectedId !== null && !invalidId && (
-          confirmDelete ? (
-            <div className="advisor-delete-confirm" role="group" aria-label="Xác nhận xóa hội thoại">
-              <Button danger className="text-sm" disabled={deleting} onClick={() => { void removeSelectedSession(); }}>{deleting ? 'Đang xóa…' : 'Xác nhận xóa'}</Button>
-              <Button className="text-sm" disabled={deleting} onClick={() => { setConfirmDelete(false); setDeleteError(null); }}>Hủy</Button>
-            </div>
-          ) : (
-            <Button className="text-sm" onClick={() => { setConfirmDelete(true); setDeleteError(null); }}>Xóa hội thoại này</Button>
-          )
+
+  const statusText = view.authPending
+    ? 'Đang xác thực lại…'
+    : view.phase === 'awaiting'
+      ? 'Đang gửi câu hỏi…'
+      : view.phase === 'queued'
+        ? 'AIHN đang chuẩn bị trả lời…'
+        : view.phase === 'streaming'
+          ? 'AIHN đang trả lời…'
+          : view.phase === 'stopping'
+            ? 'Đang dừng trả lời…'
+            : view.connection === 'connecting'
+              ? 'Đang kết nối AIHN…'
+              : live
+                ? 'Đã kết nối · Sẵn sàng trò chuyện'
+                : 'Chưa kết nối';
+
+  return (
+    <div className={`${styles.page} advisor-page`}>
+      <section className="advisor-chat" aria-label="Trao đổi với AIHN">
+        <header className="advisor-chat-header">
+          <div className={styles.chatTitleWrap}>
+            <h1>Trò chuyện cùng AIHN</h1>
+            <p className={styles.statusRow} role="status">
+              <span className={`${styles.statusDot} ${live ? styles.statusDotLive : ''}`} aria-hidden="true" />
+              <span>{statusText}</span>
+            </p>
+          </div>
+
+          <div className={styles.chatHeaderControls}>
+            {view.connection === 'disconnected' && (
+              <button type="button" className={styles.headerButton} onClick={() => controller.begin()}>
+                Kết nối lại
+              </button>
+            )}
+            {latestAttempt && (
+              <Link to={paths.assessmentResult(latestAttempt.attemptId)} className={styles.headerButton}>
+                Kết quả Holland
+              </Link>
+            )}
+            <button
+              type="button"
+              className={styles.headerButton}
+              onClick={() => {
+                const next = !soundOn;
+                setSoundOn(next);
+                setAdvisorSoundEnabled(next);
+              }}
+              title={soundOn ? 'Tắt âm thanh thông báo' : 'Bật âm thanh thông báo'}
+              aria-label={soundOn ? 'Tắt âm thanh thông báo' : 'Bật âm thanh thông báo'}
+            >
+              <span aria-hidden="true">{soundOn ? '🔊' : '🔇'}</span>
+              <span className={styles.soundLabel}>{soundOn ? 'Âm thanh' : 'Tắt âm'}</span>
+            </button>
+          </div>
+        </header>
+
+        {view.notice && (
+          <div className="advisor-notice text-sm" role="alert">
+            <p>{view.notice}</p>
+            {view.connection === 'auth' && (
+              <Button
+                size="small"
+                disabled={view.authPending}
+                onClick={async () => {
+                  if (!(await auth.refresh(revision))) return;
+                  autoConnectStarted.current = false;
+                  controller.authenticationRenewed();
+                }}
+              >
+                Xác thực lại
+              </Button>
+            )}
+          </div>
         )}
-        {deleteError && <p role="alert" className="advisor-caption text-xs">{deleteError}</p>}
-      </div>
-    </aside>
-    <section className="advisor-chat" aria-label="Trao đổi với AIHN">
-      <header className="advisor-chat-header"><div><h2 className="text-lg">{selectedId === null ? 'Hội thoại mới' : selected?.title?.trim() || `Phiên tư vấn #${selectedId}`}</h2><p className="advisor-caption text-xs" role="status">{status}</p></div>
-        <div className={styles.chatHeaderControls}>
-          <button
-            type="button"
-            className={styles.soundButton}
-            onClick={() => {
-              const next = !soundOn;
-              setSoundOn(next);
-              setAdvisorSoundEnabled(next);
-            }}
-            title={soundOn ? 'Tắt âm thanh thông báo' : 'Bật âm thanh thông báo'}
-            aria-label={soundOn ? 'Tắt âm thanh thông báo' : 'Bật âm thanh thông báo'}
-          >
-            <span aria-hidden="true">{soundOn ? '🔊' : '🔇'}</span>
-            <span>{soundOn ? 'Âm thanh bật' : 'Tắt âm'}</span>
-          </button>
-          {selectedId === null && !invalidId && <>
-            {history.isPending ? <p role="status" className="text-sm">Đang kiểm tra kết quả Holland…</p> : history.isError ? <div role="alert"><p className="text-sm">Chưa kiểm tra được kết quả Holland để mở hội thoại.</p><Button className="text-sm" disabled={history.isFetching} onClick={() => { void history.refetch(); }}>Kiểm tra kết quả</Button></div> : !history.data.length ? <div><p className="text-sm">Làm trắc nghiệm Holland để AIHN có cơ sở trao đổi cùng bạn.</p><Link className="btn btn-secondary text-sm" to={paths.assessment}>Làm trắc nghiệm</Link></div> : view.connection === 'connecting' ? <p role="status" className="text-sm">Đang kết nối hội thoại…</p> : <Button type="primary" className="text-base" onClick={controller.begin}>Kết nối</Button>}
-          </>}
-          {live && ['queued', 'streaming', 'stopping'].includes(view.phase) && <Button className="text-sm" disabled={view.phase === 'stopping' || view.authPending} onClick={controller.stop}>Dừng trả lời</Button>}
+
+        <div
+          ref={log}
+          className="advisor-messages"
+          role="log"
+          aria-label="Tin nhắn hội thoại"
+          aria-live={live && isBusy(view.phase) ? 'off' : 'polite'}
+          tabIndex={0}
+          onScroll={(event) => {
+            const node = event.currentTarget;
+            atEnd.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80;
+            // After a failed load the student retries with the button, not by scrolling.
+            if (node.scrollTop < LOAD_OLDER_DISTANCE && !atEnd.current && !messages.isFetchNextPageError) loadOlder();
+          }}
+        >
+          <div className={styles.messagesColumn}>
+            {!loaded && messages.isPending && (
+              <p role="status" className="advisor-caption">
+                Đang tải tin nhắn…
+              </p>
+            )}
+            {!loaded && messages.isError && (
+              <div role="alert" className="advisor-notice">
+                <p>Chưa tải được cuộc trò chuyện của bạn.</p>
+                <Button size="small" disabled={messages.isFetching} onClick={() => void messages.refetch()}>
+                  Tải lại tin nhắn
+                </Button>
+              </div>
+            )}
+
+            {messages.hasNextPage && (
+              <div className={styles.olderRow}>
+                {messages.isFetchNextPageError && !messages.isFetchingNextPage && (
+                  <p role="alert">Chưa tải được tin nhắn cũ.</p>
+                )}
+                <button
+                  type="button"
+                  className={styles.headerButton}
+                  disabled={messages.isFetchingNextPage}
+                  onClick={loadOlder}
+                >
+                  {messages.isFetchingNextPage ? 'Đang tải tin nhắn cũ…' : 'Xem tin nhắn cũ hơn'}
+                </button>
+              </div>
+            )}
+
+            {loaded && !messages.hasNextPage && welcome.data && (
+              <article className="advisor-message assistant" aria-label="Lời chào của AIHN">
+                <span className={styles.aiAvatar} aria-hidden="true">
+                  <img src={aihnCharmImg} alt="" />
+                </span>
+                <div className={styles.aiBubbleContent}>
+                  <AdvisorMessageBody content={welcome.data} />
+                </div>
+              </article>
+            )}
+
+            {loaded && saved.length === 0 && !turn && (
+              <div className={styles.welcomeStage}>
+                {!welcome.data && !welcome.isPending && (
+                  <>
+                    <div className={styles.welcomeCharm} aria-hidden="true">
+                      <img src={aihnCharmImg} alt="" />
+                    </div>
+                    <h2>Chào {fullname}, hôm nay bạn đang phân vân điều gì?</h2>
+                  </>
+                )}
+                <p>Chọn nhanh một gợi ý bên dưới hoặc viết bất cứ điều gì bạn muốn chia sẻ.</p>
+                <div className={styles.promptGrid}>
+                  {CURATED_PROMPTS.map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      className={styles.promptCard}
+                      disabled={!canPrompt}
+                      onClick={() => controller.askOrConnect(prompt, savedKeys)}
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {saved.map((item, index) => {
+              const key = messageKey(item);
+              return (
+                <Fragment key={key}>
+                  {item.sessionNo !== saved[index - 1]?.sessionNo && (
+                    <p className={styles.sessionDivider}>
+                      <span>
+                        Buổi {item.sessionNo} · {formatVietnamDate(item.createdAt)}
+                      </span>
+                    </p>
+                  )}
+                  {item.role === 'student' ? (
+                    <article className="advisor-message user">
+                      <p>{item.content}</p>
+                    </article>
+                  ) : (
+                    <article className="advisor-message assistant">
+                      <span className={styles.aiAvatar} aria-hidden="true">
+                        <img src={aihnCharmImg} alt="" />
+                      </span>
+                      <div className={styles.aiBubbleContent}>
+                        <AdvisorMessageBody content={item.content || 'Tin nhắn này không có nội dung.'} />
+                        <div className={styles.msgFooterRow}>
+                          <button
+                            type="button"
+                            className={styles.copyBtn}
+                            onClick={() => void copyMessage(key, item.content)}
+                          >
+                            {copiedKey === key ? '✓ Đã sao chép' : 'Sao chép'}
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  )}
+                </Fragment>
+              );
+            })}
+
+            {showTurn && (
+              <>
+                {!storedQuestion && (
+                  <article className="advisor-message user" aria-label="Câu hỏi đang gửi">
+                    <p>{turn.question}</p>
+                  </article>
+                )}
+                {turn.answer && (
+                  <article className="advisor-message assistant" aria-label="Câu trả lời đang nhận">
+                    <span className={styles.aiAvatar} aria-hidden="true">
+                      <img src={aihnCharmImg} alt="" />
+                    </span>
+                    <div className={styles.aiBubbleContent}>
+                      <AdvisorMessageBody content={turn.answer} />
+                      {view.phase === 'streaming' && <span className={styles.streamCursor} aria-hidden="true" />}
+                    </div>
+                  </article>
+                )}
+              </>
+            )}
+
+            {waitingForReply && <AdvisorReplySkeleton />}
+          </div>
         </div>
-      </header>
-      {selectedId !== null && !live && <p className="advisor-readonly text-sm">Bạn đang đọc lại hội thoại đã lưu.</p>}
-      {view.notice && <div className="advisor-notice text-sm" role="alert"><p>{view.notice}</p>{view.connection === 'auth' && <Button className="text-sm" disabled={view.authPending} onClick={async () => { if (await auth.refresh(revision)) controller.authenticationRenewed(); }}>Xác thực lại</Button>}</div>}
-      <div ref={log} className="advisor-messages" role="log" aria-label="Tin nhắn hội thoại" aria-live={live && isBusy(view.phase) ? 'off' : 'polite'} tabIndex={0} onScroll={event => { const node = event.currentTarget; atEnd.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80; }}>
-        {invalidId ? <p role="alert" className="text-base">Đường dẫn hội thoại chưa đúng.</p> : selectedId === null ? <div className="advisor-empty"><LottieIllustration kind="advisor" size={120} /><h2 className="text-xl">Bạn đang phân vân điều gì?</h2><p className="text-base">Chọn câu hỏi gợi ý hoặc viết điều bạn muốn hỏi. Kết nối khi sẵn sàng, hoặc mở một hội thoại cũ để đọc lại.</p></div> : <>
-          {messages.isPending ? <p role="status" className="text-sm">Đang tải tin nhắn…</p> : messages.isError && <div role="alert"><p className="text-sm">Chưa tải được tin nhắn của hội thoại này.</p><Button className="text-sm" disabled={messages.isFetching} onClick={() => { void messages.refetch(); }}>Tải lại tin nhắn</Button></div>}
-          {saved.map(item => <article className={`advisor-message ${item.role ?? 'unknown'}`} key={item.id} aria-label={`Tin nhắn ${item.role === 'user' ? 'người dùng' : item.role === 'assistant' ? 'AI' : 'chưa xác định vai trò'} #${item.id}`}><p>{item.content || 'Tin nhắn này không có nội dung.'}</p></article>)}
-          {messages.isSuccess && !saved.length && !turn && <p className="advisor-caption text-xs">Chưa có tin nhắn nào ở đây.</p>}
-          {showTurn && <>{!storedUser && <article className="advisor-message user" aria-label="Câu hỏi đang gửi"><p>{turn.question}</p></article>}{turn.answer && <article className="advisor-message assistant" aria-label="Câu trả lời chưa xác nhận lưu"><p>{turn.answer}</p><span className="advisor-caption text-xs">{view.phase === 'completed' ? 'Đang kiểm tra nội dung đã lưu…' : 'Nội dung tạm, chưa xác nhận đã lưu.'}</span></article>}</>}
-          {waitingForReply && <AdvisorReplySkeleton />}
-        </>}
-      </div>
-      <AdvisorComposer key={`${selectedId ?? 'new'}:${invalidId}`} ownerId={ownerId} sessionId={selectedId} live={live && !invalidId} hollandReady={history.isSuccess && history.data.length > 0} view={view} controller={controller} messages={messages} />
-    </section>
-  </div>;
+
+        <AdvisorComposer
+          ownerId={ownerId}
+          live={live}
+          initialPrompt={initialPrompt}
+          view={view}
+          controller={controller}
+          messages={{
+            ready: loaded,
+            refreshing: messages.isRefetching,
+            savedKeys,
+            refetch: async () => {
+              try {
+                await appendLatest();
+                return { isSuccess: true };
+              } catch {
+                return { isSuccess: false };
+              }
+            },
+          }}
+        />
+        <details className={styles.privacyDetails}>
+          <summary>Quyền riêng tư khi trò chuyện</summary>
+          <p>
+            AIHN dùng kết quả Holland và nội dung bạn chia sẻ để tư vấn sát nhất; họ tên, email, ngày sinh và số điện
+            thoại trong hồ sơ không được gửi sang AI. Muốn xóa cuộc trò chuyện, bạn chọn “Làm lại từ đầu” ở trang Trắc nghiệm.
+          </p>
+        </details>
+      </section>
+    </div>
+  );
 }

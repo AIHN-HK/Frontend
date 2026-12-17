@@ -1,30 +1,24 @@
-import { Link } from 'react-router';
-import { paths } from '@/routes/paths';
 import { useAdminQuery } from '../../api/admin.api';
 import { AdminDataState } from '../../components/AdminDataState';
-import { prioritiesSchema } from '../model/scoring.schema';
+import { HollandHeading } from '../../components/HollandHeading';
 import { PriorityEditor } from '../components/PriorityEditor';
-import '../../components/admin-pages.css';
+import { prioritiesSchema } from '../model/scoring.schema';
+
 export function ScoringConfigPage() {
   const query = useAdminQuery(['priorities'], '/api/v1/priority', prioritiesSchema);
   return (
-    <div className="admin-page">
-      <header>
-        <h1>Thứ tự ưu tiên Holland</h1>
-        <p>Chọn nhóm được ưu tiên khi có cùng điểm.</p>
-      </header>
-      <AdminDataState query={query}>
-        {(data) => <PriorityEditor initial={data} reload={async () => !(await query.refetch()).isError} />}
-      </AdminDataState>
-      <section className="admin-panel">
-        <h2>Quy tắc hiện tại</h2>
-        <p>
-          Thang trả lời là Có/Không. Chưa hỗ trợ đổi độ dài TopCode, ngưỡng, trọng số hoặc thử thuật toán.
-        </p>
-        <Link className="btn btn-secondary" to={paths.adminHollandContent}>
-          Chỉnh sửa nội dung Holland
-        </Link>
-      </section>
+    <div className="adm-page">
+      <HollandHeading />
+      <div className="adm-columns">
+        <AdminDataState query={query}>
+          {(data) => <PriorityEditor initial={data} reload={async () => !(await query.refetch()).isError} />}
+        </AdminDataState>
+        <section className="adm-card">
+          <h2>Cách chấm hiện tại</h2>
+          <p>Mỗi câu có 5 mức, từ Rất không thích (0) đến Rất thích (4). Chọn Không rõ thì câu đó không tính vào điểm.</p>
+          <p>Điểm mỗi nhóm là phần trăm, từ 0 đến 100. Ba nhóm cao nhất tạo thành mã Holland.</p>
+        </section>
+      </div>
     </div>
   );
 }

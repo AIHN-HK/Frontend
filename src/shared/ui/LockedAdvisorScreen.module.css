@@ -1,0 +1,117 @@
+.shell {
+  min-height: calc(100dvh - 110px);
+  display: grid;
+  place-items: center;
+  padding: 96px 24px 72px;
+  background: #ffffff;
+}
+
+.card {
+  width: 100%;
+  max-width: 500px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 20px;
+}
+
+.objectWrap {
+  width: 156px;
+  aspect-ratio: 3 / 4;
+  display: grid;
+  place-items: center;
+  transform: rotate(-6deg);
+  transition: transform 0.35s var(--tlb-ease);
+}
+
+.objectWrap:hover {
+  transform: rotate(0deg) translateY(-4px);
+}
+
+.objectWrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 32px;
+  border: 1px solid var(--tlb-line, #e0e5ee);
+  background: var(--tlb-subtle-bg, #f7f8fa);
+  font-family: var(--font-family-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--tlb-ink-soft, #4a5467);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: clamp(1.85rem, 3.5vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--tlb-ink, #202a40);
+}
+
+.desc {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: 1.125rem;
+  line-height: 1.55;
+  color: var(--tlb-ink-soft, #4a5467);
+}
+
+.cta {
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 12px 26px;
+  border-radius: 32px;
+  background: var(--tlb-ink, #202a40);
+  color: #ffffff;
+  font-family: var(--font-family-mono);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  transition: background-color 0.28s var(--tlb-ease), transform 0.25s var(--tlb-ease);
+}
+
+.cta:hover {
+  background: var(--tlb-cobalt, #0000ff);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.metaLink {
+  font-family: var(--font-family);
+  font-size: 0.9375rem;
+  color: var(--tlb-ink-soft, #4a5467);
+  text-decoration: underline;
+  text-decoration-color: var(--tlb-line, #e0e5ee);
+  text-underline-offset: 0.22em;
+  transition: color 0.25s var(--tlb-ease), text-decoration-color 0.25s var(--tlb-ease);
+}
+
+.metaLink:hover {
+  color: var(--tlb-cobalt, #0000ff);
+  text-decoration-color: var(--tlb-cobalt, #0000ff);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .objectWrap,
+  .cta,
+  .metaLink {
+    transition: none;
+  }
+}

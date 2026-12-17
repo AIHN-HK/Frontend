@@ -1,37 +1,44 @@
 import { useState } from 'react';
 import { useAdminQuery } from '../../api/admin.api';
 import { AdminDataState } from '../../components/AdminDataState';
-import { topcodesSchema } from '../model/scoring.schema';
+import { HollandHeading } from '../../components/HollandHeading';
+import { riasecLabels } from '../../model/riasec';
 import { ContentEditor } from '../components/ContentEditor';
-import '../../components/admin-pages.css';
+import { topcodesSchema } from '../model/scoring.schema';
+
 export function HollandContentPage() {
-  const query = useAdminQuery(['topcodes'], '/api/v1/admin/topcodes', topcodesSchema),
-    [code, setCode] = useState('R');
+  const query = useAdminQuery(['topcodes'], '/api/v1/admin/topcodes', topcodesSchema);
+  const [code, setCode] = useState('R');
   return (
-    <div className="admin-page">
-      <h1>Nội dung Holland</h1>
+    <div className="adm-page">
+      <HollandHeading />
       <AdminDataState query={query}>
-        {(data) => (
-          <>
-            <label>
-              Chọn nhóm Holland
-              <select value={code} onChange={(e) => setCode(e.target.value)}>
+        {(data) => {
+          const record = data.find((row) => row.code === code);
+          return (
+            <>
+              <div className="adm-pills" role="group" aria-label="Chọn nhóm Holland">
                 {data.map((row) => (
-                  <option key={row.code}>{row.code}</option>
+                  <button
+                    type="button"
+                    className="adm-pill"
+                    key={row.code}
+                    data-code={row.code}
+                    aria-pressed={row.code === code}
+                    onClick={() => setCode(row.code)}
+                  >
+                    {row.code} · {riasecLabels[row.code]}
+                  </button>
                 ))}
-              </select>
-            </label>
-            {data.find((row) => row.code === code) ? (
-              <ContentEditor
-                key={code}
-                record={data.find((row) => row.code === code)!}
-                reload={async () => !(await query.refetch()).isError}
-              />
-            ) : (
-              <p>Chưa có nội dung cho nhóm này.</p>
-            )}
-          </>
-        )}
+              </div>
+              {record ? (
+                <ContentEditor key={code} record={record} reload={async () => !(await query.refetch()).isError} />
+              ) : (
+                <p>Chưa có nội dung cho nhóm này.</p>
+              )}
+            </>
+          );
+        }}
       </AdminDataState>
     </div>
   );

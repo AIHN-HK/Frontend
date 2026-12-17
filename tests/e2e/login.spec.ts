@@ -140,7 +140,7 @@ test('ADMIN defaults to admin and re-verifies its role after reload', async ({ p
   await fill(page);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText('Người dùng thử', { exact: true })).toBeVisible();
   expect(calls.some((call) => call.path.endsWith('/admin/me'))).toBe(true);

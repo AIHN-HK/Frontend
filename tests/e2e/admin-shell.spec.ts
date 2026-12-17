@@ -17,13 +17,13 @@ test('delayed admin identity never flashes overview or starts metric requests', 
   expect(calls.some((x) => x.path.endsWith('overview'))).toBe(false);
   await expect(page.getByTestId('workspace-shell')).toHaveCount(0);
   resolve();
-  await expect(page.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
 });
 for (const width of [320, 390, 768, 769, 1024, 1025, 1440])
   test(`admin overview fits ${width}`, async ({ page }) => {
     await adminFixture(page);
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/admin');
-    await expect(page.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });

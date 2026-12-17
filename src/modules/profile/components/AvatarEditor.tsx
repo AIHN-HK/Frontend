@@ -24,7 +24,7 @@ export function AvatarEditor({ scope }: { scope: ProfileScope }) {
   const [file, setFile] = useState<File | null>(null), [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false), [needsReview, setNeedsReview] = useState(false), [reviewed, setReviewed] = useState(false);
   const request = useRef<AbortController | null>(null), active = useRef(false), pending = useRef(false), input = useRef<HTMLInputElement>(null);
-  const leaving = navigation.state !== 'idle' && navigation.location.pathname !== paths.careerProfile;
+  const leaving = navigation.state !== 'idle' && navigation.location.pathname !== paths.settings;
   useEffect(() => { active.current = true; return () => { active.current = false; request.current?.abort(); }; }, []);
   useEffect(() => { if (leaving) request.current?.abort(); }, [leaving]);
   const owned = () => active.current && session.read().user?.id === scope.ownerId && session.read().revision === scope.revision;

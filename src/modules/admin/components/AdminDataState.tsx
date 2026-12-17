@@ -1,30 +1,45 @@
 import type { ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { AsyncState } from '@/shared/ui/AsyncState';
+import { Button } from '@/shared/ui/Button';
+
+/** Loading, first-load failure and stale-data notice for one admin query. */
 export function AdminDataState<T>({
   query,
+  errorTitle = 'Chưa tải được dữ liệu quản trị',
+  errorHint,
   children,
 }: {
   query: UseQueryResult<T>;
+  errorTitle?: string;
+  errorHint?: string;
   children: (data: T) => ReactNode;
 }) {
-  if (!query.data)
+  if (query.data === undefined || query.data === null)
     return (
-      <AsyncState
-        state={query.isError ? 'error' : 'loading'}
-        title={query.isError ? 'Chưa tải được dữ liệu quản trị' : 'Đang tải dữ liệu…'}
-        action={
-          query.isError ? (
-            <button className="btn btn-secondary" onClick={() => void query.refetch()}>
+      <section
+        className={`async-state async-state-${query.isError ? 'error' : 'loading'}`}
+        aria-busy={!query.isError}
+        aria-live="polite"
+      >
+        {!query.isError && <span className="spinner" aria-hidden="true" />}
+        <h2>{query.isError ? errorTitle : 'Đang tải dữ liệu…'}</h2>
+        {query.isError && errorHint && <p>{errorHint}</p>}
+        {query.isError && (
+          <div className="state-actions">
+            <Button variant="secondary" onClick={() => void query.refetch()}>
               Thử tải lại
-            </button>
-          ) : undefined
-        }
-      />
+            </Button>
+          </div>
+        )}
+      </section>
     );
   return (
     <>
-      {query.isError && <p role="alert">Chưa làm mới được. Bạn đang xem dữ liệu lần tải trước.</p>}
+      {query.isError && (
+        <p className="adm-alert" role="alert">
+          Chưa làm mới được. Bạn đang xem dữ liệu lần tải trước.
+        </p>
+      )}
       {children(query.data)}
     </>
   );

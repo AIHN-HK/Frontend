@@ -14,6 +14,11 @@ const paths = {
   chart: 'M4 20h16 M7 16v-4 M12 16V8 M17 16v-7',
   layers: 'M12 2L2 7l10 5 10-5-10-5z M2 17l10 5 10-5 M2 12l10 5 10-5',
   activity: 'M22 12h-4l-3 9L9 3l-3 9H2',
+  plus: 'M12 5v14 M5 12h14',
+  back: 'M15 18l-6-6 6-6',
+  upload: 'M12 16V4 M7 9l5-5 5 5 M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3',
+  lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',
+  list: 'M9 6h12 M9 12h12 M9 18h12 M4 6h.01 M4 12h.01 M4 18h.01',
   briefcase: 'M4 7h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2',
 };
 

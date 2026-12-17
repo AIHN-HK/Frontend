@@ -27,8 +27,7 @@ export function socketTransport(origin: string): AdvisorTransportFactory {
 }
 export type AdvisorControllerOptions = {
   ownerId: number; revision: number; session: SessionStore; transport: AdvisorTransportFactory;
-  onConnected: (value: AdvisorConnection) => void;
-  onOutcome: (phase: AdvisorPhase, sessionId: number, question: string) => void;
+  onOutcome: (phase: AdvisorPhase, question: string) => void;
   onPendingAskAbandoned?: (question: string) => void;
 };
 const retainedQuestion = 'Câu hỏi vẫn được giữ để kiểm tra.';
@@ -38,7 +37,7 @@ export function createAdvisorController(options: AdvisorControllerOptions) {
   let socket: AdvisorTransport | null = null, generation = 0, mounted = false, accessToken = '', unsubscribe: (() => void) | undefined;
   let connectedDeadline: ReturnType<typeof setTimeout> | undefined;
   let deadline: ReturnType<typeof setTimeout> | undefined, total: ReturnType<typeof setTimeout> | undefined, authDeadline: ReturnType<typeof setTimeout> | undefined;
-  let pendingAsk: { question: string; savedIds: readonly number[] } | null = null;
+  let pendingAsk: { question: string; savedKeys: readonly string[] } | null = null;
   const early = new Map<string, { event: string; value: unknown }[]>(); let earlySize = 0;
   const owned = () => { const state = options.session.read(); return mounted && state.status === 'authenticated' && state.user?.id === options.ownerId && state.revision === options.revision; };
   const publish = (value: Partial<AdvisorSnapshot>) => { current = { ...current, ...value }; for (const listener of listeners) listener(); };
@@ -46,7 +45,7 @@ export function createAdvisorController(options: AdvisorControllerOptions) {
   function finish(phase: AdvisorPhase, notice: string | null) {
     if (!current.turn || !isBusy(current.phase)) return;
     clearTurnTimers(); if (current.turn.turnId) retired.add(current.turn.turnId);
-    publish({ phase, notice }); if (owned()) options.onOutcome(phase, current.turn.sessionId, current.turn.question);
+    publish({ phase, notice }); if (owned()) options.onOutcome(phase, current.turn.question);
   }
   function turnTimeout(message: string, duration: number) { clearTimeout(deadline); deadline = setTimeout(() => { if (owned()) finish('unknown', `${message} ${retainedQuestion}`); }, duration); }
   function abandonPendingAsk() {
@@ -74,6 +73,10 @@ export function createAdvisorController(options: AdvisorControllerOptions) {
     if (event === 'answer_token') {
       if (current.phase === 'stopping') return;
       if (typeof value.content !== 'string' || current.turn.answer.length + value.content.length > 256000) { finish('unknown', `Chưa đọc được câu trả lời. ${retainedQuestion}`); return; }
+      if (value.content === '') {
+        turnTimeout('Đã hết thời gian chờ câu trả lời.', 35_000);
+        return;
+      }
       publish({ phase: 'streaming', turn: { ...current.turn, answer: current.turn.answer + value.content } }); turnTimeout('Đã hết thời gian chờ câu trả lời.', 35_000); return;
     }
     if (event === 'generation_stopped' || value.status === 'cancelled') { finish('cancelled', `Đã dừng trả lời. ${retainedQuestion}`); return; }
@@ -81,11 +84,11 @@ export function createAdvisorController(options: AdvisorControllerOptions) {
     if (value.status === 'failed') { finish('failed', `AIHN chưa trả lời xong. ${retainedQuestion}`); return; }
     finish('unknown', `Chưa xác nhận được trạng thái câu trả lời. ${retainedQuestion}`);
   }
-  function doAsk(question: string, savedIds: readonly number[] = []): boolean {
+  function doAsk(question: string, savedKeys: readonly string[] = []): boolean {
     if (!owned() || !socket?.connected || current.connection !== 'ready' || current.authPending || !current.connected || isBusy(current.phase) || !validQuestion(question)) return false;
-    clearTurnTimers(); publish({ phase: 'awaiting', turn: { sessionId: current.connected.sessionId, turnId: null, question, answer: '', savedIds: [...savedIds] }, notice: null });
+    clearTurnTimers(); publish({ phase: 'awaiting', turn: { sessionId: current.connected.sessionId, turnId: null, question, answer: '', savedKeys: [...savedKeys] }, notice: null });
     if (!owned() || !socket || !current.connected) return false;
-    options.onOutcome('awaiting', current.connected.sessionId, question);
+    options.onOutcome('awaiting', question);
     if (!owned() || !socket || !current.connected) return false;
     turnTimeout('Chưa xác nhận đã nhận câu hỏi.', 15_000);
     total = setTimeout(() => { if (owned()) finish('unknown', `Đã hết thời gian chờ câu trả lời. ${retainedQuestion}`); }, 150_000);
@@ -102,15 +105,14 @@ export function createAdvisorController(options: AdvisorControllerOptions) {
     socket.on('connected', value => {
       if (!active()) return;
       if (!isRecord(value) || !isPositiveId(value.sessionId) || !isPositiveId(value.attemptId) || value.userID !== options.ownerId || (value.title !== null && typeof value.title !== 'string')) {
-        clearTimeout(connectedDeadline); closeSocket(false); publish({ connection: 'disconnected', notice: 'Chưa mở được hội thoại từ kết nối này.' }); return;
+        clearTimeout(connectedDeadline); closeSocket(false); publish({ connection: 'disconnected', notice: 'Chưa mở được cuộc trò chuyện. Bạn kết nối lại nhé.' }); return;
       }
       if (current.connection !== 'connecting') return;
-      clearTimeout(connectedDeadline); const connected = { sessionId: value.sessionId, attemptId: value.attemptId, userID: options.ownerId, title: value.title };
-      publish({ connection: 'ready', connected }); if (owned()) options.onConnected(connected);
+      clearTimeout(connectedDeadline); const connected: AdvisorConnection = { sessionId: value.sessionId, attemptId: value.attemptId, userID: options.ownerId, title: value.title };
+      publish({ connection: 'ready', connected });
       if (pendingAsk) {
-        const { question, savedIds } = pendingAsk; pendingAsk = null;
-        // ponytail: microtask so onConnected navigation settles first
-        queueMicrotask(() => { doAsk(question, savedIds); });
+        const { question, savedKeys } = pendingAsk; pendingAsk = null;
+        doAsk(question, savedKeys);
       }
     });
     socket.on('queue_joined', value => {
@@ -122,6 +124,11 @@ export function createAdvisorController(options: AdvisorControllerOptions) {
     socket.on('auth_refreshed', () => { if (!active()) return; clearTimeout(authDeadline); publish({ connection: 'ready', authPending: false, notice: isBusy(current.phase) ? current.notice : null }); });
     socket.on('error', value => {
       if (!active()) return;
+      if (isRecord(value) && value.code === 'ASSESSMENT_REQUIRED') {
+        closeSocket(false);
+        publish({ connection: 'locked', connected: null, authPending: false, notice: null });
+        return;
+      }
       if (isRecord(value) && value.code === 'CHAT_QUOTA_EXCEEDED') {
         finish('failed', `Bạn đã dùng hết lượt hỏi trong 24 giờ. Hãy thử lại sau.${current.turn ? ` ${retainedQuestion}` : ''}`);
         return;
@@ -155,13 +162,13 @@ export function createAdvisorController(options: AdvisorControllerOptions) {
       return () => { closeSocket(true); mounted = false; unsubscribe?.(); unsubscribe = undefined; };
     },
     begin,
-    authenticationRenewed: () => { if (owned() && !socket) publish({ connection: 'idle', authPending: false, notice: 'Đã xác thực lại. Bạn có thể mở hội thoại mới.' }); },
+    authenticationRenewed: () => { if (owned() && !socket) publish({ connection: 'idle', authPending: false, notice: 'Đã xác thực lại. Bạn có thể hỏi tiếp.' }); },
     ask: doAsk,
-    askOrConnect: (question: string, savedIds: readonly number[] = []) => {
+    askOrConnect: (question: string, savedKeys: readonly string[] = []) => {
       if (!validQuestion(question)) return false;
-      if (current.connection === 'ready' && !current.authPending && current.connected && !isBusy(current.phase)) return doAsk(question, savedIds);
+      if (current.connection === 'ready' && !current.authPending && current.connected && !isBusy(current.phase)) return doAsk(question, savedKeys);
       if (current.connection !== 'idle' && current.connection !== 'disconnected') return false;
-      pendingAsk = { question, savedIds };
+      pendingAsk = { question, savedKeys };
       if (!begin()) {
         pendingAsk = null;
         return false;

@@ -70,7 +70,7 @@ test('settings keeps account information available and respects appearance visib
 test('settings displays retention notice and lets authenticated user delete their account', async ({ page }) => {
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'Bảo mật và dữ liệu', exact: true })).toBeVisible();
-  await expect(page.getByText(/180 ngày/)).toBeVisible();
+  await expect(page.getByText(/chọn “Làm lại từ đầu” ở trang Trắc nghiệm hoặc xóa tài khoản/)).toBeVisible();
   await page.getByRole('button', { name: 'Xóa tài khoản và toàn bộ dữ liệu', exact: true }).click();
   const confirmBtn = page.getByRole('button', { name: 'Xác nhận xóa vĩnh viễn', exact: true });
   await expect(confirmBtn).toBeDisabled();

@@ -1,4 +1,4 @@
-import { riasecCodes } from '../../model/assessment.types';
+import { ANSWER_MAX, isAnswerValue, riasecCodes } from '../../model/assessment.types';
 import type { AssessmentNormalization, AssessmentPercentages, AssessmentScores, RiasecCode } from '../../model/assessment.types';
 
 export const riasecGroups: Record<RiasecCode, { name: string; english: string }> = {
@@ -10,33 +10,32 @@ export function parseAttemptId(value: string | undefined): number | null {
   if (!value || !/^[1-9]\d*$/.test(value)) return null;
   const id = Number(value); return Number.isSafeInteger(id) ? id : null;
 }
-export function formatAttemptLabel(attemptId: number, attemptNumber?: number | null, lowercase = false): string {
-  if (typeof attemptNumber === 'number' && Number.isSafeInteger(attemptNumber) && attemptNumber > 0) {
-    return `${lowercase ? 'lần' : 'Lần'} ${attemptNumber}`;
-  }
-  return `${lowercase ? 'lần làm' : 'Lần làm'} #${attemptId}`;
-}
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Snapshot không hợp lệ');
   return value as Record<string, unknown>;
 }
+/** Recomputes each group from the answers saved with the attempt and checks them against the stored score. */
 export function normalizeAssessmentSnapshot(expected: AssessmentScores, value: unknown): AssessmentNormalization {
   const snapshot = record(value), saved = record(snapshot.result);
+  if (snapshot.scale !== 'likert5') throw new Error('Snapshot không thuộc thang 5 mức');
   if (!Array.isArray(snapshot.questions) || snapshot.questions.length === 0 || snapshot.questions.length > 1000) throw new Error('Thiếu bộ câu hỏi của lần làm');
-  const counts: AssessmentScores = { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 }, selected = { ...counts }, ids = new Set<number>();
+  const answered: AssessmentScores = { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 }, sums = { ...answered }, ids = new Set<number>();
   for (const value of snapshot.questions) {
     const question = record(value);
     if (typeof question.id !== 'number' || !Number.isSafeInteger(question.id) || question.id <= 0 || ids.has(question.id) ||
-      !riasecCodes.some(code => code === question.type) || (question.answerValue !== 0 && question.answerValue !== 1)) throw new Error('Snapshot không thuộc thang Có/Không');
+      !riasecCodes.some(code => code === question.type) || !isAnswerValue(question.answerValue)) throw new Error('Câu trả lời trong snapshot không hợp lệ');
+    ids.add(question.id);
+    if (question.answerValue === null) continue;
     const code = question.type as RiasecCode;
-    ids.add(question.id); counts[code]++; selected[code] += question.answerValue;
+    answered[code]++; sums[code] += question.answerValue;
   }
   const percentages = {} as AssessmentPercentages;
   for (const code of riasecCodes) {
-    if (selected[code] !== expected[code] || saved[`score${code}`] !== expected[code]) throw new Error('Snapshot không khớp điểm đã lưu');
-    percentages[code] = counts[code] ? expected[code] / counts[code] * 100 : null;
+    const score = answered[code] ? Math.round(sums[code] * 100 / (answered[code] * ANSWER_MAX)) : 0;
+    if (score !== expected[code] || saved[`score${code}`] !== score) throw new Error('Snapshot không khớp điểm đã lưu');
+    percentages[code] = answered[code] ? score : null;
   }
-  return { counts, percentages, totalQuestions: snapshot.questions.length };
+  return { answered, percentages, totalQuestions: snapshot.questions.length };
 }
 export function radarPoint(percentage: number | null, index: number, radius = 92) {
   if (percentage !== null && (!Number.isFinite(percentage) || percentage < 0 || percentage > 100)) throw new Error('Tỷ lệ không hợp lệ');

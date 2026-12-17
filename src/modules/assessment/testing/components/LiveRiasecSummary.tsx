@@ -1,5 +1,5 @@
 import { RadarChart } from '@/shared/ui/ce/RadarChart';
-import type { AssessmentQuestion } from '../../model/assessment.types';
+import type { AnswerValue, AssessmentQuestion } from '../../model/assessment.types';
 import { summarizeRiasecProgress } from '../model/riasec-progress';
 import styles from './LiveRiasecSummary.module.css';
 
@@ -8,7 +8,7 @@ export function LiveRiasecSummary({
   answers,
 }: {
   questions: readonly Pick<AssessmentQuestion, 'id' | 'type'>[];
-  answers: Readonly<Record<string, boolean>>;
+  answers: Readonly<Record<string, AnswerValue>>;
 }) {
   const { values } = summarizeRiasecProgress(questions, answers);
   return (
