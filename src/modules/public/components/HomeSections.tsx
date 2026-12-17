@@ -412,24 +412,22 @@ export function HomeCareersAndPolaroids() {
         <p>
           Tìm hiểu mô tả công việc, kỹ năng tham khảo từ dữ liệu O*NET rồi mang bất kỳ nghề nào vào phòng trò chuyện cùng AIHN.
         </p>
-        {isAuthenticated && (
-          <form className={styles.searchPillForm} role="search" onSubmit={onSearch}>
-            <input
-              type="search"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Tìm nghề bạn tò mò…"
-              aria-label="Tìm kiếm nghề nghiệp"
-              maxLength={120}
-            />
-            <button type="submit">Tìm nghề</button>
-          </form>
-        )}
+        <form className={styles.searchPillForm} role="search" onSubmit={onSearch}>
+          <input
+            type="search"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="Tìm nghề bạn tò mò…"
+            aria-label="Tìm kiếm nghề nghiệp"
+            maxLength={120}
+          />
+          <button type="submit">Tìm nghề</button>
+        </form>
       </div>
 
       <div className={styles.polaroidGrid}>
         {POLAROID_MOMENTS.map((item) => (
-          <Link key={item.caption} to={isAuthenticated ? item.to : paths.signup} className={styles.polaroidCard} data-polaroid="">
+          <Link key={item.caption} to={isAuthenticated || item.to.startsWith(paths.careers) ? item.to : paths.signup} className={styles.polaroidCard} data-polaroid="">
             <div className={styles.polaroidImgWrap}>
               <img src={item.img} alt={item.caption} decoding="async" />
             </div>
@@ -496,7 +494,7 @@ export function HomeFooter() {
         <details className={styles.faqItem}>
           <summary>Vì sao cần tạo tài khoản trước khi làm trắc nghiệm Holland?</summary>
           <p>
-            Tài khoản giúp lưu an toàn kết quả 36 câu hỏi, lịch sử các lần làm bài và kết nối trực tiếp hồ sơ Holland của bạn với phòng trò chuyện AIHN trên mọi thiết bị.
+            Tài khoản giúp lưu an toàn kết quả 36 câu hỏi và kết nối trực tiếp hồ sơ Holland của bạn với phòng trò chuyện AIHN trên mọi thiết bị. Tra cứu nghề thì không cần tài khoản.
           </p>
         </details>
         <details className={styles.faqItem}>

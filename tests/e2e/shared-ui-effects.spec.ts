@@ -26,7 +26,7 @@ test('RIASEC counters animate to saved values while exposing only the final acce
   })).toBe(true);
   await expect(counter).toHaveText('50%');
   await expect(counter.locator('span')).toHaveAttribute('aria-hidden', 'true');
-  await expect(scores).toContainText('50% · 4/8 câu Có');
+  await expect(scores).toContainText('50% · 4 câu');
   await expect(scores.getByRole('img', { name: '0%', exact: true })).toHaveCount(2);
   await expect(scores.locator('[aria-live]')).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -40,15 +40,15 @@ test('reduced motion counters update to the next attempt and leave no old score 
   await resultFixture(page, options);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/assessment/results/812');
-  await expect(page.getByRole('region', { name: 'Sáu nhóm sở thích' })).toContainText('50% · 4/8 câu Có');
-  const values = { R: 2, I: 0, A: 3, S: 0, E: 1, C: 0 };
+  await expect(page.getByRole('region', { name: 'Sáu nhóm sở thích' })).toContainText('75% · 8 câu');
+  const values = { R: 100, I: 0, A: 75, S: 0, E: 50, C: 0 };
   options.result = resultData(813, values, 'ARE');
   options.snapshot = snapshotData(813, values, { R: 2, I: 8, A: 4, S: 6, E: 2, C: 4 }, 'ARE');
   await page.evaluate(() => { history.pushState({}, '', '/assessment/results/813'); window.dispatchEvent(new PopStateEvent('popstate')); });
   await expect(page.getByRole('heading', { name: 'TopCode: ARE', exact: true })).toBeVisible();
   const scores = page.getByRole('region', { name: 'Sáu nhóm sở thích' });
-  await expect(scores).toContainText('100% · 2/2 câu Có');
-  await expect(scores).not.toContainText('4/8 câu Có');
+  await expect(scores).toContainText('100% · 2 câu');
+  await expect(scores).not.toContainText('75% · 8 câu');
   await expect(scores.getByRole('img', { name: '100%', exact: true })).toHaveText('100%');
 });
 

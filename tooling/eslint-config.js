@@ -9,6 +9,7 @@ import { dependencyRule } from './dependency-rule.js';
 
 const IGNORED_PATHS = [
   'legacy/**',
+  'archive/**',
   'design-reference/**',
   'node_modules/**',
   'dist/**',

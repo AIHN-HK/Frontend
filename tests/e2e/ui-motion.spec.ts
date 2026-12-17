@@ -1,22 +1,23 @@
 import { expect, test } from '@playwright/test';
 import { resultFixture } from './result.fixture';
 
-test('late snapshot bars reach their real targets and reduced motion preserves them', async ({ page }) => {
+test('score bars do not wait for the snapshot and reduced motion preserves them', async ({ page }) => {
   await resultFixture(page);
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release=resolve; });
   await page.route('**/api/v1/result/attempt/snapshots/812',async route => { await gate; await route.fallback(); });
   await page.goto('/assessment/results/812');
   await expect(page.getByText('TopCode: ISC',{exact:true})).toBeVisible();
-  await expect(page.locator('[data-ce-score-fill]')).toHaveCount(0);
-  release();
-  const fills = page.locator('[data-ce-score-fill]');
+  const fills = page.locator('[data-ce-score-fill]'), scores = page.getByRole('region', { name: 'Sáu nhóm sở thích' });
   await expect(fills).toHaveCount(6);
-  await expect.poll(() => fills.nth(1).evaluate(node => (node as HTMLElement).style.width)).toBe('50%');
+  await expect(scores).not.toContainText('câu');
+  release();
+  await expect(scores).toContainText('75% · 8 câu');
+  await expect.poll(() => fills.nth(1).evaluate(node => (node as HTMLElement).style.width)).toBe('75%');
   await page.emulateMedia({reducedMotion:'reduce'});
-  await expect(fills.nth(1)).toHaveAttribute('style', /width: 50%/);
+  await expect(fills.nth(1)).toHaveAttribute('style', /width: 75%/);
   await page.reload();
-  await expect(fills.nth(1)).toHaveAttribute('style', /width: 50%/);
+  await expect(fills.nth(1)).toHaveAttribute('style', /width: 75%/);
 });
 
 for (const width of [320,390,768,1024,1025,1440,1600]) {

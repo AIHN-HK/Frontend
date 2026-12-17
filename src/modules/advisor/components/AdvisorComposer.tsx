@@ -1,57 +1,55 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Button } from 'antd';
 import { browserDraftStorage, createAdvisorDraftStore } from '../model/advisor.draft';
-import { isBusy, validQuestion } from '../model/message.types';
+import { isBusy, MAX_QUESTION_LENGTH, validQuestion } from '../model/message.types';
 import type { AdvisorSnapshot } from '../model/message.types';
 import type { createAdvisorController } from '../model/advisor.socket';
-import type { useAdvisorQueries } from '../queries/advisor.queries';
 
 export function AdvisorComposer({
   ownerId,
-  sessionId,
   live,
-  hollandReady,
   initialPrompt,
   view,
   controller,
   messages,
 }: {
   ownerId: number;
-  sessionId: number | null;
   live: boolean;
-  hollandReady: boolean;
   initialPrompt?: string;
   view: AdvisorSnapshot;
   controller: ReturnType<typeof createAdvisorController>;
-  messages: ReturnType<typeof useAdvisorQueries>['messages'];
+  messages: {
+    /** Saved history is loaded, so a new question can be told apart from old ones. */
+    ready: boolean;
+    refreshing: boolean;
+    savedKeys: readonly string[];
+    refetch(): Promise<{ isSuccess: boolean }>;
+  };
 }) {
-  const store = createAdvisorDraftStore(ownerId, sessionId, browserDraftStorage());
+  const store = createAdvisorDraftStore(ownerId, browserDraftStorage());
   const draft = useSyncExternalStore(store.subscribe, store.read, store.read);
   const [checked, setChecked] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const seededPrompt = useRef(false);
 
   const busy = live && isBusy(view.phase);
-  const historical = sessionId !== null && !live;
   const canWrite =
     !view.authPending &&
     !draft.needsReview &&
     !draft.blocked &&
     !busy &&
-    (live
-      ? view.connection === 'ready' && messages.isSuccess && !messages.isFetching
-      : sessionId === null &&
-        hollandReady &&
-        (view.connection === 'idle' || view.connection === 'disconnected'));
+    messages.ready &&
+    !messages.refreshing &&
+    (view.connection === 'ready' || view.connection === 'idle' || view.connection === 'disconnected');
 
   useEffect(() => {
-    if (!initialPrompt || seededPrompt.current || historical) return;
+    if (!initialPrompt || seededPrompt.current) return;
     seededPrompt.current = true;
     const current = store.read();
     if (!current.content && !current.blocked && !current.needsReview) {
       store.write(initialPrompt, false);
     }
-  }, [historical, initialPrompt, store]);
+  }, [initialPrompt, store]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -83,7 +81,7 @@ export function AdvisorComposer({
           </p>
           <Button
             className="text-sm"
-            disabled={messages.isFetching || sessionId === null}
+            disabled={messages.refreshing}
             onClick={async () => {
               const result = await messages.refetch();
               setChecked(result.isSuccess);
@@ -105,77 +103,71 @@ export function AdvisorComposer({
         </div>
       )}
 
-      {historical ? (
-        <div className="advisor-historical-bar">
-          <span>Bạn đang xem lại cuộc trò chuyện đã lưu.</span>
-        </div>
-      ) : (
-        <form
-          className="advisor-composer-pill"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const active = store.read();
-            if (!canWrite || active.needsReview || active.blocked || !validQuestion(active.content)) return;
-            setChecked(false);
-            store.write('', false);
-            if (!controller.askOrConnect(active.content, messages.data?.map((item) => item.id) ?? [])) {
-              store.write(active.content, false);
+      <form
+        className="advisor-composer-pill"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const active = store.read();
+          if (!canWrite || active.needsReview || active.blocked || !validQuestion(active.content)) return;
+          setChecked(false);
+          store.write('', false);
+          if (!controller.askOrConnect(active.content, messages.savedKeys)) {
+            store.write(active.content, false);
+          }
+        }}
+      >
+        <label htmlFor="advisor-question" className="sr-only">
+          Câu hỏi của bạn
+        </label>
+        <textarea
+          ref={textareaRef}
+          id="advisor-question"
+          rows={1}
+          value={draft.content}
+          disabled={busy || draft.blocked}
+          placeholder="Hỏi AIHN về kết quả Holland, ngành học hay điều bạn đang băn khoăn…"
+          onChange={(event) => {
+            store.write(event.target.value, draft.needsReview);
+          }}
+          onFocus={(event) => {
+            event.currentTarget.scrollIntoView({ block: 'nearest' });
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              event.currentTarget.form?.requestSubmit();
             }
           }}
-        >
-          <label htmlFor="advisor-question" className="sr-only">
-            Câu hỏi của bạn
-          </label>
-          <textarea
-            ref={textareaRef}
-            id="advisor-question"
-            rows={1}
-            value={draft.content}
-            disabled={busy || draft.blocked}
-            placeholder="Hỏi AIHN về kết quả Holland, ngành học hay điều bạn đang băn khoăn…"
-            onChange={(event) => {
-              store.write(event.target.value, draft.needsReview);
-            }}
-            onFocus={(event) => {
-              event.currentTarget.scrollIntoView({ block: 'nearest' });
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
-            }}
-          />
-          {draft.content.length > 8000 && (
-            <p className="advisor-caption text-xs" role="alert">
-              Tối đa 8.000 ký tự.
-            </p>
+        />
+        {draft.content.length > MAX_QUESTION_LENGTH && (
+          <p className="advisor-caption text-xs" role="alert">
+            Tối đa {MAX_QUESTION_LENGTH.toLocaleString('vi-VN')} ký tự.
+          </p>
+        )}
+        <div className="advisor-composer-actions">
+          <span className="advisor-caption">
+            Enter để gửi · Shift+Enter xuống dòng · Hạn chế nhập thông tin cá nhân
+          </span>
+          {live && ['queued', 'streaming', 'stopping'].includes(view.phase) ? (
+            <button
+              type="button"
+              className="advisor-stop-btn"
+              disabled={view.phase === 'stopping' || view.authPending}
+              onClick={controller.stop}
+            >
+              {view.phase === 'stopping' ? 'Đang dừng…' : '■ Dừng'}
+            </button>
+          ) : (
+            <button
+              type="submit"
+              className="advisor-send-btn"
+              disabled={!canWrite || !validQuestion(draft.content)}
+            >
+              Gửi ↑
+            </button>
           )}
-          <div className="advisor-composer-actions">
-            <span className="advisor-caption">
-              Enter để gửi · Shift+Enter xuống dòng · Hạn chế nhập thông tin cá nhân
-            </span>
-            {live && ['queued', 'streaming', 'stopping'].includes(view.phase) ? (
-              <button
-                type="button"
-                className="advisor-stop-btn"
-                disabled={view.phase === 'stopping' || view.authPending}
-                onClick={controller.stop}
-              >
-                {view.phase === 'stopping' ? 'Đang dừng…' : '■ Dừng'}
-              </button>
-            ) : (
-              <button
-                type="submit"
-                className="advisor-send-btn"
-                disabled={!canWrite || !validQuestion(draft.content)}
-              >
-                Gửi ↑
-              </button>
-            )}
-          </div>
-        </form>
-      )}
+        </div>
+      </form>
     </div>
   );
 }

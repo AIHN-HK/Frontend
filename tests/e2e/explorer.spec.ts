@@ -92,7 +92,7 @@ test('slow obsolete source response cannot replace the newer query', async ({ pa
     if (obsolete) settled();
   });
   await page.goto(`${preview}?q=phan+mem&category=data`);
-  await expect(page.getByRole('status')).toContainText('Đang tải');
+  await expect(page.getByText('Đang tải dữ liệu mẫu…', { exact: true })).toBeVisible();
   await page.getByRole('searchbox').fill('du lieu');
   await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
   await expect(page.getByRole('article')).toHaveCount(2);
@@ -221,7 +221,7 @@ test('runtime catalog ignores late search responses and invalid source records',
     await route.fulfill({ json: { data: { items: [{ ...sourceCareer, title: q === 'old' ? 'Obsolete career' : 'Current career', sourceUrl: q === 'invalid' ? 'https://example.com/fake' : sourceCareer.sourceUrl }], total: 1, page: 1, limit: 12 } } });
   });
   await page.goto('/careers?q=old');
-  await expect(page.getByRole('status')).toContainText('Đang tải');
+  await expect(page.getByText('Đang tải thông tin nghề…', { exact: true })).toBeVisible();
   await page.getByRole('searchbox').fill('new');
   await page.getByRole('searchbox').press('Enter');
   await expect(page.getByRole('heading', { name: 'Current career' })).toBeVisible();

@@ -21,7 +21,7 @@ import {
 } from '../../queries/assessment.queries';
 import { riasecCodes } from '../../model/assessment.types';
 import type { AssessmentAnalysisItem, RiasecCode } from '../../model/assessment.types';
-import { formatAttemptLabel, parseAttemptId, riasecGroups } from '../model/result.model';
+import { parseAttemptId, riasecGroups } from '../model/result.model';
 import { useResultEntrance } from '../components/useResultEntrance';
 import styles from './AssessmentResultPage.module.css';
 
@@ -144,7 +144,7 @@ export function AssessmentResultPage() {
           </div>
           <h1 className={styles['ar-archetype-title']}>TopCode: {ready.topCode}</h1>
           <p className={styles['ar-archetype-desc']}>
-            Kết quả của {formatAttemptLabel(ready.attemptId, ready.attemptNumber, true)}. Các lựa chọn Có phản ánh những hoạt động bạn hứng thú, làm điểm tựa để trò chuyện cùng AIHN.
+            Điểm mỗi nhóm cho biết mức bạn yêu thích các hoạt động thuộc nhóm đó, làm điểm tựa để trò chuyện cùng AIHN.
           </p>
           <div className={styles.metadata}>
             {normalization && <span>{normalization.totalQuestions} câu hỏi</span>}
@@ -154,33 +154,28 @@ export function AssessmentResultPage() {
 
         <section className={styles.scoresCard} aria-label="Sáu nhóm sở thích" data-result-enter="">
           <div className={styles['ar-scores-section']}>
-            <h2 className={styles['ar-section-title']}>Điểm sáu nhóm Holland</h2>
+            <h2 className={styles['ar-section-title']}>Điểm sáu nhóm Holland (%)</h2>
             <div className={styles['ar-score-list']}>
               {riasecCodes.map((code) => {
-                const percentage = normalization?.percentages[code] ?? null;
-                const label = normalization
-                  ? percentage === null
-                    ? 'Không có câu hỏi'
-                    : `${Math.round(percentage)}% · ${ready.scores[code]}/${normalization.counts[code]} câu Có`
-                  : `${ready.scores[code]} điểm`;
-                const content = normalization ? (
-                  percentage === null ? (
-                    label
-                  ) : (
-                    <>
-                      <CountUp value={Math.round(percentage)} suffix="%" /> · {ready.scores[code]}/
-                      {normalization.counts[code]} câu Có
-                    </>
-                  )
+                // Scores are already percentages; the snapshot only tells how many answers they rest on.
+                const answered = normalization?.answered[code];
+                const unknown = answered === 0;
+                const note = answered === undefined ? '' : ` · ${answered} câu`;
+                const label = unknown ? 'Chưa rõ' : `${ready.scores[code]}%${note}`;
+                const content = unknown ? (
+                  label
                 ) : (
-                  <CountUp value={ready.scores[code]} suffix=" điểm" />
+                  <>
+                    <CountUp value={ready.scores[code]} suffix="%" />
+                    {note}
+                  </>
                 );
                 return (
                   <RiasecBar
                     key={code}
                     code={code}
                     label={`${riasecGroups[code].name} (${riasecGroups[code].english})`}
-                    percentage={percentage}
+                    percentage={unknown ? null : ready.scores[code]}
                     valueLabel={label}
                     valueContent={content}
                   />

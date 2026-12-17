@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 export const resultCodes = ['R', 'I', 'A', 'S', 'E', 'C'] as const;
 type FixtureScores = Record<(typeof resultCodes)[number], number>;
-const scores = { R: 0, I: 4, A: 1, S: 3, E: 0, C: 2 };
+/** Percentages, as the server stores them; S is 15 of 24 points, rounded. */
+const scores = { R: 0, I: 75, A: 25, S: 63, E: 0, C: 50 };
 export function resultData(id = 812, values: FixtureScores = scores, topCode = 'ISC') {
   const ranked = resultCodes
     .map((type) => ({ type, score: values[type]! }))
@@ -28,19 +29,20 @@ export function snapshotData(
   topCode = 'ISC',
 ) {
   let questionId = 0;
-  const questions = resultCodes.flatMap((type) =>
-    Array.from({ length: counts[type] ?? 0 }, (_, index) => ({
-      id: ++questionId,
-      type,
-      content: `Câu hỏi ${type}`,
-      dimension: 'INTEREST',
-      answerValue: index < values[type]! ? 1 : 0,
-    })),
-  );
+  const questions = resultCodes.flatMap((type) => {
+    const count = counts[type] ?? 0;
+    let points = Math.round((values[type] * count * 4) / 100);
+    return Array.from({ length: count }, () => {
+      const answerValue: number | null = Math.min(4, points);
+      points -= answerValue;
+      return { id: ++questionId, type, content: `Câu hỏi ${type}`, dimension: 'INTEREST', answerValue: answerValue as number | null };
+    });
+  });
   return {
     id: 1,
     attemptId: id,
     snapshot: {
+      scale: 'likert5',
       result: {
         scoreR: values.R,
         scoreI: values.I,
@@ -82,6 +84,8 @@ export type ResultOptions = {
   long?: boolean;
   zero?: boolean;
   workflow?: boolean;
+  /** Whether the student already has a finished attempt; defaults to true. */
+  completed?: boolean;
 };
 export async function resultFixture(page: Page, options: ResultOptions = {}) {
   const calls: { path: string; method: string; body: unknown }[] = [];
@@ -118,7 +122,7 @@ export async function resultFixture(page: Page, options: ResultOptions = {}) {
       values = options.zero
         ? { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 }
         : options.workflow
-          ? { R: 0, I: 1, A: 0, S: 1, E: 0, C: 1 }
+          ? { R: 0, I: 100, A: 0, S: 100, E: 0, C: 100 }
           : scores;
     let status = 200,
       data: unknown = { id: options.owner ?? 71, fullname: `Học sinh ${options.owner ?? 71}`, role: 'USER' };
@@ -152,10 +156,10 @@ export async function resultFixture(page: Page, options: ResultOptions = {}) {
       };
     if (path.endsWith('/history-by-user'))
       data = {
-        formattedHistory: [
+        formattedHistory: options.completed === false ? [] : [
           {
             attemptId: 812,
-            finishAt: '14/10/2026',
+            finishAt: '2026-10-14T07:00:00.000Z',
             analyzeType: 'NORMAL',
             primaryAnalyze: { code: 'ISC', title: 'Phân tích', description: 'Mô tả từ lịch sử' },
           },
@@ -178,9 +182,10 @@ export async function resultFixture(page: Page, options: ResultOptions = {}) {
       { id: 22, type: 'S', dimension: 'INTEREST', content: 'Bạn thích giúp đỡ?' },
       { id: 33, type: 'C', dimension: 'INTEREST', content: 'Bạn thích sắp xếp?' },
     ];
-    if (path.endsWith('/submit-v2')) {
+    if (path.endsWith('/answer/submit')) {
       status = 201;
       data = { attemptId: 812, score: values, topCode: 'ISC' };
+      options.completed = true;
     }
     try {
       await route.fulfill({

@@ -226,44 +226,35 @@
   color: var(--tlb-cobalt, #0000ff);
 }
 
-.attemptListDetails {
-  border-top: 1px solid var(--tlb-line, #e0e5ee);
-  padding-top: 12px;
-}
-
-.attemptListDetails summary {
-  font-family: var(--font-family-mono);
-  font-size: 0.8125rem;
-  color: var(--tlb-ink-soft, #4a5467);
+.page .restart {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--tlb-ink-muted, #737e94);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
-.attemptList {
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-
-.attemptList a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 40px;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: var(--tlb-subtle-bg, #f7f8fa);
-  font-size: 0.875rem;
+.page .restart:hover {
   color: var(--tlb-ink, #202a40);
-  text-decoration: none;
-  transition: background-color 0.2s var(--tlb-ease), color 0.2s var(--tlb-ease);
 }
 
-.attemptList a:hover {
-  background: rgba(0, 0, 255, 0.06);
-  color: var(--tlb-cobalt, #0000ff);
+.dialogText {
+  text-align: left;
+}
+
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.dialogError {
+  color: var(--error, #b42318);
 }
 
 /* Active Quiz Stage */
@@ -353,7 +344,7 @@
 .choices {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
+  gap: 8px;
 }
 
 .choice {
@@ -364,8 +355,8 @@
   gap: 16px;
   width: 100%;
   min-width: 0;
-  min-height: 62px;
-  padding: 16px 20px;
+  min-height: 54px;
+  padding: 9px 18px;
   border: 1.5px solid var(--tlb-line, #e0e5ee);
   border-radius: 16px;
   background: #ffffff;
@@ -383,6 +374,10 @@
 .choice:has(:focus-visible) {
   outline: 2px solid var(--tlb-cobalt, #0000ff);
   outline-offset: 3px;
+}
+
+.choice.unknown {
+  border-style: dashed;
 }
 
 .choice.selected {
@@ -623,7 +618,7 @@
     padding: 8px 0 22px;
   }
   .choice {
-    padding: 14px 16px;
+    padding: 8px 14px;
   }
   .secondaryRow {
     flex-direction: column;

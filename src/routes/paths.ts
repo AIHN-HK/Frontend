@@ -9,7 +9,6 @@ export const paths = {
   assessmentResults: '/assessment/results',
   assessmentResult: (id: string | number) => `/assessment/results/${encodeURIComponent(id)}`,
   advisor: '/advisor',
-  advisorSession: (id: string | number) => `/advisor?sessionId=${encodeURIComponent(id)}`,
   careers: '/careers',
   career: (id: string | number) => `/careers/${encodeURIComponent(id)}`,
   settings: '/settings',

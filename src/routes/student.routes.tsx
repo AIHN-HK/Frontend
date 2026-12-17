@@ -5,6 +5,24 @@ import { paths } from './paths';
 
 export const studentRoutes: RouteObject[] = [
   {
+    // The career catalog is open to guests.
+    lazy: async () => ({ Component: (await import('./CareerWorkspaceRoute')).CareerWorkspaceRoute }),
+    children: [
+      {
+        path: paths.careers,
+        lazy: async () => ({
+          Component: (await import('@/modules/career-platform/pages/CareerCatalogPage')).CareerCatalogPage,
+        }),
+      },
+      {
+        path: '/careers/:careerId',
+        lazy: async () => ({
+          Component: (await import('@/modules/career-platform/pages/CareerRuntimeDetailPage')).CareerRuntimeDetailPage,
+        }),
+      },
+    ],
+  },
+  {
     Component: RequireSession,
     children: [
       {
@@ -30,18 +48,6 @@ export const studentRoutes: RouteObject[] = [
             path: paths.advisor,
             lazy: async () => ({
               Component: (await import('@/modules/advisor/pages/AdvisorPage')).AdvisorPage,
-            }),
-          },
-          {
-            path: paths.careers,
-            lazy: async () => ({
-              Component: (await import('@/modules/career-platform/pages/CareerCatalogPage')).CareerCatalogPage,
-            }),
-          },
-          {
-            path: '/careers/:careerId',
-            lazy: async () => ({
-              Component: (await import('@/modules/career-platform/pages/CareerRuntimeDetailPage')).CareerRuntimeDetailPage,
             }),
           },
           {

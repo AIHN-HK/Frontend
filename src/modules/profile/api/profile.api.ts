@@ -1,5 +1,5 @@
 import type { AxiosInstance } from 'axios';
-import { ApiError } from '@/shared/api/api-error';
+import { AI_REQUEST_TIMEOUT_MS, ApiError } from '@/shared/api/api-error';
 import type { Profile, ProfilePatch } from '../model/profile.types';
 
 function parseProfile(value: unknown): Profile {
@@ -37,7 +37,7 @@ export async function updateProfile(http: AxiosInstance, input: ProfilePatch, si
 }
 
 export async function deleteAccount(http: AxiosInstance, password: string, signal?: AbortSignal): Promise<void> {
-  const response = await http.delete<unknown>('/api/v1/users/me', { data: { password }, signal });
+  const response = await http.delete<unknown>('/api/v1/users/me', { data: { password }, signal, timeout: AI_REQUEST_TIMEOUT_MS });
   if (response.status !== 200 && response.status !== 204) {
     throw new ApiError('http', 'Chưa xóa được tài khoản. Bạn thử lại nhé.', response.status);
   }
