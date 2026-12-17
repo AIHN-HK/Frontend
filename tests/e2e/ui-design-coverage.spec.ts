@@ -30,11 +30,11 @@ const screens:Screen[]=[
   {source:'screens/advisor.html',route:'/advisor',title:/Hỏi AIHN/,setup:advisorFixture},
   {source:'screens/history.html',route:'/history',title:/Lịch sử của bạn/,setup:historyFixture,ready:page=>expect(page.getByRole('article',{name:'Lần làm #812',exact:true})).toBeVisible()},
   {source:'screens/settings.html',route:'/settings',title:/Cài đặt/,setup:student},
-  {source:'admin/overview.html',route:'/admin',title:/Tổng quan hệ thống/,setup:adminFixture,ready:page=>expect(page.getByTestId('count-students')).toHaveText('3')},
-  {source:'admin/questions.html',route:'/admin/questions',title:/Ngân hàng câu hỏi Holland/,setup:questionsFixture,ready:page=>expect(page.getByText('Tôi thích tìm hiểu máy móc',{exact:true})).toBeVisible()},
-  {source:'admin/scoring-config.html',route:'/admin/scoring',title:/Thứ tự ưu tiên Holland/,setup:scoringFixture,ready:page=>expect(page.getByRole('button',{name:/Lưu/})).toBeVisible()},
-  {source:'admin/careers.html',route:'/admin/careers',title:/Dữ liệu nghề/,setup:page=>careerPlatformFixture(page,{admin:true}),ready:page=>expect(page.getByRole('heading',{name:'Software Developers',exact:true})).toBeVisible()},
-  {source:'admin/students.html',route:'/admin/students',title:/Quản lý học sinh/,setup:studentsFixture,ready:page=>expect(page.getByRole('link',{name:'Học sinh 100',exact:true})).toBeVisible()},
+  {source:'admin/overview.html',route:'/admin',title:/^Tổng quan$/,setup:adminFixture,ready:page=>expect(page.getByTestId('count-students')).toHaveText('3')},
+  {source:'admin/questions.html',route:'/admin/questions',title:/Trắc nghiệm Holland/,setup:questionsFixture,ready:page=>expect(page.getByText('Tôi thích tìm hiểu máy móc',{exact:true})).toBeVisible()},
+  {source:'admin/scoring-config.html',route:'/admin/scoring',title:/Trắc nghiệm Holland/,setup:scoringFixture,ready:page=>expect(page.getByRole('button',{name:/Lưu/})).toBeVisible()},
+  {source:'admin/careers.html',route:'/admin/careers',title:/Dữ liệu nghề/,setup:page=>careerPlatformFixture(page,{admin:true}),ready:page=>expect(page.getByRole('rowheader',{name:'Software Developers',exact:true})).toBeVisible()},
+  {source:'admin/students.html',route:'/admin/students',title:/^Học sinh$/,setup:studentsFixture,ready:page=>expect(page.getByRole('link',{name:'Học sinh 100',exact:true})).toBeVisible()},
   {source:'admin/student-detail.html',route:'/admin/students/100',title:/Học sinh 100/,setup:studentDetailFixture},
 ];
 async function capture(page:Page,key:string) {

@@ -3,12 +3,21 @@ import { z } from 'zod';
 import { ApiError } from '@/shared/api/api-error';
 import { useAdminDraft } from '../../model/useAdminDraft';
 import { useAdminCommand } from '../../api/useAdminCommand';
+import { riasecCodes, riasecLabels } from '../../model/riasec';
 import {
+  dimensionLabels,
   questionInputSchema,
   questionDraftSchema,
   questionRecordSchema,
   type QuestionRecord,
 } from '../model/question.schema';
+const answerLabels = ['Rất không thích', 'Không thích', 'Bình thường', 'Thích', 'Rất thích', 'Không rõ'];
+
+// The editor can open far from the button that was pressed, so bring it into view.
+function focusEditor(section: HTMLElement | null) {
+  section?.querySelector('textarea')?.focus();
+}
+
 export function QuestionForm({
   item,
   locked,
@@ -30,9 +39,10 @@ export function QuestionForm({
     [notice, setNotice] = useState(''),
     [error, setError] = useState('');
   return (
-    <section className="admin-panel">
-      <h2>{item ? `Sửa câu hỏi #${item.id}` : 'Câu hỏi mới'}</h2>
+    <section className="adm-card" ref={focusEditor}>
+      <h2>{item ? 'Sửa câu hỏi' : 'Câu hỏi mới'}</h2>
       <form
+        className="adm-form"
         onSubmit={async (event) => {
           event.preventDefault();
           if (command.busy || draft.review || locked) return;
@@ -76,7 +86,7 @@ export function QuestionForm({
             onChange={(e) => draft.edit({ ...draft.input, content: e.target.value })}
           />
         </label>
-        <div className="admin-form-grid">
+        <div className="adm-fields">
           <label>
             Nhóm RIASEC
             <select
@@ -86,8 +96,10 @@ export function QuestionForm({
                 draft.edit({ ...draft.input, type: questionInputSchema.shape.type.parse(e.target.value) })
               }
             >
-              {['R', 'I', 'A', 'S', 'E', 'C'].map((code) => (
-                <option key={code}>{code}</option>
+              {riasecCodes.map((code) => (
+                <option key={code} value={code}>
+                  {code}, {riasecLabels[code]}
+                </option>
               ))}
             </select>
           </label>
@@ -103,14 +115,33 @@ export function QuestionForm({
                 })
               }
             >
-              <option value="PERSONA">Tôi là người</option>
-              <option value="ABILITY">Tôi có thể</option>
-              <option value="INTEREST">Tôi thích</option>
+              {Object.entries(dimensionLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
             </select>
           </label>
         </div>
-        {error && <p role="alert">{error}</p>}
-        {notice && <p role="status">{notice}</p>}
+        <div className="adm-hint adm-hint-block">
+          <span className="adm-note">Học sinh sẽ thấy</span>
+          <strong>{draft.input.content.trim() || 'Nội dung câu hỏi'}</strong>
+          <div className="adm-scale">
+            {answerLabels.map((label) => (
+              <span key={label}>{label}</span>
+            ))}
+          </div>
+        </div>
+        {error && (
+          <p className="adm-alert" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p className="adm-success" role="status">
+            {notice}
+          </p>
+        )}
         {!draft.stored && (
           <p role="alert">Chưa lưu được bản nháp. Giữ trang mở để tránh mất nội dung.</p>
         )}
@@ -132,7 +163,7 @@ export function QuestionForm({
             </button>
           </>
         )}
-        <div className="admin-toolbar">
+        <div className="adm-actions">
           <button className="btn btn-primary" disabled={locked || draft.review || command.busy}>
             Lưu câu hỏi
           </button>

@@ -24,3 +24,12 @@ it('returns to the latest Holland result or advisor after login', () => {
   expect(postLoginPath(user, '/assessment/results')).toBe('/assessment/results');
   expect(postLoginPath(user, '/advisor?prompt=hello')).toBe('/advisor?prompt=hello');
 });
+
+it('returns an admin to the knowledge page they asked for, and never sends a student there', () => {
+  const admin = { ...user, role: 'ADMIN' as const };
+  for (const target of ['/admin/knowledge', '/admin/knowledge/new', '/admin/knowledge/65f0c1']) {
+    expect(postLoginPath(admin, target)).toBe(target);
+    expect(postLoginPath(user, target)).toBe('/advisor');
+  }
+  expect(postLoginPath(admin, '/admin/knowledge/a/b')).toBe('/admin');
+});

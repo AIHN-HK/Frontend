@@ -15,12 +15,13 @@ export function PriorityEditor({
     [error, setError] = useState(''),
     [notice, setNotice] = useState('');
   return (
-    <section className="admin-panel">
+    <section className="adm-card">
       <h2>Ưu tiên khi đồng điểm</h2>
       <p>
         Sáu nhóm được lưu cùng lúc. Đối chiếu trước khi lưu. Thay đổi chỉ áp dụng cho kết quả mới.
       </p>
       <form
+        className="adm-form"
         onSubmit={async (e) => {
           e.preventDefault();
           if (draft.review || command.busy) return;
@@ -55,7 +56,7 @@ export function PriorityEditor({
           }
         }}
       >
-        <div className="admin-form-grid">
+        <div className="adm-fields">
           {draft.input.map((row, i) => (
             <label key={row.type}>
               Ưu tiên {row.type}
@@ -78,8 +79,8 @@ export function PriorityEditor({
             </label>
           ))}
         </div>
-        {error && <p role="alert">{error}</p>}
-        {notice && <p role="status">{notice}</p>}
+        {error && <p className="adm-alert" role="alert">{error}</p>}
+        {notice && <p className="adm-success" role="status">{notice}</p>}
         {!draft.stored && <p role="alert">Chưa lưu được bản nháp trên thiết bị.</p>}
         {draft.review && (
           <>
@@ -107,9 +108,11 @@ export function PriorityEditor({
             </button>
           </>
         )}
-        <button className="btn btn-primary" disabled={draft.review || command.busy}>
-          Lưu thứ tự ưu tiên
-        </button>
+        <div>
+          <button className="btn btn-primary" disabled={draft.review || command.busy}>
+            Lưu thứ tự ưu tiên
+          </button>
+        </div>
       </form>
     </section>
   );

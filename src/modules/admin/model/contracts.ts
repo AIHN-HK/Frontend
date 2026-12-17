@@ -27,3 +27,12 @@ export const overviewSchema = z.object({
     }),
   ),
 });
+/** Proposed `GET /api/v1/admin/services`: whether Backend, AI-Service, ETL and OpenAI can be used. */
+export const servicesSchema = z.array(
+  z.object({
+    key: z.string(),
+    label: z.string(),
+    status: z.enum(['up', 'down']),
+    detail: z.string().nullable().optional(),
+  }),
+);

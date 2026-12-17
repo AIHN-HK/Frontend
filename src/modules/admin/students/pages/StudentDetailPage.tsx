@@ -1,174 +1,178 @@
-import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
+import { useParams, useSearchParams } from 'react-router';
 import { z } from 'zod';
-import { Link, useParams, useSearchParams } from 'react-router';
 import { paths } from '@/routes/paths';
 import { ApiError } from '@/shared/api/api-error';
-import { AsyncState } from '@/shared/ui/AsyncState';
+import { formatVietnamDateTime } from '@/shared/format/vietnam-time';
 import { useAdminQuery } from '../../api/admin.api';
-import { resultSchema, idSchema } from '../../model/contracts';
 import { AdminDataState } from '../../components/AdminDataState';
-import { studentSchema, readStudentId, readListParams, writeListParams } from '../model/student.types';
-import { Pagination } from '../components/Pagination';
-import '../../components/admin-pages.css';
-const genderLabels: Record<string, string> = {
-  MALE: 'Nam',
-  FEMALE: 'Nữ',
-  OTHER: 'Khác',
-};
+import { AdminHeading, BackLink } from '../../components/AdminHeading';
+import { Pagination } from '../../components/Pagination';
+import { idSchema, resultSchema } from '../../model/contracts';
+import { formatVietnamDate } from '../../model/format';
+import { riasecCodes, riasecLabels } from '../../model/riasec';
+import { readListParams, readStudentId, studentSchema, writeListParams } from '../model/student.types';
+
+const genderLabels: Record<string, string> = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' };
+const attemptSchema = z.object({
+  id: idSchema,
+  finishAt: z.string(),
+  totalQuestions: z.number().int().nonnegative(),
+  result: resultSchema,
+});
 const attemptsSchema = z.object({
-  items: z.array(
-    z.object({
-      id: idSchema,
-      finishAt: z.string(),
-      totalQuestions: z.number().int().nonnegative(),
-      result: resultSchema,
-    }),
-  ),
+  items: z.array(attemptSchema),
   page: z.number().int().positive(),
   limit: z.number().int().positive(),
   total: z.number().int().nonnegative(),
 });
+
+function AttemptMeta({ attempt }: { attempt: z.infer<typeof attemptSchema> }) {
+  return (
+    <span className="adm-note">
+      {formatVietnamDateTime(attempt.finishAt)} · {attempt.totalQuestions} câu
+    </span>
+  );
+}
+
+function ResultBars({ result }: { result: z.infer<typeof resultSchema> }) {
+  const scores = riasecCodes
+    .map((code) => ({ code, score: result[`score${code}`] }))
+    .sort((a, b) => b.score - a.score);
+  return (
+    <ul className="adm-bars">
+      {scores.map(({ code, score }) => (
+        <li key={code} data-code={code}>
+          <span className="adm-code">{riasecLabels[code]}</span>
+          <span className="adm-track" aria-hidden="true">
+            <span style={{ width: `${Math.min(100, Math.max(0, score))}%` }} />
+          </span>
+          <output>{score}%</output>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function StudentDetailPage() {
-  const { studentId } = useParams(),
-    id = readStudentId(studentId),
-    [params, setParams] = useSearchParams(),
-    pageNumber = readListParams(params).page,
-    list = writeListParams(readListParams(new URLSearchParams(params.get('list') ?? ''))),
-    schema = z
+  const { studentId } = useParams();
+  const id = readStudentId(studentId);
+  const [params, setParams] = useSearchParams();
+  const pageNumber = readListParams(params).page;
+  const list = writeListParams(readListParams(new URLSearchParams(params.get('list') ?? '')));
+  const query = useAdminQuery(
+    ['student', id, pageNumber],
+    `/api/v1/admin/students/${id ?? 0}?page=${pageNumber}&limit=20`,
+    z
       .object({ student: studentSchema, attempts: attemptsSchema })
       .refine((data) => data.student.id === id, 'Unexpected student ID'),
-    query = useAdminQuery(
-      ['student', id, pageNumber],
-      `/api/v1/admin/students/${id ?? 0}?page=${pageNumber}&limit=20`,
-      schema,
-      id !== null,
-    );
-  const back = (
-    <Link className="btn btn-secondary" to={`${paths.adminStudents}?${list}`}>
-      Danh sách học sinh
-    </Link>
+    { enabled: id !== null },
   );
-  if (id === null)
+  const back = { to: `${paths.adminStudents}?${list}`, label: 'Danh sách học sinh' };
+  const missing =
+    id === null
+      ? 'Mã học sinh không hợp lệ'
+      : query.error instanceof ApiError && query.error.status === 404
+        ? 'Không tìm thấy học sinh'
+        : null;
+  if (missing)
     return (
-      <div className="admin-page">
-        {back}
-        <AsyncState state="unavailable" title="Mã học sinh không hợp lệ" />
-      </div>
-    );
-  if (query.error instanceof ApiError && query.error.status === 404)
-    return (
-      <div className="admin-page">
-        {back}
-        <AsyncState state="empty" title="Không tìm thấy học sinh" />
+      <div className="adm-page">
+        <BackLink {...back} />
+        <section className="async-state">
+          <h1>{missing}</h1>
+        </section>
       </div>
     );
   return (
-    <div className="admin-page">
-      {back}
+    <div className="adm-page">
+      {!query.data && <BackLink {...back} />}
       <AdminDataState query={query}>
-        {(data) => (
-          <>
-            <header className="admin-panel">
-              <h1>{data.student.fullname}</h1>
-              <p>
-                Học sinh #{data.student.id} · Đăng ký{' '}
-                {new Date(data.student.createdAt).toLocaleDateString('vi-VN', {
-                  timeZone: 'Asia/Ho_Chi_Minh',
-                })}
-              </p>
-            </header>
-            <section className="admin-panel">
-              <h2>Thông tin tài khoản</h2>
-              <dl className="admin-form-grid">
-                {[
-                  ['Email', data.student.email],
-                  ['Điện thoại', data.student.phone],
-                  ['Địa chỉ', data.student.address],
-                  ['Lớp', data.student.class],
-                  ['Giới tính', data.student.gender ? (genderLabels[data.student.gender] ?? data.student.gender) : null],
-                  [
-                    'Ngày sinh',
-                    new Date(data.student.yob).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }),
-                  ],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd style={{ margin: '8px 0' }}>{value ?? 'Chưa cung cấp'}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p>Quản trị chưa xem được GPA, kỹ năng, sở thích và mức hoàn thiện hồ sơ.</p>
-            </section>
-            <section className="admin-panel">
-              <h2>Kết quả Holland</h2>
-              <p>
-                {data.attempts.total} lần làm · Trang {data.attempts.page}/
-                {Math.max(1, Math.ceil(data.attempts.total / data.attempts.limit))}
-              </p>
-              {data.attempts.items.length ? (
-                <div className="admin-table-scroll" role="region" aria-label="Kết quả Holland" tabIndex={0}>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Lần làm</th>
-                        <th>Hoàn thành</th>
-                        <th>TopCode</th>
-                        <th>Số câu</th>
-                        <th>Điểm từng nhóm</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.attempts.items.map((attempt) => (
-                        <tr key={attempt.id}>
-                          <td>#{attempt.id}</td>
-                          <td>
-                            {formatVietnamDateTime(attempt.finishAt)}
-                          </td>
-                          <td>{attempt.result.topCode}</td>
-                          <td>{attempt.totalQuestions}</td>
-                          <td>
-                            <details>
-                              <summary style={{ minHeight: 44, cursor: 'pointer' }}>Xem điểm gốc</summary>
-                              <dl>
-                                {(['R', 'I', 'A', 'S', 'E', 'C'] as const).map((code) => (
-                                  <div key={code}>
-                                    <dt>{code}</dt>
-                                    <dd>{attempt.result[`score${code}`]}</dd>
-                                  </div>
-                                ))}
-                              </dl>
-                            </details>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p>Chưa có bài trắc nghiệm hoàn thành.</p>
-              )}
-              <Pagination
-                page={data.attempts.page}
-                limit={data.attempts.limit}
-                total={data.attempts.total}
-                busy={query.isFetching}
-                onPage={(page) => {
-                  const next = new URLSearchParams(params);
-                  next.set('page', String(page));
-                  setParams(next);
-                }}
+        {({ student, attempts }) => {
+          // Newest first: only the first page starts with the current result.
+          const latest = attempts.page === 1 ? attempts.items[0] : undefined;
+          const earlier = latest ? attempts.items.slice(1) : attempts.items;
+          return (
+            <>
+              <AdminHeading
+                back={back}
+                title={student.fullname}
+                description={attempts.total ? 'Đã làm trắc nghiệm Holland.' : 'Chưa làm trắc nghiệm Holland.'}
               />
-            </section>
-            <section className="admin-panel">
-              <h2>Gợi ý nghề và hội thoại</h2>
-              <p>Quản trị chưa xem được gợi ý nghề, hội thoại và lộ trình.</p>
-            </section>
-            <section className="admin-panel">
-              <h2>Hỗ trợ và báo cáo</h2>
-              <p>Chưa hỗ trợ gửi yêu cầu, xuất PDF hoặc cấp quyền làm lại bài.</p>
-            </section>
-          </>
-        )}
+              <div className="adm-columns">
+                <div className="adm-stack">
+                  {latest && (
+                    <section className="adm-card">
+                      <div className="adm-card-head">
+                        <h2>Kết quả Holland: {latest.result.topCode}</h2>
+                        <AttemptMeta attempt={latest} />
+                      </div>
+                      <ResultBars result={latest.result} />
+                    </section>
+                  )}
+                  {earlier.length > 0 && (
+                    <section className="adm-card">
+                      <h2>Các lần làm trước</h2>
+                      <ul className="adm-rows">
+                        {earlier.map((attempt) => (
+                          <li key={attempt.id}>
+                            <details className="adm-more">
+                              <summary>
+                                <span>{attempt.result.topCode}</span>
+                                <AttemptMeta attempt={attempt} />
+                              </summary>
+                              <ResultBars result={attempt.result} />
+                            </details>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  {!attempts.items.length && (
+                    <section className="adm-card">
+                      <h2>Kết quả Holland</h2>
+                      <p>Chưa có bài trắc nghiệm hoàn thành.</p>
+                    </section>
+                  )}
+                  {attempts.total > attempts.limit && (
+                    <footer className="adm-pager">
+                      <span>{attempts.total} lần làm</span>
+                      <Pagination
+                        page={attempts.page}
+                        limit={attempts.limit}
+                        total={attempts.total}
+                        busy={query.isFetching}
+                        onPage={(page) => {
+                          const next = new URLSearchParams(params);
+                          next.set('page', String(page));
+                          setParams(next);
+                        }}
+                      />
+                    </footer>
+                  )}
+                </div>
+                <section className="adm-card">
+                  <h2>Thông tin tài khoản</h2>
+                  <dl className="adm-facts">
+                    {[
+                      ['Email', student.email],
+                      ['Lớp', student.class],
+                      ['Điện thoại', student.phone],
+                      ['Địa chỉ', student.address],
+                      ['Giới tính', student.gender ? (genderLabels[student.gender] ?? student.gender) : null],
+                      ['Ngày sinh', formatVietnamDate(student.yob)],
+                      ['Đăng ký', formatVietnamDate(student.createdAt)],
+                    ].map(([label, value]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value ?? 'Chưa cung cấp'}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              </div>
+            </>
+          );
+        }}
       </AdminDataState>
     </div>
   );

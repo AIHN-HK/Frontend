@@ -11,11 +11,33 @@ export const studentNavigation: NavigationItem[] = [
   { label: 'Cài đặt', path: paths.settings, icon: 'settings', group: 'Tài khoản' },
 ];
 
-export const adminNavigation: NavigationItem[] = [
-  { label: 'Tổng quan', path: paths.admin, icon: 'home', group: 'Quản trị hệ thống' },
-  { label: 'Ngân hàng câu hỏi', path: paths.adminQuestions, icon: 'library', group: 'Trắc nghiệm Holland' },
-  { label: 'Cấu hình chấm điểm', path: paths.adminScoring, icon: 'compass', group: 'Trắc nghiệm Holland' },
-  { label: 'Nội dung Holland', path: paths.adminHollandContent, icon: 'library', group: 'Trắc nghiệm Holland' },
-  { label: 'Dữ liệu nghề nghiệp', path: paths.adminCareers, icon: 'search', group: 'Dữ liệu & Người dùng' },
-  { label: 'Quản lý học sinh', path: paths.adminStudents, icon: 'user', group: 'Dữ liệu & Người dùng' },
+export type AdminNavigationItem = {
+  label: string;
+  path: string;
+  icon: IconName;
+  group: string;
+  isActive(pathname: string): boolean;
+};
+
+const under = (path: string) => (pathname: string) => pathname === path || pathname.startsWith(`${path}/`);
+
+export const adminNavigation: AdminNavigationItem[] = [
+  { label: 'Tổng quan', path: paths.admin, icon: 'home', group: '', isActive: (pathname) => pathname.replace(/\/$/, '') === paths.admin },
+  {
+    label: 'Kho tài liệu',
+    path: paths.adminKnowledge,
+    icon: 'library',
+    group: 'Tri thức của AIHN',
+    isActive: (pathname) => under(paths.adminKnowledge)(pathname) && !under(paths.adminKnowledgeSearch)(pathname),
+  },
+  { label: 'Thử tra cứu', path: paths.adminKnowledgeSearch, icon: 'search', group: 'Tri thức của AIHN', isActive: under(paths.adminKnowledgeSearch) },
+  {
+    label: 'Trắc nghiệm Holland',
+    path: paths.adminQuestions,
+    icon: 'list',
+    group: 'Nội dung',
+    isActive: (pathname) => [paths.adminQuestions, paths.adminScoring, paths.adminHollandContent].some((path) => under(path)(pathname)),
+  },
+  { label: 'Dữ liệu nghề', path: paths.adminCareers, icon: 'briefcase', group: 'Nội dung', isActive: under(paths.adminCareers) },
+  { label: 'Học sinh', path: paths.adminStudents, icon: 'user', group: 'Người dùng', isActive: under(paths.adminStudents) },
 ];

@@ -10,7 +10,7 @@ test('question form validates, submits exact dimension once and reload reads ser
   await expect(page.getByRole('status')).toContainText('Đã lưu');
   expect(writes).toEqual([{ content: 'Câu hỏi mới', type: 'R', dimension: 'ABILITY' }]);
   await page.reload();
-  await expect(page.getByRole('cell', { name: 'Câu hỏi mới', exact: true })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Câu hỏi mới', exact: true })).toBeVisible();
 });
 test('unknown save retains draft across reload and requires reading current data before retry', async ({
   page,
@@ -45,7 +45,7 @@ test('search and group filters are composed and empty is explicit', async ({ pag
   await page.getByLabel('Tìm câu hỏi').fill('không có');
   await expect(page.getByText('Chưa tìm thấy câu hỏi. Thử đổi bộ lọc.')).toBeVisible();
   await page.getByLabel('Tìm câu hỏi').fill('máy móc');
-  await page.getByLabel('Nhóm Holland').selectOption('I');
+  await page.getByRole('button', { name: /^I · / }).click();
   await expect(page.getByText('Chưa tìm thấy câu hỏi. Thử đổi bộ lọc.')).toBeVisible();
 });
 test('409 keeps the edit draft and blocks blind resubmission', async ({ page }) => {

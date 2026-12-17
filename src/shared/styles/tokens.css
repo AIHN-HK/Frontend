@@ -1,4 +1,4 @@
-/* Three Little Bags Artisan Gallery Design Tokens + Admin Legacy Compatibility */
+/* Three Little Bags Artisan Gallery Design Tokens */
 :root {
   /* Three Little Bags Core Tokens */
   --tlb-canvas: #FFFFFF;
@@ -253,31 +253,4 @@
   --ce-photo-badge-bg: rgba(255, 255, 255, 0.94);
   --ce-node-border: rgba(32, 42, 64, 0.22);
   --ce-glass-subtle: rgba(32, 42, 64, 0.03);
-}
-
-/* Preserve legacy Soft Ivory palette exclusively inside Admin */
-.admin-theme {
-  --paper: #FBF6EE;
-  --paper-alt: #F3EADB;
-  --secondary: #F3EADB;
-  --surface: #FFFDF9;
-  --ink: #1A2036;
-  --ink-soft: #4A5068;
-  --line: #E3D8C6;
-  --accent: #2B3F8C;
-  --accent-hover: #21316E;
-  --accent-soft: rgba(43, 63, 140, 0.10);
-  --primary: #2B3F8C;
-  --primary-hover: #21316E;
-  --primary-content: #FBF6EE;
-  --radius-xs: 0px;
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-full: 0px;
-  --radius-pill: 0px;
-  --font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-family-display: 'Newsreader', Georgia, serif;
-  --font-family-editorial: 'Newsreader', Georgia, serif;
 }

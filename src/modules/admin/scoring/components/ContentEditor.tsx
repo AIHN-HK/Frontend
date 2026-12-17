@@ -21,9 +21,12 @@ export function ContentEditor({ record, reload }: { record: ContentRecord; reloa
       careers: 'Nghề tham khảo',
     };
   return (
-    <section className="admin-panel">
-      <h2>Nội dung nhóm {record.code}</h2>
+    <section className="adm-card">
+      <h2>
+        Nội dung nhóm {record.code}
+      </h2>
       <form
+        className="adm-form"
         onSubmit={async (e) => {
           e.preventDefault();
           if (command.busy || draft.review) return;
@@ -85,8 +88,8 @@ export function ContentEditor({ record, reload }: { record: ContentRecord; reloa
             />
           </label>
         ))}
-        {error && <p role="alert">{error}</p>}
-        {notice && <p role="status">{notice}</p>}
+        {error && <p className="adm-alert" role="alert">{error}</p>}
+        {notice && <p className="adm-success" role="status">{notice}</p>}
         {draft.review && (
           <>
             <details>
@@ -119,9 +122,11 @@ export function ContentEditor({ record, reload }: { record: ContentRecord; reloa
             </button>
           </>
         )}
-        <button className="btn btn-primary" disabled={draft.review || command.busy}>
-          Lưu nội dung Holland
-        </button>
+        <div>
+          <button className="btn btn-primary" disabled={draft.review || command.busy}>
+            Lưu nội dung Holland
+          </button>
+        </div>
       </form>
     </section>
   );

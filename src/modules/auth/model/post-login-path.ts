@@ -15,7 +15,7 @@ export function postLoginPath(user: SessionUser, returnTo: string | null): strin
   }
   const url = new URL(returnTo, 'https://aihn.invalid');
   const student = /^\/(assessment(?:\/results(?:\/[^/]+)?)?|advisor|careers(?:\/[^/]+)?|settings)\/?$/;
-  const admin = /^\/admin(?:\/(questions|scoring|holland-content|careers|students(?:\/[^/]+)?))?\/?$/;
+  const admin = /^\/admin(?:\/(questions|scoring|holland-content|careers|knowledge(?:\/[^/]+)?|students(?:\/[^/]+)?))?\/?$/;
   if (
     url.origin !== 'https://aihn.invalid' ||
     !(student.test(url.pathname) || (user.role === 'ADMIN' && admin.test(url.pathname)))

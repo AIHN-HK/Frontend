@@ -32,6 +32,8 @@
 .scores { display: grid; grid-template-columns: 1fr 1fr; gap: 0.875rem; }
 .scores { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
+.group > button { justify-self: start; }
+
 .cover {
   display: block;
   width: min(100%, 24rem);

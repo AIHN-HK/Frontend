@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { idSchema, riasecSchema } from '../../model/contracts';
 export const dimensionSchema = z.enum(['PERSONA', 'ABILITY', 'INTEREST']);
+export const dimensionLabels: Record<z.infer<typeof dimensionSchema>, string> = {
+  PERSONA: 'Tôi là người',
+  ABILITY: 'Tôi có thể',
+  INTEREST: 'Tôi thích',
+};
 export const questionInputSchema = z.object({
   content: z.string().trim().min(1).max(2000),
   type: riasecSchema,
